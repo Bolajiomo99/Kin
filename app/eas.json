@@ -1,0 +1,32 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "build": {
+    "base": {
+      "node": "22.18.0",
+      "env": { "KIN_API_URL": "https://api.kin.app" }
+    },
+    "development": {
+      "extends": "base",
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": { "KIN_FLAVOR": "full" },
+      "android": { "buildType": "apk" }
+    },
+    "play": {
+      "extends": "base",
+      "autoIncrement": true,
+      "env": { "KIN_FLAVOR": "play" },
+      "android": { "buildType": "app-bundle" }
+    },
+    "full": {
+      "extends": "base",
+      "autoIncrement": true,
+      "distribution": "internal",
+      "env": { "KIN_FLAVOR": "full" },
+      "android": { "buildType": "apk" }
+    }
+  },
+  "submit": {
+    "play": { "android": { "track": "internal", "releaseStatus": "draft" } }
+  }
+}
