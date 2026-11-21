@@ -35,6 +35,7 @@ export default function Social() {
       {full ? (
         <Card style={{ gap: 4 }}>
           <Row icon="eye" title="Phone helper" sub={accessibility ? 'On: I can read and tap for you' : 'Off: turn on so I can send for you'} right="chev" onPress={() => KinOverlay?.openAccessibilitySettings()} />
+          <Row icon="bell" title="Message notifications" sub={KinOverlay?.isNotificationAccessOn() ? 'On: I can see and reply to messages' : 'Off: turn on so I can tell you what you missed'} right="chev" onPress={() => KinOverlay?.openNotificationAccessSettings()} />
         </Card>
       ) : (
         <Card tint="moon" style={{ gap: 4 }}>
