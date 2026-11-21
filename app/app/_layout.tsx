@@ -1,0 +1,42 @@
+import { useEffect } from 'react';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
+import * as SystemUI from 'expo-system-ui';
+import { useFonts } from 'expo-font';
+import { Sora_600SemiBold } from '@expo-google-fonts/sora';
+import { Manrope_500Medium, Manrope_700Bold } from '@expo-google-fonts/manrope';
+import { SpaceGrotesk_500Medium } from '@expo-google-fonts/space-grotesk';
+import { Fredoka_500Medium } from '@expo-google-fonts/fredoka';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+function Shell() {
+  const { scheme, c } = useTheme();
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(c.bgBase).catch(() => {});
+  }, [c.bgBase]);
+  return (
+    <>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bgBase }, animation: 'fade' }} />
+    </>
+  );
+}
+
+export default function RootLayout() {
+  const [loaded, error] = useFonts({ Sora_600SemiBold, Manrope_500Medium, Manrope_700Bold, SpaceGrotesk_500Medium, Fredoka_500Medium });
+  useEffect(() => {
+    if (loaded || error) SplashScreen.hideAsync().catch(() => {});
+  }, [loaded, error]);
+  if (!loaded && !error) return null;
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <Shell />
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
