@@ -33,12 +33,41 @@ Kin thinks with Claude using **your own API key**. The key stays locked in Andro
 ## Running it locally
 
 ```bash
+# the app (needs a development build, Expo Go can't do the floating bubble or "Hey Kin")
 cd app && npm install && npx expo run:android
-cd server && npm install && npm run dev
-cd web && npm install && npm run dev
+
+# the server (runs on memory if there's no DATABASE_URL, handy for poking around)
+cd server && npm install && cp .env.example .env && npm run dev
+
+# the website is plain HTML, any static server works
+cd web && npx serve .
 ```
 
-Expo Go can't run the floating bubble or the phone-control parts, so use a development build.
+Tests: `npm test` in `app/` or `server/`. They also run on every push.
+
+## Shipping it
+
+**Server on Railway.** New project from this repo, root folder `server`, add a Postgres database, then set:
+
+| Variable | What to put |
+| --- | --- |
+| `DATABASE_URL` | Railway fills this when you link Postgres |
+| `JWT_SECRET` | any long random string (`openssl rand -hex 32`) |
+| `ENCRYPTION_KEY` | `openssl rand -hex 32` (keep it safe, losing it means everyone reconnects Google) |
+| `PUBLIC_URL` | the Railway URL, like `https://kin-api.up.railway.app` |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | from Google Cloud, redirect URL is `PUBLIC_URL/oauth/google/callback` |
+
+**Website on Vercel.** Import the repo and set the root folder to `web`. That's it.
+
+**The app with EAS.** From `app/`:
+
+```bash
+npx eas build -p android --profile play   # .aab for Google Play
+npx eas build -p android --profile full   # .apk for the website
+npx eas submit -p android --profile play  # sends the bundle to Play (internal track)
+```
+
+Change `KIN_API_URL` in `app/eas.json` to the Railway URL first. Put the full APK on a GitHub release named `kin-full.apk` and the website's download button finds it.
 
 ## License
 
