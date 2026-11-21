@@ -13,6 +13,7 @@ import { recall } from './memory';
 import './coreTools';
 import './googleTools';
 import './socialTools';
+import './phoneTools';
 
 // One turn of conversation: send, run any tools (asking first when the rules say so), repeat until Kin answers.
 
