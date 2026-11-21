@@ -1,0 +1,26 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.bolaji.kin'
+version = '1.0.0'
+
+android {
+  namespace "com.bolaji.kin.overlay"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+repositories {
+  mavenCentral()
+}
+
+dependencies {
+  implementation 'androidx.core:core-ktx:1.15.0'
+  // Offline "Hey Kin" listening. Runs fully on the phone.
+  implementation 'com.alphacephei:vosk-android:0.3.47@aar'
+  implementation 'net.java.dev.jna:jna:5.13.0@aar'
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="kin_accessibility_description">Lets Kin read what is on your screen and tap or type for you when you ask it to, like sending a WhatsApp message. Kin always asks before anything involving money, passwords or private details.</string>
+  <string name="kin_channel_name">Kin is here</string>
+</resources>
