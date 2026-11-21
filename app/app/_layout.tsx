@@ -15,6 +15,8 @@ import { useNotificationTaps } from '@/lib/notify';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+export { Oops as ErrorBoundary } from '@/ui/Oops';
+
 function Shell() {
   const { scheme, c } = useTheme();
   useNotificationTaps();
