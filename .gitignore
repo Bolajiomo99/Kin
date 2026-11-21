@@ -1,0 +1,19 @@
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+build/
+.expo/
+.next/
+out/
+*.log
+.DS_Store
+# android build output
+app/android/
+app/ios/
+*.apk
+*.aab
+*.keystore
+!debug.keystore
+coverage/
