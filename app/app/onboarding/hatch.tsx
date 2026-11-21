@@ -1,0 +1,74 @@
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { router } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import { useT } from '@/i18n';
+import { Pet } from '@/pet/Pet';
+import { usePet } from '@/state/pet';
+import { useSettings } from '@/state/settings';
+import { say } from '@/lib/voice';
+import { Bubble, Button, Dots, Screen } from '@/ui/kit';
+import { Text } from '@/ui/Text';
+import { ONBOARD_STEPS } from '@/ui/Onboard';
+
+const TAPS = 3;
+
+export default function Hatch() {
+  const t = useT();
+  const { userName, kinName, set } = useSettings();
+  const hatch = usePet((s) => s.hatch);
+  const [taps, setTaps] = useState(0);
+  const wobble = useSharedValue(0);
+  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${wobble.value}deg` }] }));
+  const done = taps >= TAPS;
+  const line = t('hatched', { user: userName, kin: kinName });
+
+  const tap = () => {
+    if (done) return;
+    Haptics.impactAsync(taps === TAPS - 1 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    wobble.value = withSequence(withTiming(-10, { duration: 80 }), withTiming(10, { duration: 120 }), withTiming(0, { duration: 80 }));
+    const n = taps + 1;
+    setTaps(n);
+    if (n >= TAPS) {
+      hatch();
+      setTimeout(() => say(line), 400);
+    }
+  };
+
+  return (
+    <Screen
+      footer={
+        <>
+          <Dots count={ONBOARD_STEPS} active={5} />
+          {done ? (
+            <Button
+              label={t('start')}
+              onPress={() => {
+                set({ onboarded: true });
+                router.replace('/');
+              }}
+            />
+          ) : null}
+        </>
+      }
+    >
+      <View style={{ alignItems: 'center', gap: 20, paddingTop: 56 }}>
+        <Text v="display" center>
+          {done ? line : t('hatchTitle')}
+        </Text>
+        {done ? <Bubble text={t('hatchedSub')} /> : null}
+        <Pressable onPress={tap} accessibilityLabel={t('hatchTap')}>
+          <Animated.View style={style}>
+            <Pet stage={done ? 'hatchling' : 'egg'} size={260} />
+          </Animated.View>
+        </Pressable>
+        {!done ? (
+          <Text v="label" color="textSecondary">
+            {t('hatchTap')} · {TAPS - taps}
+          </Text>
+        ) : null}
+      </View>
+    </Screen>
+  );
+}
