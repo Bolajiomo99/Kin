@@ -1,4 +1,4 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,6 +6,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { alpha } from '@/theme/tokens';
 import { Icon, type IconName } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
+import { useSettings } from '@/state/settings';
 
 const tabs: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Den', icon: 'home' },
@@ -40,6 +41,8 @@ function Bar({ state, navigateToTab }: BottomTabBarProps) {
 }
 
 export default function TabsLayout() {
+  const onboarded = useSettings((s) => s.onboarded);
+  if (!onboarded) return <Redirect href="/onboarding" />;
   return (
     <Tabs screenOptions={{ headerShown: false }} tabBar={(p) => <Bar {...p} />}>
       {tabs.map((t) => (
