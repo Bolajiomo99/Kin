@@ -1,0 +1,85 @@
+import { View } from 'react-native';
+import { router } from 'expo-router';
+import { useTheme } from '@/theme/ThemeProvider';
+import { alpha } from '@/theme/tokens';
+import { Button, Card } from '@/ui/kit';
+import { Icon } from '@/ui/Icon';
+import { Text } from '@/ui/Text';
+import { useChat, type ChatItem } from '@/state/chat';
+
+const errors: Record<string, { text: string; action?: { label: string; go: () => void } }> = {
+  no_key: { text: "I need a Claude key to think. Add one and we're good.", action: { label: 'Add key', go: () => router.push('/settings/key') } },
+  bad_key: { text: "My key isn't working anymore. Maybe it was removed or ran out of credit.", action: { label: 'Fix key', go: () => router.push('/settings/key') } },
+  budget: { text: "We've hit this month's spending limit, so I'm resting my brain.", action: { label: 'Change limit', go: () => router.push('/settings/usage') } },
+  offline: { text: "I can't reach the internet right now. I'll be here when you're back online." },
+  busy: { text: 'Lots of foxes are thinking at once. Try again in a moment.' },
+  refused: { text: "I can't help with that one. Want to try something else?" },
+  error: { text: 'Something went wrong on my side. Try again?' },
+};
+
+export function ChatRow({ item }: { item: ChatItem }) {
+  const { c } = useTheme();
+  const answer = useChat((s) => s.answer);
+
+  if (item.kind === 'user')
+    return (
+      <View style={{ alignSelf: 'flex-end', maxWidth: '82%', backgroundColor: c.gold, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, borderBottomRightRadius: 6 }}>
+        <Text color="textOnAccent">{item.text}</Text>
+      </View>
+    );
+
+  if (item.kind === 'kin')
+    return (
+      <View style={{ alignSelf: 'flex-start', maxWidth: '86%', backgroundColor: c.bgGlass, borderWidth: 1, borderColor: alpha(c.glow, 0.35), paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, borderBottomLeftRadius: 6 }}>
+        <Text v="bubble">{item.text}</Text>
+      </View>
+    );
+
+  if (item.kind === 'action')
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingHorizontal: 4 }}>
+        <Icon name={item.ok === false ? 'x' : item.ok ? 'check' : 'sparkles'} size={14} color={item.ok === false ? 'danger' : item.ok ? 'success' : 'moon'} />
+        <Text v="bodyS" color="textSecondary" style={{ flexShrink: 1 }}>
+          {item.text}
+        </Text>
+      </View>
+    );
+
+  if (item.kind === 'approval') {
+    const sensitive = item.reason === 'sensitive';
+    return (
+      <Card tint={sensitive ? 'warning' : 'moon'} style={{ gap: 10 }}>
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <Icon name={sensitive ? 'shield' : 'bulb'} size={18} color={sensitive ? 'warning' : 'moon'} />
+          <Text v="label" color={sensitive ? 'warning' : 'moon'}>
+            {sensitive ? 'PRIVATE OR MONEY · NEEDS YOU' : item.reason === 'quiet' ? 'QUIET HOURS · OK TO DO THIS?' : 'OK TO DO THIS?'}
+          </Text>
+        </View>
+        <Text v="titleS">{item.text}</Text>
+        {item.answer === null ? (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Button v="secondary" label="No" onPress={() => answer(item.id, false)} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button label="Yes, do it" onPress={() => answer(item.id, true)} />
+            </View>
+          </View>
+        ) : (
+          <Text v="bodyS" color={item.answer ? 'success' : 'textSecondary'}>
+            {item.answer ? 'You said yes' : 'You said no'}
+          </Text>
+        )}
+      </Card>
+    );
+  }
+
+  if (item.kind !== 'error') return null;
+  const e = errors[item.code] ?? errors.error;
+  return (
+    <Card tint="danger" style={{ gap: 8 }}>
+      <Text>{e.text}</Text>
+      {e.action ? <Button v="secondary" label={e.action.label} onPress={e.action.go} /> : null}
+    </Card>
+  );
+}
