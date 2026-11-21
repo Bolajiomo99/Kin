@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { useAppReady } from '@/state/ready';
 import { useNotificationTaps } from '@/lib/notify';
+import { useOverlaySync } from '@/lib/overlay';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -20,6 +21,7 @@ export { Oops as ErrorBoundary } from '@/ui/Oops';
 function Shell() {
   const { scheme, c } = useTheme();
   useNotificationTaps();
+  useOverlaySync();
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(c.bgBase).catch(() => {});
   }, [c.bgBase]);

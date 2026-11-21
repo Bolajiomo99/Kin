@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -24,6 +25,13 @@ export default function Chat() {
   const [text, setText] = useState('');
   const list = useRef<FlatList>(null);
   const voice = useListen((t) => send(t, 'voice'));
+  const params = useLocalSearchParams<{ voice?: string }>();
+
+  // Opened by "Hey Kin" or a long press on the floating fox: start listening straight away.
+  useEffect(() => {
+    if (params.voice === '1') voice.start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.voice]);
 
   const submit = () => {
     const t = text.trim();

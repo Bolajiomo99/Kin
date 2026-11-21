@@ -3,6 +3,7 @@ import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-spe
 import { speechLocale } from '@/i18n';
 import { useSettings } from '@/state/settings';
 import { hush } from './voice';
+import { pauseWake } from './overlay';
 
 // Push-to-talk speech to text. Words appear live while you talk; `onFinal` gets the full sentence.
 export function useListen(onFinal: (text: string) => void) {
@@ -29,6 +30,7 @@ export function useListen(onFinal: (text: string) => void) {
   const start = useCallback(async () => {
     setError(null);
     hush();
+    pauseWake(30_000);
     const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
     if (!perm.granted) {
       setError('mic');

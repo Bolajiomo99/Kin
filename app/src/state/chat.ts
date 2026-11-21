@@ -4,6 +4,7 @@ import * as Crypto from 'expo-crypto';
 import { kinStorage } from '@/lib/persist';
 import { runTurn, KinError, type Approval } from '@/brain/agent';
 import { say } from '@/lib/voice';
+import { overlaySay } from '@/lib/overlay';
 import { usePet } from './pet';
 
 export type ChatItem =
@@ -66,6 +67,7 @@ export const useChat = create<ChatStore>()(
             if (reply) {
               push({ id: id(), kind: 'kin', text: reply, ts: Date.now() });
               if (source !== 'chat') say(reply);
+              overlaySay(reply);
             }
             usePet.getState().helped(1);
             return reply;
