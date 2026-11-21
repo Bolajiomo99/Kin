@@ -11,11 +11,13 @@ import { Fredoka_500Medium } from '@expo-google-fonts/fredoka';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { useAppReady } from '@/state/ready';
+import { useNotificationTaps } from '@/lib/notify';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Shell() {
   const { scheme, c } = useTheme();
+  useNotificationTaps();
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(c.bgBase).catch(() => {});
   }, [c.bgBase]);
