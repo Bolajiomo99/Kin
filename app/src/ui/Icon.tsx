@@ -1,4 +1,4 @@
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { ColorName } from '@/theme/tokens';
 
@@ -66,4 +66,3 @@ export function Icon({ name, size = 24, color = 'textPrimary', strokeWidth = 2 }
   );
 }
 
-export { Circle, Rect };
