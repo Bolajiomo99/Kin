@@ -1,0 +1,49 @@
+import { View } from 'react-native';
+import { levelOf, levelProgress } from './engine';
+import { usePet } from '@/state/pet';
+import { Icon, type IconName } from '@/ui/Icon';
+import { ProgressBar } from '@/ui/kit';
+import { Text } from '@/ui/Text';
+import type { ColorName } from '@/theme/tokens';
+
+function Stat({ icon, label, value, color }: { icon: IconName; label: string; value: number; color: ColorName }) {
+  return (
+    <View style={{ flex: 1, gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Icon name={icon} size={14} color={color} />
+        <Text v="label" color="textSecondary">
+          {label}
+        </Text>
+      </View>
+      <ProgressBar value={value / 100} color={color} />
+    </View>
+  );
+}
+
+export function PetStats() {
+  const { hunger, energy, joy } = usePet();
+  return (
+    <View style={{ flexDirection: 'row', gap: 12 }}>
+      <Stat icon="bowl" label="FULL" value={hunger} color="warning" />
+      <Stat icon="zap" label="ENERGY" value={energy} color="moon" />
+      <Stat icon="heart" label="JOY" value={joy} color="gold" />
+    </View>
+  );
+}
+
+export function LevelBar() {
+  const xp = usePet((s) => s.xp);
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text v="label" color="gold">
+          LEVEL {levelOf(xp)}
+        </Text>
+        <Text v="label" color="textSecondary">
+          {Math.round(levelProgress(xp) * 100)}% TO NEXT
+        </Text>
+      </View>
+      <ProgressBar value={levelProgress(xp)} />
+    </View>
+  );
+}

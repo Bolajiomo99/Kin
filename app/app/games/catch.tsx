@@ -1,0 +1,93 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, View, useWindowDimensions } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { usePet } from '@/state/pet';
+import { useTheme } from '@/theme/ThemeProvider';
+import { alpha } from '@/theme/tokens';
+import { GameOver } from '@/pet/GameOver';
+import { Button, Header, Screen } from '@/ui/kit';
+import { Icon } from '@/ui/Icon';
+import { Text } from '@/ui/Text';
+
+const ROUND = 30;
+type Moon = { id: number; x: number; y: number; born: number };
+
+export default function Catch() {
+  const { c } = useTheme();
+  const { width } = useWindowDimensions();
+  const play = usePet((s) => s.play);
+  const area = { w: width - 40, h: 420 };
+  const [state, setState] = useState<'ready' | 'on' | 'over'>('ready');
+  const [score, setScore] = useState(0);
+  const [left, setLeft] = useState(ROUND);
+  const [moons, setMoons] = useState<Moon[]>([]);
+  const next = useRef(0);
+
+  const start = useCallback(() => {
+    setScore(0);
+    setLeft(ROUND);
+    setMoons([]);
+    setState('on');
+  }, []);
+
+  useEffect(() => {
+    if (state !== 'on') return;
+    const tick = setInterval(() => setLeft((l) => l - 1), 1000);
+    const spawn = setInterval(() => {
+      const now = Date.now();
+      setMoons((ms) => [...ms.filter((m) => now - m.born < 1600), { id: next.current++, x: Math.random() * (area.w - 56), y: Math.random() * (area.h - 56), born: now }]);
+    }, 650);
+    return () => {
+      clearInterval(tick);
+      clearInterval(spawn);
+    };
+  }, [state, area.w, area.h]);
+
+  useEffect(() => {
+    if (state === 'on' && left <= 0) {
+      setState('over');
+      play(Math.min(1, score / 30));
+    }
+  }, [left, state, score, play]);
+
+  if (state === 'over')
+    return (
+      <Screen>
+        <Header title="Catch the moons" />
+        <GameOver score={`${score} moons`} again={start} />
+      </Screen>
+    );
+
+  return (
+    <Screen>
+      <Header title="Catch the moons" right={<Text v="titleM" color="gold">{state === 'on' ? `${left}s` : ''}</Text>} />
+      <Text v="titleL" center>
+        {score}
+      </Text>
+      <View style={{ width: area.w, height: area.h, borderRadius: 24, backgroundColor: c.bgSurface, borderWidth: 1, borderColor: c.borderSubtle, overflow: 'hidden' }}>
+        {state === 'ready' ? (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
+            <Text center color="textSecondary">
+              Tap as many moons as you can in {ROUND} seconds.
+            </Text>
+            <Button label="Start" onPress={start} />
+          </View>
+        ) : (
+          moons.map((m) => (
+            <Pressable
+              key={m.id}
+              onPressIn={() => {
+                Haptics.selectionAsync().catch(() => {});
+                setScore((s) => s + 1);
+                setMoons((ms) => ms.filter((x) => x.id !== m.id));
+              }}
+              style={{ position: 'absolute', left: m.x, top: m.y, width: 56, height: 56, borderRadius: 28, backgroundColor: alpha(c.moon, 0.25), alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Icon name="moon" size={30} color="moon" />
+            </Pressable>
+          ))
+        )}
+      </View>
+    </Screen>
+  );
+}
