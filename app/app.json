@@ -41,6 +41,16 @@
       "expo-secure-store",
       "expo-font",
       "expo-audio",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Kin listens when you talk to it.",
+          "speechRecognitionPermission": "Kin turns your voice into words.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
+        }
+      ],
       "expo-web-browser",
       "expo-image",
       "expo-localization",

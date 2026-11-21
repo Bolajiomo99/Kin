@@ -1,0 +1,101 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import * as Crypto from 'expo-crypto';
+import { kinStorage } from '@/lib/persist';
+import { runTurn, KinError, type Approval } from '@/brain/agent';
+import { say } from '@/lib/voice';
+import { usePet } from './pet';
+
+export type ChatItem =
+  | { id: string; kind: 'user' | 'kin'; text: string; ts: number }
+  | { id: string; kind: 'action'; text: string; ts: number; ok: boolean | null }
+  | { id: string; kind: 'approval'; text: string; ts: number; reason: Approval['reason']; answer: boolean | null }
+  | { id: string; kind: 'error'; code: KinError['code']; ts: number };
+
+type ChatStore = {
+  items: ChatItem[];
+  busy: boolean;
+  send: (text: string, source?: 'chat' | 'voice' | 'overlay' | 'proactive') => Promise<string | null>;
+  answer: (id: string, yes: boolean) => void;
+  stop: () => void;
+  clear: () => void;
+};
+
+const waiting = new Map<string, (yes: boolean) => void>();
+let controller: AbortController | null = null;
+const id = () => Crypto.randomUUID();
+
+export const useChat = create<ChatStore>()(
+  persist(
+    (set, get) => {
+      const push = (item: ChatItem) => set({ items: [...get().items, item].slice(-300) });
+      const patch = (itemId: string, p: Partial<ChatItem>) => set({ items: get().items.map((x) => (x.id === itemId ? ({ ...x, ...p } as ChatItem) : x)) });
+
+      return {
+        items: [],
+        busy: false,
+        send: async (text, source = 'chat') => {
+          if (get().busy || !text.trim()) return null;
+          push({ id: id(), kind: 'user', text: text.trim(), ts: Date.now() });
+          set({ busy: true });
+          controller = new AbortController();
+          const actionIds = new Map<string, string>();
+          try {
+            const reply = await runTurn(text.trim(), {
+              source,
+              signal: controller.signal,
+              ask: (a) =>
+                new Promise<boolean>((resolve) => {
+                  const aid = id();
+                  waiting.set(aid, resolve);
+                  push({ id: aid, kind: 'approval', text: a.summary, ts: Date.now(), reason: a.reason, answer: null });
+                  if (source !== 'chat') say(`Can I ${a.summary.charAt(0).toLowerCase()}${a.summary.slice(1)}?`);
+                }),
+              onEvent: (e) => {
+                if (e.type !== 'tool' || e.decision === 'ask' && e.ok === undefined) return;
+                const key = `${e.name}:${e.summary}`;
+                const existing = actionIds.get(key);
+                if (existing) patch(existing, { ok: e.ok ?? null });
+                else {
+                  const aid = id();
+                  actionIds.set(key, aid);
+                  push({ id: aid, kind: 'action', text: e.summary, ts: Date.now(), ok: e.ok ?? null });
+                }
+              },
+            });
+            if (reply) {
+              push({ id: id(), kind: 'kin', text: reply, ts: Date.now() });
+              if (source !== 'chat') say(reply);
+            }
+            usePet.getState().helped(1);
+            return reply;
+          } catch (e) {
+            if (controller?.signal.aborted) return null;
+            push({ id: id(), kind: 'error', code: e instanceof KinError ? e.code : 'error', ts: Date.now() });
+            return null;
+          } finally {
+            // Anything still waiting on an answer is a no.
+            for (const [k, r] of waiting) {
+              r(false);
+              waiting.delete(k);
+            }
+            set({ busy: false });
+            controller = null;
+          }
+        },
+        answer: (itemId, yes) => {
+          patch(itemId, { answer: yes });
+          waiting.get(itemId)?.(yes);
+          waiting.delete(itemId);
+        },
+        stop: () => controller?.abort(),
+        clear: () => set({ items: [] }),
+      };
+    },
+    {
+      name: 'kin.chat',
+      storage: kinStorage,
+      partialize: ({ items }) => ({ items: items.map((x) => (x.kind === 'approval' && x.answer === null ? { ...x, answer: false } : x)) }),
+    },
+  ),
+);
