@@ -10,6 +10,7 @@ import { SpaceGrotesk_500Medium } from '@expo-google-fonts/space-grotesk';
 import { Fredoka_500Medium } from '@expo-google-fonts/fredoka';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
+import { useAppReady } from '@/state/ready';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -27,11 +28,12 @@ function Shell() {
 }
 
 export default function RootLayout() {
+  const ready = useAppReady();
   const [loaded, error] = useFonts({ Sora_600SemiBold, Manrope_500Medium, Manrope_700Bold, SpaceGrotesk_500Medium, Fredoka_500Medium });
   useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync().catch(() => {});
-  }, [loaded, error]);
-  if (!loaded && !error) return null;
+    if (ready && (loaded || error)) SplashScreen.hideAsync().catch(() => {});
+  }, [ready, loaded, error]);
+  if (!ready || (!loaded && !error)) return null;
   return (
     <SafeAreaProvider>
       <ThemeProvider>
