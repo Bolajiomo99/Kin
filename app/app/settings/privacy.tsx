@@ -1,0 +1,62 @@
+import { useState } from 'react';
+import { router } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as WebBrowser from 'expo-web-browser';
+import { useSettings } from '@/state/settings';
+import { forgetAll } from '@/brain/memory';
+import { useChat } from '@/state/chat';
+import { useSession } from '@/brain/session';
+import { clearKey } from '@/lib/keys';
+import { Button, Card, Chip, Label, Row, Screen, Header } from '@/ui/kit';
+import { Text } from '@/ui/Text';
+import { View } from 'react-native';
+
+const forgets: { label: string; days: number | null }[] = [
+  { label: 'Never', days: null },
+  { label: '30 days', days: 30 },
+  { label: '90 days', days: 90 },
+  { label: '1 year', days: 365 },
+];
+
+export default function Privacy() {
+  const s = useSettings();
+  const [sure, setSure] = useState(false);
+  return (
+    <Screen>
+      <Header title="Privacy and data" />
+      <Card style={{ gap: 6 }}>
+        <Text v="titleS">Where your stuff lives</Text>
+        <Text v="bodyS" color="textSecondary">
+          Your Claude key, chats and memories stay on this phone. Chats go to Anthropic to get answers. Kin's server only keeps your account, a backup of your fox, and your Google link if you add one.
+        </Text>
+      </Card>
+      <Card style={{ gap: 4 }}>
+        <Row title="Send crash reports" sub="Helps fix bugs. No chats or personal info." value={s.crashReports} onToggle={(v) => s.set({ crashReports: v })} />
+        <Row title="Share anonymous usage" sub="Which screens get used, nothing else" value={s.usageStats} onToggle={(v) => s.set({ usageStats: v })} />
+      </Card>
+      <Label>FORGET UNUSED MEMORIES AFTER</Label>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {forgets.map((f) => (
+          <Chip key={f.label} label={f.label} on={s.autoForgetDays === f.days} onPress={() => s.set({ autoForgetDays: f.days })} />
+        ))}
+      </View>
+      <Button v="secondary" label="Clear chat history" onPress={() => (useChat.getState().clear(), useSession.getState().clear())} />
+      <Button v="ghost" label="Privacy policy" onPress={() => WebBrowser.openBrowserAsync('https://kin.app/privacy')} />
+      {sure ? (
+        <Button
+          v="danger"
+          label="Yes, erase everything on this phone"
+          onPress={async () => {
+            await forgetAll();
+            await clearKey();
+            await AsyncStorage.clear();
+            s.reset();
+            router.replace('/onboarding');
+          }}
+        />
+      ) : (
+        <Button v="ghost" label="Erase everything on this phone" onPress={() => setSure(true)} />
+      )}
+    </Screen>
+  );
+}
