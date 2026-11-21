@@ -11,6 +11,8 @@ import { startOrContinue, useSession } from './session';
 import { budgetState, useUsage } from './usage';
 import { recall } from './memory';
 import './coreTools';
+import './googleTools';
+import './socialTools';
 
 // One turn of conversation: send, run any tools (asking first when the rules say so), repeat until Kin answers.
 
