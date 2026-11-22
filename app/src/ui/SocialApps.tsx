@@ -8,7 +8,7 @@ import { Text } from '@/ui/Text';
 // in this build. Nothing here signs in to those apps: Kin works through the phone itself.
 
 const CHATS = ['WhatsApp', 'Telegram', 'SMS', 'Messenger'];
-const SOCIALS = ['Instagram', 'Facebook', 'X', 'TikTok', 'LinkedIn', 'Snapchat'];
+const SOCIALS = ['YouTube', 'Instagram', 'Facebook', 'X', 'TikTok', 'LinkedIn', 'Snapchat'];
 
 export type SocialLevel = 'helper' | 'helperOff' | 'full' | 'play';
 
@@ -27,8 +27,8 @@ function chatSub(app: string, level: SocialLevel): string {
 }
 
 function socialSub(app: string, level: SocialLevel): string {
-  if (level === 'helper') return `I see ${app} notifications, write posts and replies, and tap through with your OK`;
-  return `I write the post or reply and open ${app} with it`;
+  if (level === 'helper') return `I post for you, save ${app === 'YouTube' ? 'videos' : 'posts'} with ${app}'s own download button, and reply. Always with your OK.`;
+  return `I write the post or reply and open ${app} with it, and save ${app === 'YouTube' ? 'videos' : 'posts'} you like`;
 }
 
 export function SocialApps({ compact = false }: { compact?: boolean }) {
@@ -65,7 +65,7 @@ export function BuildCompare() {
       <Text v="titleS">Which Kin does what</Text>
       <Text v="bodyS">• Google Play: I write messages and posts and open the app ready to send.</Text>
       <Text v="bodyS">• Kin Full: the same, plus I can call and text for you.</Text>
-      <Text v="bodyS">• Kin Full+: I also read your WhatsApp, Telegram and other messages, tell you what you missed, and reply or tap through apps for you. I always ask before sending.</Text>
+      <Text v="bodyS">• Kin Full+: I also read your WhatsApp, Telegram and other messages, tell you what you missed, reply, post and save videos by tapping through the apps for you. I always ask before sending or posting.</Text>
       <Text v="bodyS" color="textSecondary">
         You have {here}. Kin Full and Full+ are on kinmi.me.
       </Text>

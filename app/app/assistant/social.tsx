@@ -33,6 +33,7 @@ export default function Social() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Chip icon="message" label="Reply on WhatsApp" onPress={() => ask('Help me reply to a WhatsApp message.')} />
         <Chip icon="edit" label="Write a post" onPress={() => ask('Help me write a social media post.')} />
+        <Chip icon="play" label="Saved videos" onPress={() => router.push('/assistant/saved')} />
         {helper ? <Chip icon="bell" label="What did I miss?" onPress={() => ask('Summarise my recent WhatsApp and message notifications.')} /> : null}
       </View>
       {helper ? (
