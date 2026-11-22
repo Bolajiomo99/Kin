@@ -5,6 +5,7 @@ import { pullKin } from '@/lib/sync';
 import { useSettings } from '@/state/settings';
 import { Button, Header, Input, Pill, Screen } from './kit';
 import { Text } from './Text';
+import { useCredits } from '@/state/credits';
 
 const messages: Record<string, string> = {
   offline: "Can't reach Kin's server. Check your internet.",
@@ -27,6 +28,7 @@ export function AuthForm({ mode }: { mode: 'in' | 'up' }) {
     try {
       if (mode === 'in') {
         await signIn(email.trim(), password);
+        useCredits.getState().refresh();
         const restored = await pullKin();
         if (restored) {
           router.replace('/');
@@ -35,6 +37,7 @@ export function AuthForm({ mode }: { mode: 'in' | 'up' }) {
         router.replace('/onboarding/name');
       } else {
         await signUp(email.trim(), password, name.trim());
+        useCredits.getState().refresh();
         router.back();
       }
     } catch (e) {
