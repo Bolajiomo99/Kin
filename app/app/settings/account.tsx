@@ -44,6 +44,7 @@ export default function Account() {
       <Label>CONNECTED</Label>
       <Card style={{ gap: 4 }}>
         <Row icon="globe" title="Google (Gmail and Calendar)" sub={google.linked ? google.email ?? 'Connected' : 'Not connected'} right={<Button v={google.linked ? 'ghost' : 'secondary'} label={google.linked ? 'Remove' : 'Connect'} onPress={() => (google.linked ? unlinkGoogle() : linkGoogle())} />} />
+        <Row icon="message" title="WhatsApp and socials" sub="Works through your phone, no sign-in needed" right="chev" onPress={() => router.push('/assistant/social')} />
       </Card>
       <Button
         v="secondary"
