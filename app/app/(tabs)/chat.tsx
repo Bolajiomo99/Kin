@@ -8,6 +8,7 @@ import { useChat } from '@/state/chat';
 import { useSettings } from '@/state/settings';
 import { useStage } from '@/state/pet';
 import { useListen } from '@/lib/listen';
+import { KinOverlay } from '../../modules/kin-overlay';
 import { Pet } from '@/pet/Pet';
 import { ChatRow } from '@/chat/Items';
 import { Chip } from '@/ui/kit';
@@ -29,7 +30,10 @@ export default function Chat() {
 
   // Opened by "Hey Kin" or a long press on the floating fox: start listening straight away.
   useEffect(() => {
-    if (params.voice === '1') voice.start();
+    if (params.voice === '1') {
+      KinOverlay?.clearWakeNotice?.();
+      voice.start();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.voice]);
 

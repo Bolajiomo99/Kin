@@ -163,6 +163,14 @@ async function handleCall(
     opts.onEvent?.({ type: 'tool', name: call.name, summary, decision: 'block', ok: false });
     return result('The user has turned this kind of action off in settings. Tell them, and that they can change it in Settings > Autonomy.', true);
   }
+  // On the lock screen anyone can talk to Kin, so anything personal waits for the owner's PIN or fingerprint.
+  if ((tool.meta.category || tool.meta.sensitive || PRIVATE_READS.has(call.name)) && KinOverlay?.isLocked?.()) {
+    const unlocked = await KinOverlay.requestUnlock().catch(() => false);
+    if (!unlocked) {
+      opts.onEvent?.({ type: 'tool', name: call.name, summary, decision: 'block', ok: false });
+      return result('The phone is locked and was not unlocked. Tell the user to unlock their phone so you can do this. You can still chat and answer general questions.', true);
+    }
+  }
   if (v.decision === 'ask') {
     opts.onEvent?.({ type: 'tool', name: call.name, summary, decision: 'ask' });
     const yes = await opts.ask({ tool: call.name, summary, reason: v.reason });
@@ -181,6 +189,9 @@ async function handleCall(
     return result(`Error: ${e instanceof Error ? e.message : 'something went wrong'}`, true);
   }
 }
+
+/** Tools with no category that still show private things. */
+const PRIVATE_READS = new Set(['recall', 'forget', 'find_saved']);
 
 function toKinError(e: unknown): KinError {
   if (e instanceof Anthropic.APIError && e.status === 402) return new KinError('no_credits');
