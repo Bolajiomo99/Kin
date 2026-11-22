@@ -59,6 +59,7 @@ class KinOverlayModule : Module() {
         .putExtra(WakeWordService.EXTRA_SENSITIVITY, opts["sensitivity"] as? String ?: "normal")
         .putExtra(WakeWordService.EXTRA_CHIME, opts["chime"] as? Boolean ?: true)
         .putExtra(WakeWordService.EXTRA_LOW_BATTERY, opts["pauseLowBattery"] as? Boolean ?: false)
+        .putExtra(WakeWordService.EXTRA_SCREEN_OFF, opts["screenOff"] as? Boolean ?: true)
       ContextCompat.startForegroundService(context, i)
     }
     Function("pauseWakeWord") { ms: Double ->
@@ -68,6 +69,31 @@ class KinOverlayModule : Module() {
     }
     Function("stopWakeWord") { context.stopService(Intent(context, WakeWordService::class.java)) }
     Function("wakeStatus") { WakeWordService.status }
+    Function("clearWakeNotice") { KinBus.clearWake(context) }
+
+    // ---- lock screen
+    Function("isLocked") { KinBus.isLocked(context) }
+    // Asks for the PIN, pattern or fingerprint. Resolves true once the phone is unlocked.
+    AsyncFunction("requestUnlock") { promise: Promise ->
+      val activity = appContext.currentActivity
+      val km = context.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+      if (!km.isKeyguardLocked) return@AsyncFunction promise.resolve(true)
+      if (activity == null || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return@AsyncFunction promise.resolve(false)
+      activity.runOnUiThread {
+        km.requestDismissKeyguard(activity, object : android.app.KeyguardManager.KeyguardDismissCallback() {
+          override fun onDismissSucceeded() = promise.resolve(true)
+          override fun onDismissCancelled() = promise.resolve(false)
+          override fun onDismissError() = promise.resolve(false)
+        })
+      }
+    }
+    // Some phones stop background listening to save battery unless Kin is left alone.
+    Function("isBatteryFree") {
+      (context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isIgnoringBatteryOptimizations(context.packageName)
+    }
+    Function("openBatterySettings") {
+      context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
 
     // ---- phone helper (full version)
     Function("isAccessibilityOn") {

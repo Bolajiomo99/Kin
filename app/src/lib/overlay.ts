@@ -31,7 +31,7 @@ export function useOverlaySync() {
     (async () => {
       const mic = (await getRecordingPermissionsAsync()).granted;
       if (cancelled) return;
-      if (wake.enabled && mic) KinOverlay!.startWakeWord({ sensitivity: wake.sensitivity, chime: wake.chime, pauseLowBattery: wake.pauseLowBattery });
+      if (wake.enabled && mic) KinOverlay!.startWakeWord({ sensitivity: wake.sensitivity, chime: wake.chime, pauseLowBattery: wake.pauseLowBattery, screenOff: wake.screenOff });
       else KinOverlay!.stopWakeWord();
     })();
     return () => {

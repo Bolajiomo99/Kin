@@ -14,10 +14,15 @@ type KinOverlayModule = {
   say(text: string): void;
   hideBubble(): void;
   isShowing(): boolean;
-  startWakeWord(opts: { sensitivity: string; chime: boolean; pauseLowBattery: boolean }): void;
+  startWakeWord(opts: { sensitivity: string; chime: boolean; pauseLowBattery: boolean; screenOff: boolean }): void;
   pauseWakeWord(ms: number): void;
   stopWakeWord(): void;
   wakeStatus(): 'off' | 'loading' | 'downloading' | 'listening' | 'paused' | 'error';
+  clearWakeNotice(): void;
+  isLocked(): boolean;
+  requestUnlock(): Promise<boolean>;
+  isBatteryFree(): boolean;
+  openBatterySettings(): void;
   isAccessibilityOn(): boolean;
   openAccessibilitySettings(): void;
   isNotificationAccessOn(): boolean;
