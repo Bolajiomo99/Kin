@@ -28,10 +28,22 @@
       <p class="lead">Kin floats over your screen, grows up with you, reads your emails, reminds you of things and gets small jobs done. Just say “Hey Kin”.</p>
       <div class="btns">
         <a class="btn gold" href="/download">Get Kin for Android</a>
-        <a class="btn" href="#what">See what Kin does</a>
+        <a class="btn" href="#demo">Watch Kin</a>
       </div>
     </div>
     <div class="fox"><img src="/assets/kin-grown.webp" alt="Kin, a golden fennec fox with glowing moth wings and moon marks" width="440" height="447"></div>
+  </section>
+
+  <section id="demo">
+    <h2>See Kin in action</h2>
+    <p class="sub">A minute with Kin on a real phone.</p>
+    <!-- When the demo is ready, put the YouTube video id in data-youtube, e.g. data-youtube="abcDEF12345" -->
+    <div class="video" data-youtube="">
+      <div class="video-soon">
+        <img src="/assets/kin-hatchling.webp" alt="" width="96">
+        <p><strong>The demo is hatching.</strong><br>Check back very soon.</p>
+      </div>
+    </div>
   </section>
 
   <section id="what">
@@ -70,5 +82,12 @@
     <div>Made with love in Lagos. &copy; 2026 Bolaji Jimoh Adigun</div>
   </div>
 </footer>
+<script>
+  document.querySelectorAll('.video[data-youtube]').forEach(function (el) {
+    var id = el.dataset.youtube;
+    if (!/^[\w-]{11}$/.test(id)) return;
+    el.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="Kin demo" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>';
+  });
+</script>
 </body>
 </html>
