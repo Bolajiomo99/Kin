@@ -1,8 +1,11 @@
 // Two builds from one codebase:
 //   KIN_FLAVOR=play  -> Google Play (com.bolaji.kin)
-//   KIN_FLAVOR=full  -> Full APK from the website (com.bolaji.kin.full): WhatsApp, SMS, calls, phone helper
+//   KIN_FLAVOR=full  -> Full APK from the website (com.bolaji.kin.full): calls and SMS
+//   + KIN_HELPER=1   -> Full+ : also the phone helper and notification reading
 module.exports = ({ config }) => {
   const flavor = process.env.KIN_FLAVOR === 'full' ? 'full' : 'play';
+  // Full+ adds the phone helper and notification reading (see lib/flavor.ts).
+  const helper = flavor === 'full' && process.env.KIN_HELPER === '1';
   const apiUrl = process.env.KIN_API_URL || config.extra.apiUrl;
   return {
     ...config,
@@ -10,7 +13,7 @@ module.exports = ({ config }) => {
       ...config.android,
       package: flavor === 'full' ? 'com.bolaji.kin.full' : config.android.package,
     },
-    plugins: [...config.plugins, ['./plugins/withKinAndroid', { flavor, scheme: config.scheme }]],
-    extra: { ...config.extra, apiUrl, flavor },
+    plugins: [...config.plugins, ['./plugins/withKinAndroid', { flavor, helper, scheme: config.scheme }]],
+    extra: { ...config.extra, apiUrl, flavor, helper },
   };
 };
