@@ -70,6 +70,7 @@
     "extra": {
       "apiUrl": "https://server-production-19c5563d.up.railway.app",
       "flavor": "play"
-    }
+    },
+    "owner": "bolaji-js"
   }
 }
