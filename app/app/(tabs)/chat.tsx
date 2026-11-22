@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
 import { alpha } from '@/theme/tokens';
@@ -41,7 +41,7 @@ export default function Chat() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bgBase }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bgBase }} behavior="padding">
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, borderBottomColor: c.borderSubtle }}>
         <Pet stage={stage} size={44} still />
         <View style={{ flex: 1 }}>
@@ -59,6 +59,8 @@ export default function Chat() {
         renderItem={({ item }) => <ChatRow item={item} />}
         contentContainerStyle={{ padding: 16, gap: 10, flexGrow: 1 }}
         onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
+        onLayout={() => list.current?.scrollToEnd({ animated: false })}
+        keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingTop: 40 }}>
             <Pet stage={stage} size={160} />

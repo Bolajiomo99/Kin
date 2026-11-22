@@ -7,6 +7,7 @@ import { alpha } from '@/theme/tokens';
 import { Icon, type IconName } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
 import { useSettings } from '@/state/settings';
+import { useKeyboardVisible } from '@/lib/keyboard';
 
 const tabs: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Den', icon: 'home' },
@@ -19,6 +20,8 @@ const tabs: { name: string; title: string; icon: IconName }[] = [
 function Bar({ state, navigateToTab }: BottomTabBarProps) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
+  // Hide the tabs while typing so the message box sits right on the keyboard.
+  if (useKeyboardVisible()) return null;
   return (
     <View style={{ flexDirection: 'row', backgroundColor: c.bgSurface, borderTopWidth: 1, borderTopColor: c.borderSubtle, paddingTop: 8, paddingBottom: insets.bottom + 8 }}>
       {state.routes.map((r, i) => {

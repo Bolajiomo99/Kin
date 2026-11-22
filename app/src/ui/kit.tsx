@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -13,10 +13,10 @@ export function Screen({ children, scroll = true, footer, style, padTop = true }
   const insets = useSafeAreaInsets();
   const body = <View style={[{ paddingHorizontal: 20, paddingTop: padTop ? insets.top + 8 : 8, paddingBottom: 24, gap: 14 }, style]}>{children}</View>;
   return (
-    <View style={{ flex: 1, backgroundColor: c.bgBase }}>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.bgBase }}>
       {scroll ? <ScrollView keyboardShouldPersistTaps="handled">{body}</ScrollView> : <View style={{ flex: 1 }}>{body}</View>}
       {footer ? <View style={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 16, gap: 10 }}>{footer}</View> : null}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
