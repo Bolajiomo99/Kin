@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import { View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Linking, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { KinOverlay } from '../../modules/kin-overlay';
 import { useChat } from '@/state/chat';
@@ -11,6 +11,11 @@ export default function Social() {
   const [level, setLevel] = useState(socialLevel());
   // Come back from Android settings and show the new state straight away.
   useFocusEffect(useCallback(() => setLevel(socialLevel()), []));
+  // Android settings is a different app, so check again whenever Kin comes back to the front.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && setLevel(socialLevel()));
+    return () => sub.remove();
+  }, []);
   const helper = level === 'helper' || level === 'helperOff';
   const send = useChat((s) => s.send);
   const ask = (q: string) => {
@@ -34,6 +39,9 @@ export default function Social() {
         <Card style={{ gap: 4 }}>
           <Row icon="bell" title="Message access" sub={KinOverlay?.isNotificationAccessOn() ? 'On: I can see and reply to messages' : 'Off: tap to let me read WhatsApp and other messages'} right="chev" onPress={() => KinOverlay?.openNotificationAccessSettings()} />
           <Row icon="eye" title="Phone helper" sub={KinOverlay?.isAccessibilityOn() ? 'On: I can tap send for you' : 'Off: tap so I can send for you'} right="chev" onPress={() => KinOverlay?.openAccessibilitySettings()} />
+          {level === 'helperOff' ? (
+            <Row icon="alert" iconColor="warning" title="Switch greyed out?" sub="Android blocks this for apps from the web at first. Tap, then ⋮ (top right), then Allow restricted settings, then try again." right="chev" onPress={() => Linking.openSettings()} />
+          ) : null}
         </Card>
       ) : null}
       <SocialApps />
