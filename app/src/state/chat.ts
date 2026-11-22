@@ -5,7 +5,11 @@ import { kinStorage } from '@/lib/persist';
 import { runTurn, KinError, type Approval } from '@/brain/agent';
 import { say } from '@/lib/voice';
 import { overlaySay } from '@/lib/overlay';
+import { Linking } from 'react-native';
+import { getKey } from '@/lib/keys';
+import { freeAnswer } from '@/brain/free';
 import { usePet } from './pet';
+import { useSettings } from './settings';
 
 export type ChatItem =
   | { id: string; kind: 'user' | 'kin'; text: string; ts: number }
@@ -42,6 +46,18 @@ export const useChat = create<ChatStore>()(
           controller = new AbortController();
           const actionIds = new Map<string, string>();
           try {
+            if (!(await getKey())) {
+              // No Claude key: answer from free sources on the phone instead.
+              const { language, userName } = useSettings.getState();
+              const free = await freeAnswer(text.trim(), { lang: language, userName, signal: controller.signal });
+              if (controller.signal.aborted) return null;
+              push({ id: id(), kind: 'kin', text: free.text, ts: Date.now() });
+              if (source !== 'chat') say(free.text);
+              overlaySay(free.text);
+              if (free.openUrl) Linking.openURL(free.openUrl).catch(() => {});
+              usePet.getState().helped(1);
+              return free.text;
+            }
             const reply = await runTurn(text.trim(), {
               source,
               signal: controller.signal,
