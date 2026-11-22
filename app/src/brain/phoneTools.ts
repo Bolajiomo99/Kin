@@ -1,11 +1,14 @@
 import { PermissionsAndroid, Platform, type Permission } from 'react-native';
 import { KinOverlay, type PhoneAction } from '../../modules/kin-overlay';
 import { registerTool, schema } from './tools';
+import { hasPhoneHelper } from '@/lib/flavor';
 
 // Phone control. Opening apps, finding contacts and dialling work in both builds.
 // Sending SMS/WhatsApp directly, calling, reading notifications and tapping the screen are Full APK only.
 
 const native = !!KinOverlay;
+// Full+ only: tapping through apps (Accessibility) and reading notifications.
+const helper = native && hasPhoneHelper();
 
 async function ask(p: Permission) {
   if (Platform.OS !== 'android') return false;
@@ -71,7 +74,7 @@ registerTool<{ number: string; name: string; text: string }>({
   }),
   meta: { category: 'messages', acts: true },
   fullOnly: true,
-  available: () => native,
+  available: () => helper,
   describe: (a) => `WhatsApp ${a.name}: "${short(a.text)}"`,
   run: (a) => phone('whatsapp', { number: a.number, text: a.text }),
 });
@@ -82,7 +85,7 @@ registerTool<{ limit: number }>({
   }),
   meta: { category: 'messages', acts: false },
   fullOnly: true,
-  available: () => native,
+  available: () => helper,
   describe: () => 'Read your recent messages',
   run: (a) => phone('notifications', { limit: String(Math.min(30, a.limit)) }),
 });
@@ -95,7 +98,7 @@ registerTool<{ key: string; from: string; text: string }>({
   }),
   meta: { category: 'messages', acts: true },
   fullOnly: true,
-  available: () => native,
+  available: () => helper,
   describe: (a) => `Reply to ${a.from}: "${short(a.text)}"`,
   run: (a) => phone('reply', { key: a.key, text: a.text }),
 });
@@ -104,7 +107,7 @@ registerTool<Record<string, never>>({
   def: schema('read_screen', "Read the text on the phone's screen right now (password fields are skipped).", {}, []),
   meta: { category: 'phone', acts: true },
   fullOnly: true,
-  available: () => native,
+  available: () => helper,
   describe: () => 'Look at your screen',
   run: () => phone('read_screen', {}),
 });
@@ -113,7 +116,7 @@ registerTool<{ text: string }>({
   def: schema('tap_on_screen', 'Tap the button or item on screen that shows this text.', { text: { type: 'string', description: 'Visible text or label to tap.' } }),
   meta: { category: 'phone', acts: true },
   fullOnly: true,
-  available: () => native,
+  available: () => helper,
   describe: (a) => `Tap "${a.text}" on your screen`,
   run: (a) => phone('tap', { text: a.text }),
 });
@@ -122,7 +125,7 @@ registerTool<{ text: string }>({
   def: schema('type_on_screen', 'Type text into the box that is selected on screen. Never use it for passwords or codes.', { text: { type: 'string', description: 'What to type.' } }),
   meta: { category: 'phone', acts: true },
   fullOnly: true,
-  available: () => native,
+  available: () => helper,
   describe: (a) => `Type "${short(a.text, 80)}"`,
   run: (a) => phone('type', { text: a.text }),
 });
@@ -133,7 +136,7 @@ registerTool<{ action: 'back' | 'home' | 'recents' | 'notifications' }>({
   }),
   meta: { category: 'phone', acts: true },
   fullOnly: true,
-  available: () => native,
+  available: () => helper,
   describe: (a) => `Press ${a.action}`,
   run: (a) => phone('global', { action: a.action }),
 });
