@@ -1,5 +1,6 @@
 import { Linking, Share } from 'react-native';
 import { registerTool, schema } from './tools';
+import { useSaved } from '@/state/saved';
 
 // Play Store build: Kin opens the app with the message ready, and you press send yourself.
 // The Full APK adds tools that can send directly (see phoneTools).
@@ -10,6 +11,9 @@ const apps: Record<string, (text: string, to: string | null) => string | null> =
   x: (t) => `https://x.com/intent/post?text=${encodeURIComponent(t)}`,
   facebook: () => null,
   instagram: () => null,
+  youtube: () => 'https://www.youtube.com/upload',
+  tiktok: () => null,
+  snapchat: () => null,
   linkedin: (t) => `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(t)}`,
   sms: (t, to) => `sms:${to ?? ''}?body=${encodeURIComponent(t)}`,
 };
@@ -29,4 +33,48 @@ registerTool<{ app: string; text: string; to: string | null }>({
     await Share.share({ message: a.text });
     return `Opened the share sheet so the user can pick ${a.app}.`;
   },
+});
+
+registerTool<{ url: string; title: string | null; note: string | null }>({
+  def: schema(
+    'save_post',
+    'Keep a post or video (YouTube, TikTok, Instagram, Facebook, X, anything with a link) in the user\'s Saved list in Kin so they can find it later. Saves the link, not the video file.',
+    {
+      url: { type: 'string', description: 'The link to the post or video.' },
+      title: { type: ['string', 'null'], description: 'A short title, or null.' },
+      note: { type: ['string', 'null'], description: 'Why they saved it, or null.' },
+    },
+  ),
+  meta: { category: null, acts: false },
+  describe: (a) => `Save: ${a.title ?? a.url}`,
+  run: async (a) => {
+    if (!/^https?:\/\//i.test(a.url.trim())) return 'That is not a link. Ask the user to share or paste the link.';
+    const s = useSaved.getState().add(a);
+    return `Saved to Kin (${s.app}).`;
+  },
+});
+
+registerTool<{ query: string | null }>({
+  def: schema('find_saved', 'Look through the posts and videos the user saved in Kin.', {
+    query: { type: ['string', 'null'], description: 'Words or app name to search for, or null for the latest.' },
+  }),
+  meta: { category: null, acts: false },
+  describe: (a) => `Look in Saved${a.query ? `: ${a.query}` : ''}`,
+  run: async (a) => {
+    const q = a.query?.toLowerCase() ?? '';
+    const hits = useSaved
+      .getState()
+      .items.filter((i) => !q || `${i.title} ${i.app} ${i.note ?? ''} ${i.url}`.toLowerCase().includes(q))
+      .slice(0, 15);
+    return hits.length ? hits.map((i) => `- ${i.app}: ${i.title} (${i.url})${i.note ? ` — ${i.note}` : ''}`).join('\n') : 'Nothing saved that matches.';
+  },
+});
+
+registerTool<{ url: string }>({
+  def: schema('open_link', 'Open a link or saved post in its app (YouTube, TikTok and so on) or the browser.', {
+    url: { type: 'string', description: 'The link.' },
+  }),
+  meta: { category: null, acts: false },
+  describe: (a) => `Open ${a.url}`,
+  run: async (a) => ((await Linking.openURL(a.url).then(() => true, () => false)) ? 'Opened.' : "Couldn't open that link."),
 });
