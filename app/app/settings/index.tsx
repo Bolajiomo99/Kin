@@ -3,6 +3,7 @@ import { languageNames } from '@/i18n';
 import { useSettings } from '@/state/settings';
 import { useUsage } from '@/brain/usage';
 import { useGoogle } from '@/services/google';
+import { useCredits } from '@/state/credits';
 import { Card, Header, Label, Row, RowValue, Screen } from '@/ui/kit';
 import type { IconName } from '@/ui/Icon';
 import type { ColorName } from '@/theme/tokens';
@@ -13,6 +14,7 @@ export default function Settings() {
   const s = useSettings();
   const spent = useUsage((u) => u.spent);
   const google = useGoogle((g) => g.linked);
+  const credits = useCredits((c) => c.balance);
   const groups: { label: string; items: Item[] }[] = [
     {
       label: 'KIN',
@@ -24,6 +26,7 @@ export default function Settings() {
     {
       label: 'BRAIN',
       items: [
+        { icon: 'sparkles', color: 'moon', title: 'Kin credits', sub: 'Smart answers without your own key', value: `${credits}`, to: '/settings/credits' },
         { icon: 'key', title: 'Claude key', sub: 'Stored only on this phone', to: '/settings/key' },
         { icon: 'zap', color: 'moon', title: 'Spending', value: `$${spent.toFixed(2)} of $${s.monthlyLimitUsd}`, to: '/settings/usage' },
         { icon: 'shield', color: 'success', title: 'What Kin can do alone', sub: 'Money and passwords always ask', to: '/settings/autonomy' },
