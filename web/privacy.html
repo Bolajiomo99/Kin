@@ -2,48 +2,71 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kin privacy policy</title>
 <meta name="description" content="How Kin handles your data.">
 <meta name="theme-color" content="#0B0F1E">
+<meta property="og:type" content="website">
 <meta property="og:title" content="Kin privacy policy">
 <meta property="og:description" content="How Kin handles your data.">
 <meta property="og:image" content="https://kinmi.me/assets/kin-grown.webp">
-<link rel="icon" href="/assets/favicon.png">
-<link rel="canonical" href="https://kinmi.me/privacy">
 <meta property="og:url" content="https://kinmi.me/privacy">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://kinmi.me/privacy">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@500&family=Fredoka:wght@500&display=swap">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<header class="wrap top">
-  <a class="brand" href="/"><img src="/assets/kin.webp" alt="">Kin</a>
-  <nav><a href="/#what" class="hide-sm">What Kin does</a><a href="/support">Help</a><a href="/download">Get Kin</a></nav>
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/assets/kin.webp" alt="" width="40" height="40">Kin</a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/#features">Features</a>
+      <a href="/#hey-kin" class="opt">Hey Kin</a>
+      <a href="/privacy" aria-current="page">Privacy</a>
+      <a href="/support">Help</a>
+      <a class="btn gold sm" href="/download">Download</a>
+    </nav>
+  </div>
 </header>
-<main class="wrap prose">
+<main>
+<div class="wrap doc"><article class="prose">
   <h1>Privacy</h1>
   <p class="date">Last updated 22 November 2026</p>
   <p>Kin is built so that as little as possible ever leaves your phone. Here is exactly what happens with your data, in plain words.</p>
-  <h2>What stays on your phone</h2>
+  <h2 id="what-stays-on-your-phone">What stays on your phone</h2>
   <ul>
-    <li><strong>Your AI key.</strong> Stored in your phone's secure storage. We never see it.</li>
-    <li><strong>Your chats.</strong> Kept on your phone. They are sent only to the AI provider when you talk to Kin.</li>
+    <li><strong>Your AI key</strong>, if you add one. Stored in your phone's secure storage. We never see it.</li>
+    <li><strong>Your chats.</strong> Kept on your phone. They are sent out only to answer you, as explained below.</li>
     <li><strong>Memories.</strong> The things Kin remembers about you are encrypted on your phone and are never uploaded, not even to backups on our side.</li>
     <li><strong>Voice.</strong> “Hey Kin” listening happens offline on your phone. Speech to text uses your phone's own recognizer.</li>
   </ul>
-  <h2>What goes to the AI provider</h2>
-  <p>When you talk to Kin, your message, the context Kin needs (like the email you asked about) and a short summary of relevant memories are sent from your phone directly to Anthropic, using your own key. Anthropic's handling of that data is covered by <a href="https://www.anthropic.com/legal/privacy">their privacy policy</a>.</p>
-  <h2>What our server keeps (only if you make an account)</h2>
+  <h2 id="free-answers">Free answers</h2>
+  <p>Without a key or credits, Kin answers quick questions straight from your phone. Nothing goes through our server. Your question text is sent to <a href="https://duckduckgo.com/privacy">DuckDuckGo</a>'s instant answers and to <a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">Wikipedia</a> in your language. If neither knows, Kin can open a Google search for you. For weather, Kin sends only the city name you say to <a href="https://open-meteo.com/en/terms">Open-Meteo</a>. Kin does not use your phone's location for this.</p>
+  <h2 id="what-goes-to-the-ai-provider">What goes to the AI provider</h2>
+  <p>For full answers, your message, the context Kin needs (like the email you asked about) and a short summary of relevant memories are sent to Anthropic:</p>
+  <ul>
+    <li><strong>With your own key</strong>, straight from your phone to Anthropic.</li>
+    <li><strong>With Kin credits</strong>, through our server at api.kinmi.me, which passes the conversation on to Anthropic and hands back the reply. Our server does not store your questions or Kin's answers, and its logs record only which address was called, never what you said.</li>
+  </ul>
+  <p>Anthropic's handling of that data is covered by <a href="https://www.anthropic.com/legal/privacy">their privacy policy</a>.</p>
+  <h2 id="what-our-server-keeps-only-if-you-make-an-account">What our server keeps (only if you make an account)</h2>
   <p>Our server lives at <strong>api.kinmi.me</strong>. It keeps only:</p>
   <ul>
     <li>Your email, name and a scrambled (hashed) password.</li>
     <li>A backup of your pet and app settings, so Kin survives a new phone.</li>
     <li>If you connect Google, a sealed (encrypted) Google refresh token and the email address of the Google account you linked.</li>
+    <li>If you buy Kin credits, your credit balance and a record of each purchase: the payment reference (or a scrambled copy of the Google Play purchase token), the credits added, the store and the time.</li>
   </ul>
-  <p>You can use Kin without an account. Then our server knows nothing about you. We never see your AI key, your chats or your memories.</p>
+  <p>You can use Kin without an account. Then our server knows nothing about you. We never see your AI key, your memories or your card details, and we don't keep your chats.</p>
+  <h2 id="kin-credits-and-payments">Kin credits and payments</h2>
+  <p>Kin credits need a Kin account. Payments are handled by <a href="https://paystack.com/privacy">Paystack</a> (or Google Play when you buy inside the Play version), which receives your account email, the amount and a payment reference. We never see your card details. Deleting your account deletes your credit balance.</p>
 
-  <h2>Google user data</h2>
+  <h2 id="google-user-data">Google user data</h2>
   <p>Connecting Google is optional. If you do, Kin asks Google for these permissions:</p>
   <ul>
     <li><strong>Your Google account email</strong> (openid, email), so Kin knows which account you linked.</li>
@@ -51,32 +74,34 @@
     <li><strong>Send Gmail</strong> (gmail.send), so Kin can send a reply, but only after you approve it.</li>
     <li><strong>Calendar events</strong> (calendar.events), so Kin can show your day and add or move events you ask for.</li>
   </ul>
-  <p><strong>How it is used.</strong> Your emails and events are fetched by the Kin app on your phone, shown to you, and, when you ask Kin about them, sent from your phone to Anthropic with your own key so Kin can answer. Our server only swaps the sealed refresh token for a short-lived access token. It does not read, copy or store your emails or events.</p>
+  <p><strong>How it is used.</strong> Your emails and events are fetched by the Kin app on your phone, shown to you, and, when you ask Kin about them, sent to Anthropic so Kin can answer, either straight from your phone with your own key, or passed through our server without being stored if you use Kin credits. Our server only swaps the sealed refresh token for a short-lived access token. It does not read, copy or store your emails or events.</p>
   <p><strong>What we never do.</strong> We don't sell Google data, use it for ads, use it to train AI models, or let any person read it, unless you ask us to for support, it's needed for security, or the law requires it.</p>
   <p>Kin's use and transfer of information received from Google APIs to any other app will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
   <p><strong>Disconnecting.</strong> In Kin, open <strong>Settings → Account</strong> and tap <strong>Remove</strong> next to Google, and we delete the token from our server straight away. You can also remove Kin at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
 
-  <h2>Your AI key</h2>
-  <p>Kin uses Claude by Anthropic, with a key you bring yourself. The key is stored in your phone's secure storage and goes only to Anthropic. You pay Anthropic directly, and you can remove the key from Kin at any time.</p>
+  <h2 id="your-ai-key">Your AI key</h2>
+  <p>Adding your own key is optional. Kin uses Claude by Anthropic with a key you bring yourself. The key is stored in your phone's secure storage and goes only to Anthropic. You pay Anthropic directly, and you can remove the key from Kin at any time.</p>
 
-  <h2>Keeping it safe</h2>
+  <h2 id="keeping-it-safe">Keeping it safe</h2>
   <p>Everything between the app and our server travels over HTTPS. Google tokens are encrypted at rest, passwords are hashed, and we keep nothing we don't need. No ads and no third-party trackers live in Kin or on this site.</p>
 
-  <h2>Phone permissions</h2>
+  <h2 id="phone-permissions">Phone permissions</h2>
   <p>Kin asks for each permission when it first needs it and explains why. Microphone, notifications, drawing over apps, and (in the full version) calls, texts, contacts and accessibility are all optional. You can turn them off any time in Android settings.</p>
-  <h2>Deleting your data</h2>
-  <p>Delete your account in <strong>Settings → Account → Delete account</strong> and everything on our server, including any Google token, is deleted right away. Uninstalling Kin removes everything on your phone. Can't open the app? Email us from your account address and we will delete it for you within 7 days.</p>
-  <h2>Children</h2>
+  <h2 id="deleting-your-data">Deleting your data</h2>
+  <p>Delete your account in <strong>Settings → Account → Delete account</strong> and everything on our server, including any Google token and your credit balance, is deleted right away. Uninstalling Kin removes everything on your phone. Can't open the app? Email us from your account address and we will delete it for you within 7 days.</p>
+  <h2 id="children">Children</h2>
   <p>Kin is not meant for children under 13.</p>
-  <h2>Contact</h2>
+  <h2 id="contact">Contact</h2>
   <p>Kin is made by Bolaji Jimoh Adigun in Lagos, Nigeria. Questions about privacy? <a href="mailto:hello@kinmi.me">hello@kinmi.me</a></p>
-  <h2>Changes</h2>
+  <h2 id="changes">Changes</h2>
   <p>If this policy changes, we will update the date at the top and tell you in the app before the change matters.</p>
+</article><aside class="toc" aria-label="On this page"><p class="eyebrow">On this page</p><ol><li><a href="#what-stays-on-your-phone">What stays on your phone</a></li><li><a href="#free-answers">Free answers</a></li><li><a href="#what-goes-to-the-ai-provider">What goes to the AI provider</a></li><li><a href="#what-our-server-keeps-only-if-you-make-an-account">What our server keeps (only if you make an account)</a></li><li><a href="#kin-credits-and-payments">Kin credits and payments</a></li><li><a href="#google-user-data">Google user data</a></li><li><a href="#your-ai-key">Your AI key</a></li><li><a href="#keeping-it-safe">Keeping it safe</a></li><li><a href="#phone-permissions">Phone permissions</a></li><li><a href="#deleting-your-data">Deleting your data</a></li><li><a href="#children">Children</a></li><li><a href="#contact">Contact</a></li><li><a href="#changes">Changes</a></li></ol>
+    <div class="toc-card"><p>Questions? We read every email.</p><a class="btn sm" href="mailto:hello@kinmi.me">hello@kinmi.me</a></div></aside></div>
 </main>
-<footer>
+<footer class="site-foot">
   <div class="wrap">
-    <div><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Help</a><a href="/download">Download</a></div>
-    <div>Made with love in Lagos. &copy; 2026 Bolaji Jimoh Adigun</div>
+    <span>&copy; 2026 Bolaji Jimoh Adigun &middot; Made with love in Lagos</span>
+    <nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Help</a><a href="/download">Download</a><a href="mailto:hello@kinmi.me">hello@kinmi.me</a></nav>
   </div>
 </footer>
 </body>
