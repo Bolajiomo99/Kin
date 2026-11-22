@@ -68,6 +68,7 @@ export default function Tasks() {
         <Chip icon="mail" label="Email" onPress={() => router.push('/assistant/email')} />
         <Chip icon="calendar" label="Calendar" onPress={() => router.push('/assistant/calendar')} />
         <Chip icon="share" label="Socials" onPress={() => router.push('/assistant/social')} />
+        <Chip icon="play" label="Saved" onPress={() => router.push('/assistant/saved')} />
         <Chip icon="clock" label="Routines" onPress={() => router.push('/assistant/routines')} />
       </View>
       <Label>{`TO DO · ${open.length}`}</Label>
