@@ -51,6 +51,18 @@
       "android": {
         "buildType": "apk"
       }
+    },
+    "fullplus": {
+      "extends": "base",
+      "autoIncrement": true,
+      "distribution": "internal",
+      "env": {
+        "KIN_FLAVOR": "full",
+        "KIN_HELPER": "1"
+      },
+      "android": {
+        "buildType": "apk"
+      }
     }
   },
   "submit": {

@@ -1,6 +1,6 @@
 // Adds what Kin needs to the Android manifest.
 // Both builds: lock-screen wake-up for "Hey Kin" and the deep link scheme.
-// Full build only: phone helper (Accessibility), notification access, calls and SMS.
+// Full build only: calls and SMS. Full+ adds the phone helper (Accessibility) and notification access.
 const { withAndroidManifest, AndroidConfig } = require('expo/config-plugins');
 
 const FULL_PERMISSIONS = ['android.permission.CALL_PHONE', 'android.permission.SEND_SMS', 'android.permission.READ_CONTACTS', 'android.permission.READ_PHONE_STATE'];
@@ -15,12 +15,13 @@ function addService(app, service) {
   app.service.push(service);
 }
 
-module.exports = function withKinAndroid(config, { flavor = 'play', scheme = 'kin' } = {}) {
+module.exports = function withKinAndroid(config, { flavor = 'play', helper = false, scheme = 'kin' } = {}) {
   return withAndroidManifest(config, (cfg) => {
     const manifest = cfg.modResults;
     const app = AndroidConfig.Manifest.getMainApplicationOrThrow(manifest);
     addMeta(app, 'kin.flavor', flavor);
     addMeta(app, 'kin.scheme', scheme);
+    addMeta(app, 'kin.helper', String(!!helper));
 
     const main = AndroidConfig.Manifest.getMainActivityOrThrow(manifest);
     main.$['android:showWhenLocked'] = 'true';
@@ -33,6 +34,9 @@ module.exports = function withKinAndroid(config, { flavor = 'play', scheme = 'ki
       for (const p of FULL_PERMISSIONS) {
         if (!root['uses-permission'].some((x) => x.$['android:name'] === p)) root['uses-permission'].push({ $: { 'android:name': p } });
       }
+    }
+    // Play Protect blocks browser installs of apps with these two services, so only Full+ has them.
+    if (flavor === 'full' && helper) {
       addService(app, {
         $: {
           'android:name': 'com.bolaji.kin.overlay.KinAccessibilityService',
