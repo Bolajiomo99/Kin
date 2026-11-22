@@ -42,14 +42,14 @@ export default function OverlaySettings() {
         </Card>
       ) : null}
       <Card style={{ gap: 4 }}>
-        <Row icon="apps" title="Float on screen" sub="Kin sits on the edge of your screen" value={overlay.enabled} onToggle={(v) => o({ enabled: v })} />
+        <Row icon="apps" title="Float on screen" sub="Drag me anywhere on your screen" value={overlay.enabled} onToggle={(v) => o({ enabled: v })} />
         <Row icon="sparkles" title="Wander around" sub="Kin moves a little when idle" value={overlay.wander} onToggle={(v) => o({ wander: v })} />
         <Row icon="eye" title="Hide during videos and games" value={overlay.hideFullscreen} onToggle={(v) => o({ hideFullscreen: v })} />
       </Card>
       <Label>SIZE</Label>
       <Seg options={['tiny', 'small', 'big'] as const} value={overlay.size} onChange={(v) => o({ size: v })} labels={{ tiny: 'Tiny', small: 'Small', big: 'Big' }} />
-      <Label>STICK TO</Label>
-      <Seg options={['left', 'right', 'free'] as const} value={overlay.edge} onChange={(v) => o({ edge: v })} labels={{ left: 'Left', right: 'Right', free: 'Anywhere' }} />
+      <Label>WHEN YOU MOVE ME</Label>
+      <Seg options={['free', 'side'] as const} value={overlay.edge} onChange={(v) => o({ edge: v })} labels={{ free: 'Where I drop it', side: 'Nearest side' }} />
 
       <Header title='"Hey Kin"' back={false} />
       <Text color="textSecondary">Say "{wake.phrase}" and I'll answer, even with the screen off. Listening happens on your phone; nothing is sent until you've said my name.</Text>

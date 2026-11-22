@@ -20,7 +20,7 @@ export type SettingsState = {
   speechRate: 'slow' | 'normal' | 'fast';
   autonomy: Record<Category, Autonomy>;
   quiet: { enabled: boolean; from: string; to: string; days: boolean[]; urgent: boolean; meetings: boolean; driving: boolean };
-  overlay: { enabled: boolean; size: 'tiny' | 'small' | 'big'; edge: 'left' | 'right' | 'free'; hideFullscreen: boolean; wander: boolean; hiddenApps: string[] };
+  overlay: { enabled: boolean; size: 'tiny' | 'small' | 'big'; edge: 'side' | 'free'; hideFullscreen: boolean; wander: boolean; hiddenApps: string[] };
   wake: { enabled: boolean; phrase: string; sensitivity: Sensitivity; screenOff: boolean; onlyMyVoice: boolean; chime: boolean; pauseLowBattery: boolean; trained: boolean };
   notify: { brief: boolean; briefTime: string; email: boolean; events: boolean; done: boolean; approvals: true; hungry: boolean; levels: boolean; speak: boolean; bubble: boolean; push: boolean };
   monthlyLimitUsd: number;
@@ -55,7 +55,7 @@ const defaults = {
   speechRate: 'normal' as const,
   autonomy: defaultAutonomy,
   quiet: { enabled: true, from: '22:00', to: '07:00', days: [true, true, true, true, true, true, true], urgent: true, meetings: true, driving: false },
-  overlay: { enabled: true, size: 'small' as const, edge: 'right' as const, hideFullscreen: true, wander: true, hiddenApps: [] as string[] },
+  overlay: { enabled: true, size: 'small' as const, edge: 'free' as const, hideFullscreen: true, wander: true, hiddenApps: [] as string[] },
   wake: { enabled: false, phrase: 'Hey Kin', sensitivity: 'normal' as Sensitivity, screenOff: true, onlyMyVoice: true, chime: true, pauseLowBattery: false, trained: false },
   notify: { brief: true, briefTime: '08:00', email: true, events: true, done: true, approvals: true as const, hungry: true, levels: false, speak: true, bubble: true, push: true },
   monthlyLimitUsd: 10,
@@ -74,6 +74,16 @@ export const useSettings = create<SettingsState>()(
       setAutonomy: (c, a) => set((s) => ({ autonomy: { ...s.autonomy, [c]: a } })),
       reset: () => set(defaults),
     }),
-    { name: 'kin.settings', storage: kinStorage, version: 1 },
+    {
+      name: 'kin.settings',
+      storage: kinStorage,
+      version: 2,
+      // v2: the floating fox stays where it's dropped; the old left/right choices pinned it to one side.
+      migrate: (old, v) => {
+        const s = old as SettingsState;
+        if (v < 2 && s?.overlay) s.overlay = { ...s.overlay, edge: 'free' };
+        return s;
+      },
+    },
   ),
 );
