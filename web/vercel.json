@@ -2,15 +2,48 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
-    { "source": "/apk", "destination": "/kin-full.apk", "permanent": false },
-    { "source": "/kin-full.apk", "destination": "https://expo.dev/artifacts/eas/2hRLZAYphwm4K_IHEzFAURdfKLdGAOvhzPFP2SNvK8U.apk", "permanent": false }
+    {
+      "source": "/apk",
+      "destination": "/kin-full.apk",
+      "permanent": false
+    },
+    {
+      "source": "/kin-full.apk",
+      "destination": "https://expo.dev/artifacts/eas/2hRLZAYphwm4K_IHEzFAURdfKLdGAOvhzPFP2SNvK8U.apk",
+      "permanent": false
+    },
+    {
+      "source": "/kin-full-plus.apk",
+      "destination": "https://expo.dev/artifacts/eas/2hRLZAYphwm4K_IHEzFAURdfKLdGAOvhzPFP2SNvK8U.apk",
+      "permanent": false
+    }
   ],
   "headers": [
-    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] },
-    { "source": "/(.*)", "headers": [
-      { "key": "X-Content-Type-Options", "value": "nosniff" },
-      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-      { "key": "X-Frame-Options", "value": "DENY" }
-    ] }
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    }
   ]
 }
