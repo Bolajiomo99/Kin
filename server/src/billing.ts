@@ -111,6 +111,7 @@ export async function creditRoutes(app: FastifyInstance, { config, store, fetch:
 
   // Paystack also tells us directly, in case the buyer closed the page early.
   await app.register(async (hook) => {
+    hook.removeContentTypeParser('application/json');
     hook.addContentTypeParser('application/json', { parseAs: 'buffer' }, (_req, body, done) => done(null, body));
     hook.post('/credits/paystack/webhook', async (req, reply) => {
       if (!c.paystackSecret) return reply.code(503).send();

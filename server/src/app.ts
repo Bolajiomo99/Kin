@@ -26,6 +26,18 @@ type Deps = { config: Config; store: Store; fetch?: typeof fetch };
 
 export async function buildApp({ config, store, fetch: fetchImpl = fetch }: Deps) {
   const app = Fastify({ logger: process.env.NODE_ENV === 'test' ? false : { level: 'info' }, bodyLimit: MAX_SNAPSHOT + 4096, trustProxy: true });
+  // The app sends Content-Type: application/json even on bodyless POSTs; treat an empty body as {}.
+  app.removeContentTypeParser('application/json');
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
+    const text = String(body).trim();
+    if (!text) return done(null, {});
+    try {
+      done(null, JSON.parse(text));
+    } catch {
+      const err = Object.assign(new Error('bad_json'), { statusCode: 400 });
+      done(err, undefined);
+    }
+  });
   await app.register(cors, { origin: false });
   await app.register(rateLimit, { max: 120, timeWindow: '1 minute' });
 
