@@ -1,32 +1,64 @@
 {
-  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
   "build": {
     "base": {
       "node": "22.18.0",
-      "env": { "KIN_API_URL": "https://server-production-19c5563d.up.railway.app" }
+      "env": {
+        "KIN_API_URL": "https://server-production-19c5563d.up.railway.app"
+      }
     },
     "development": {
       "extends": "base",
       "developmentClient": true,
       "distribution": "internal",
-      "env": { "KIN_FLAVOR": "full" },
-      "android": { "buildType": "apk" }
+      "env": {
+        "KIN_FLAVOR": "full"
+      },
+      "android": {
+        "buildType": "apk"
+      }
     },
     "play": {
       "extends": "base",
       "autoIncrement": true,
-      "env": { "KIN_FLAVOR": "play" },
-      "android": { "buildType": "app-bundle" }
+      "env": {
+        "KIN_FLAVOR": "play"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      }
+    },
+    "preview": {
+      "extends": "base",
+      "distribution": "internal",
+      "env": {
+        "KIN_FLAVOR": "play"
+      },
+      "android": {
+        "buildType": "apk"
+      }
     },
     "full": {
       "extends": "base",
       "autoIncrement": true,
       "distribution": "internal",
-      "env": { "KIN_FLAVOR": "full" },
-      "android": { "buildType": "apk" }
+      "env": {
+        "KIN_FLAVOR": "full"
+      },
+      "android": {
+        "buildType": "apk"
+      }
     }
   },
   "submit": {
-    "play": { "android": { "track": "internal", "releaseStatus": "draft" } }
+    "play": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
+    }
   }
 }
