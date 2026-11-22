@@ -1,0 +1,74 @@
+import { View } from 'react-native';
+import { KinOverlay } from '../../modules/kin-overlay';
+import { hasPhoneHelper } from '@/lib/flavor';
+import { Card, Label, Row } from '@/ui/kit';
+import { Text } from '@/ui/Text';
+
+// WhatsApp and the other chat and social apps Kin works with, and how far it can go with each
+// in this build. Nothing here signs in to those apps: Kin works through the phone itself.
+
+const CHATS = ['WhatsApp', 'Telegram', 'SMS', 'Messenger'];
+const SOCIALS = ['Instagram', 'Facebook', 'X', 'TikTok', 'LinkedIn', 'Snapchat'];
+
+export type SocialLevel = 'helper' | 'helperOff' | 'full' | 'play';
+
+export function socialLevel(): SocialLevel {
+  const full = KinOverlay?.isFullBuild() ?? false;
+  if (!full) return 'play';
+  if (!hasPhoneHelper()) return 'full';
+  return KinOverlay?.isNotificationAccessOn() && KinOverlay?.isAccessibilityOn() ? 'helper' : 'helperOff';
+}
+
+function chatSub(app: string, level: SocialLevel): string {
+  if (level === 'helper') return 'Reads new messages and replies for you. I ask before sending.';
+  if (level === 'helperOff') return 'Turn on message access below so I can read and reply';
+  if (level === 'full' && app === 'SMS') return 'I can text for you. I ask before sending.';
+  return `I write it and open ${app} ready. You press send.`;
+}
+
+function socialSub(app: string, level: SocialLevel): string {
+  if (level === 'helper') return `I see ${app} notifications, write posts and replies, and tap through with your OK`;
+  return `I write the post or reply and open ${app} with it`;
+}
+
+export function SocialApps({ compact = false }: { compact?: boolean }) {
+  const level = socialLevel();
+  const ready = level === 'helper';
+  return (
+    <View style={{ gap: 10 }}>
+      <Label>CHATS</Label>
+      <Card style={{ gap: 4 }}>
+        {CHATS.map((a) => (
+          <Row key={a} icon="message" iconColor={ready ? 'success' : 'gold'} title={a} sub={chatSub(a, level)} />
+        ))}
+      </Card>
+      {compact ? null : (
+        <>
+          <Label>SOCIAL APPS</Label>
+          <Card style={{ gap: 4 }}>
+            {SOCIALS.map((a) => (
+              <Row key={a} icon="share" title={a} sub={socialSub(a, level)} />
+            ))}
+          </Card>
+        </>
+      )}
+    </View>
+  );
+}
+
+/** What each version of Kin can do with messages, so people know which one to get. */
+export function BuildCompare() {
+  const level = socialLevel();
+  const here = level === 'play' ? 'Google Play' : level === 'full' ? 'Kin Full' : 'Kin Full+';
+  return (
+    <Card tint="moon" style={{ gap: 6 }}>
+      <Text v="titleS">Which Kin does what</Text>
+      <Text v="bodyS">• Google Play: I write messages and posts and open the app ready to send.</Text>
+      <Text v="bodyS">• Kin Full: the same, plus I can call and text for you.</Text>
+      <Text v="bodyS">• Kin Full+: I also read your WhatsApp, Telegram and other messages, tell you what you missed, and reply or tap through apps for you. I always ask before sending.</Text>
+      <Text v="bodyS" color="textSecondary">
+        You have {here}. Kin Full and Full+ are on kinmi.me.
+      </Text>
+    </Card>
+  );
+}
