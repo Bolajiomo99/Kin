@@ -30,7 +30,7 @@ export function LevelUp() {
   return (
     <Modal visible={!!level} transparent animationType="fade" onRequestClose={clear}>
       <View style={{ flex: 1, backgroundColor: alpha(c.bgBase, 0.88), alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
-        <Pet stage={stage} size={240} />
+        <Pet stage={stage} size={240} mood="flying" />
         <Text v="display" center>
           {t('proud', { level: level ?? 0 })}
         </Text>
