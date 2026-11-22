@@ -127,8 +127,11 @@ class OverlayService : Service() {
         PixelFormat.TRANSLUCENT,
       ).apply {
         gravity = Gravity.TOP or Gravity.START
-        x = if (edge == "left") 0 else resources.displayMetrics.widthPixels - px
-        y = resources.displayMetrics.heightPixels / 3
+        // Come back where the user last left Kin, or start on the right a third of the way down.
+        val prefs = getSharedPreferences("kin_overlay", MODE_PRIVATE)
+        val dm = resources.displayMetrics
+        x = prefs.getInt("x", dm.widthPixels - px).coerceIn(0, (dm.widthPixels - px).coerceAtLeast(0))
+        y = prefs.getInt("y", dm.heightPixels / 3).coerceIn(0, (dm.heightPixels - px).coerceAtLeast(0))
       }
       attachTouch(f, p)
       wm.addView(layout, p)
@@ -196,7 +199,9 @@ class OverlayService : Service() {
           if (!moved && System.currentTimeMillis() - downAt < 600) {
             KinBus.emit("tap")
             KinBus.openApp(this, voice = false)
-          } else if (moved) snapToEdge(p)
+          } else if (moved) {
+            if (edge == "free") remember(p) else snapToEdge(p)
+          }
           true
         }
         else -> false
@@ -204,17 +209,24 @@ class OverlayService : Service() {
     }
   }
 
+  private fun remember(p: WindowManager.LayoutParams) {
+    getSharedPreferences("kin_overlay", MODE_PRIVATE).edit().putInt("x", p.x).putInt("y", p.y).apply()
+  }
+
+  // Slide to whichever side is closer, so Kin never sits in the middle of what you're reading.
   private fun snapToEdge(p: WindowManager.LayoutParams) {
-    if (edge == "free") return
     val w = resources.displayMetrics.widthPixels
     val width = root?.width ?: 0
-    val target = if (edge == "left" || (edge != "right" && p.x + width / 2 < w / 2)) 0 else w - width
+    val target = if (p.x + width / 2 < w / 2) 0 else w - width
     ValueAnimator.ofInt(p.x, target).apply {
       duration = 220
       addUpdateListener {
         p.x = it.animatedValue as Int
         root?.let { r -> wm.updateViewLayout(r, p) }
       }
+      addListener(object : android.animation.AnimatorListenerAdapter() {
+        override fun onAnimationEnd(animation: android.animation.Animator) = remember(p)
+      })
       start()
     }
   }
