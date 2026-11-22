@@ -68,7 +68,7 @@
       "typedRoutes": true
     },
     "extra": {
-      "apiUrl": "https://api.kin.app",
+      "apiUrl": "https://server-production-19c5563d.up.railway.app",
       "flavor": "play"
     }
   }
