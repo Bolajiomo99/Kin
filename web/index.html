@@ -2,84 +2,170 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kin, the little fox that lives on your phone</title>
 <meta name="description" content="Kin is a golden fox with glowing moth wings who floats on your phone, grows with you, and helps with email, messages and your day.">
 <meta name="theme-color" content="#0B0F1E">
+<meta property="og:type" content="website">
 <meta property="og:title" content="Kin, the little fox that lives on your phone">
 <meta property="og:description" content="Kin is a golden fox with glowing moth wings who floats on your phone, grows with you, and helps with email, messages and your day.">
 <meta property="og:image" content="https://kinmi.me/assets/kin-grown.webp">
-<link rel="icon" href="/assets/favicon.png">
-<link rel="canonical" href="https://kinmi.me/">
 <meta property="og:url" content="https://kinmi.me/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://kinmi.me/">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@500&family=Fredoka:wght@500&display=swap">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<header class="wrap top">
-  <a class="brand" href="/"><img src="/assets/kin.webp" alt="">Kin</a>
-  <nav><a href="/#what" class="hide-sm">What Kin does</a><a href="/support">Help</a><a href="/download">Get Kin</a></nav>
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/assets/kin.webp" alt="" width="40" height="40">Kin</a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/#features">Features</a>
+      <a href="/#hey-kin" class="opt">Hey Kin</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/support">Help</a>
+      <a class="btn gold sm" href="/download">Download</a>
+    </nav>
+  </div>
 </header>
-<main class="wrap">
-  <section class="hero">
-    <div>
-      <h1>A tiny fox that <span>lives on your phone</span> and helps you out.</h1>
-      <p class="lead">Kin floats over your screen, grows up with you, reads your emails, reminds you of things and gets small jobs done. Just say “Hey Kin”.</p>
+<main>
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-copy">
+      <span class="pill">New &middot; now on Android</span>
+      <h1>A little fox who <span>lives on your phone</span> and helps with your day</h1>
+      <p class="lead">Kin is a cute pet that floats on your screen. It reads your email, plans your day, posts for you and answers when you say “Hey Kin”. It always asks before money or anything private.</p>
       <div class="btns">
-        <a class="btn gold" href="/download">Get Kin for Android</a>
-        <a class="btn" href="#demo">Watch Kin</a>
+        <a class="btn gold" href="https://play.google.com/store/apps/details?id=com.bolaji.kin"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.5v17a1 1 0 0 0 1.5.9l14-8.5a1 1 0 0 0 0-1.8l-14-8.5A1 1 0 0 0 5 3.5Z"/></svg>Get it on Google Play</a>
+        <a class="btn" href="/download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>Download Full APK</a>
       </div>
+      <p class="fine">Free &middot; bring your own Claude key &middot; English, Pidgin, French, German, Spanish</p>
     </div>
-    <div class="fox"><img src="/assets/kin-grown.webp" alt="Kin, a golden fennec fox with glowing moth wings and moon marks" width="440" height="447"></div>
-  </section>
+    <div class="hero-art"><img src="/assets/kin-grown.webp" alt="Kin, a golden fennec fox with glowing moth wings and moon marks" width="440" height="447" fetchpriority="high"></div>
+  </div>
+</section>
 
-  <section id="demo">
-    <h2>See Kin in action</h2>
-    <p class="sub">A minute with Kin on a real phone.</p>
+<section class="section" id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">What Kin does</span>
+      <h2 class="title">One little friend, lots of help</h2>
+    </div>
+    <div class="grid-3">
+      <article class="card feature"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></div><h3>Email</h3><p>Reads, sorts and drafts replies in your tone. You tap send.</p></article>
+      <article class="card feature"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><h3>Calendar</h3><p>“Lunch with Ada Friday 1pm” and it’s booked, with a reminder.</p></article>
+      <article class="card feature"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></div><h3>Socials</h3><p>Posts and replies on Instagram, X, TikTok and more.</p></article>
+      <article class="card feature"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg></div><h3>Messages</h3><p>WhatsApp and SMS replies in your style (Full).</p></article>
+      <article class="card feature"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></div><h3>Uses your phone</h3><p>Opens apps and taps through the boring stuff for you (Full+).</p></article>
+      <article class="card feature"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg></div><h3>A real pet</h3><p>Feed, play and watch it grow from an egg to a fox. It never sulks.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="section band" id="demo">
+  <div class="wrap">
+    <div class="section-head center">
+      <span class="eyebrow">See it in action</span>
+      <h2 class="title">A minute with Kin</h2>
+      <p class="lead">Filmed on a real phone, from hatching to helping.</p>
+    </div>
     <!-- When the demo is ready, put the YouTube video id in data-youtube, e.g. data-youtube="abcDEF12345" -->
     <div class="video" data-youtube="">
       <div class="video-soon">
-        <img src="/assets/kin-hatchling.webp" alt="" width="96">
-        <p><strong>The demo is hatching.</strong><br>Check back very soon.</p>
+        <img src="/assets/kin-hatchling.webp" alt="" width="146" height="190">
+        <strong>The demo is hatching</strong>
+        <span>Check back very soon.</span>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section id="what">
-    <h2>What Kin does</h2>
-    <p class="sub">A real pet and a real helper, in one small fluffy package.</p>
-    <div class="grid">
-      <div class="card"><div class="emoji">✉️</div><h3>Email and calendar</h3><p>Kin sums up your inbox, drafts replies in your tone and keeps your day in order.</p></div>
-      <div class="card"><div class="emoji">💬</div><h3>Messages and socials</h3><p>WhatsApp, SMS and your socials. Kin reads what came in and helps you answer.</p></div>
-      <div class="card"><div class="emoji">🎙️</div><h3>“Hey Kin”</h3><p>Talk or type. Kin listens for its name, even with the screen off, and talks back in a cute little voice.</p></div>
-      <div class="card"><div class="emoji">🌙</div><h3>Floats on top</h3><p>Kin sits at the edge of your screen while you use other apps, and pops up when something matters.</p></div>
-      <div class="card"><div class="emoji">🔒</div><h3>Always asks first</h3><p>Money, passwords and anything private? Kin stops and asks you. Every single time.</p></div>
-      <div class="card"><div class="emoji">🌍</div><h3>Speaks your language</h3><p>English, Pidgin, French, German and Spanish, with more on the way.</p></div>
+<section class="section" id="hey-kin">
+  <div class="wrap split">
+    <div class="phone-stage"><div class="phone" aria-hidden="true">
+      <div class="screen">
+        <div class="status"><span>9:41</span><span>5G &#9646;&#9646;&#9646; 92%</span></div>
+        <div class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><div class="time">9:41</div><div class="date">Saturday, 21 November</div></div>
+        <div class="bubble">I’m here! What do you need?</div>
+        <div class="pet"><img src="/assets/kin.webp" alt="" width="219" height="285"></div>
+        <div class="listen">
+          <div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <span class="heard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Listening… heard “Hey Kin”</span>
+        </div>
+        <div class="actions"><span><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></b>Type</span><span><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></b>Not now</span></div>
+      </div>
+    </div></div>
+    <div class="split-copy">
+      <span class="eyebrow">Hands free</span>
+      <h2 class="title">Just say “Hey Kin”</h2>
+      <p class="lead">Kin wakes up even when your screen is off. Ask it to read your messages, set a reminder or tell you what’s next. Listening for its name happens only on your phone.</p>
+      <ul class="checks"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Learns your voice in 3 tries</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Ignores other people</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Uses about 1–2% battery a day</span></li></ul>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section>
-    <h2>Watch Kin grow</h2>
-    <p class="sub">Feed it, pat it, play little games. Kin levels up as it helps you. It never dies and it never sulks when you are busy.</p>
-    <div class="card stages">
-      <figure><div class="egg" role="img" aria-label="Egg"></div><figcaption>Egg</figcaption></figure>
-      <figure><img src="/assets/kin-hatchling.webp" alt="Hatchling Kin" width="110"><figcaption>Hatchling</figcaption></figure>
-      <figure><img src="/assets/kin.webp" alt="Young Kin" width="140"><figcaption>Young</figcaption></figure>
-      <figure><img src="/assets/kin-grown.webp" alt="Grown Kin" width="190"><figcaption>Grown</figcaption></figure>
-    </div>
-  </section>
-
-  <section>
-    <h2>Your stuff stays yours</h2>
-    <p class="sub">Kin runs on your own AI key, so your chats go straight from your phone to the AI. Your memories are locked on your phone and never leave it.</p>
-    <div class="btns"><a class="btn" href="/privacy">Read how privacy works</a></div>
-  </section>
-</main>
-<footer>
+<section class="section band" id="pick">
   <div class="wrap">
-    <div><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Help</a><a href="/download">Download</a></div>
-    <div>Made with love in Lagos. &copy; 2026 Bolaji Jimoh Adigun</div>
+    <div class="section-head center">
+      <span class="eyebrow">Get Kin</span>
+      <h2 class="title">Pick your Kin</h2>
+      <p class="lead">Same fox, three ways. All free.</p>
+    </div>
+    <div class="grid-3 plans">
+      <article class="card plan">
+        <div class="plan-top"><h3>Google Play</h3><span class="badge">Easiest</span></div>
+        <p>Safest and easiest. Updates by itself.</p>
+        <ul class="checks"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Email, calendar and reminders</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>“Hey Kin” and voice chat</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Floating Kin over any app</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Auto-updates from Google Play</span></li></ul>
+        <a class="btn gold block" href="https://play.google.com/store/apps/details?id=com.bolaji.kin"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.5v17a1 1 0 0 0 1.5.9l14-8.5a1 1 0 0 0 0-1.8l-14-8.5A1 1 0 0 0 5 3.5Z"/></svg>Get it on Google Play</a>
+      </article>
+      <article class="card plan best">
+        <div class="plan-top"><h3>Kin Full</h3><span class="badge">Recommended</span></div>
+        <p>Everything in Play, plus calls and texts. Installs like any app.</p>
+        <ul class="checks"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Everything in Google Play</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Replies on WhatsApp and SMS</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Makes and answers calls</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>No extra steps to install</span></li></ul>
+        <a class="btn gold block" href="/kin-full.apk" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>Download Kin Full</a>
+      </article>
+      <article class="card plan">
+        <div class="plan-top"><h3>Kin Full+</h3><span class="badge">Everything</span></div>
+        <p>Kin Full, plus reading notifications and tapping around apps for you.</p>
+        <ul class="checks"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Everything in Kin Full</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Reads your notifications</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Taps through apps for you</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Pause Play Protect to install</span></li></ul>
+        <a class="btn block" href="/kin-full-plus.apk" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>Download Kin Full+</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Your stuff stays yours</span>
+      <h2 class="title">Private by design</h2>
+    </div>
+    <div class="grid-3">
+      <article class="card feature"><div class="icon moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></svg></div><h3>Your key stays on your phone</h3><p>Locked in Android Keystore. We never see it.</p></article>
+      <article class="card feature"><div class="icon moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></div><h3>Always asks first</h3><p>Money, passwords and private things need your yes. Every time.</p></article>
+      <article class="card feature"><div class="icon moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1.1 1.7 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6v2M12 16v2"/></svg></div><h3>You pay Anthropic directly</h3><p>No subscription to us. Set your own monthly limit.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="section cta-band">
+  <div class="wrap cta">
+    <img src="/assets/kin-hatchling.webp" alt="" width="146" height="190">
+    <h2>Your egg is waiting</h2>
+    <p class="lead">Hatch your Kin in under a minute.</p>
+    <a class="btn gold" href="/download">Get Kin free</a>
+  </div>
+</section>
+</main>
+<footer class="site-foot">
+  <div class="wrap">
+    <span>&copy; 2026 Bolaji Jimoh Adigun &middot; Made with love in Lagos</span>
+    <nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Help</a><a href="/download">Download</a><a href="mailto:hello@kinmi.me">hello@kinmi.me</a></nav>
   </div>
 </footer>
 <script>
