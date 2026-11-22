@@ -69,7 +69,10 @@
     },
     "extra": {
       "apiUrl": "https://server-production-19c5563d.up.railway.app",
-      "flavor": "play"
+      "flavor": "play",
+      "eas": {
+        "projectId": "694aaf68-a361-4b0f-aab6-2305f541a7c2"
+      }
     },
     "owner": "bolaji-js"
   }
