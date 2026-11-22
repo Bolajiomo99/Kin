@@ -6,7 +6,7 @@ import { useSettings } from '@/state/settings';
 import { usePet } from '@/state/pet';
 import { moodOf } from '@/pet/engine';
 import { decide, type Decision } from './policy';
-import { activeTools, getTool } from './tools';
+import { activeTools, getTool, type KinTool } from './tools';
 import { buildSystem, turnContext } from './prompt';
 import { startOrContinue, useSession } from './session';
 import { budgetState, useUsage } from './usage';
@@ -84,7 +84,7 @@ export async function runTurn(
   const full = isFull();
   const tools = activeTools(full);
   const system = buildSystem(settings, full);
-  const toolDefs: Anthropic.Beta.BetaToolUnion[] = [...tools.map((t) => t.def as Anthropic.Beta.BetaTool), { type: 'web_search_20260209', name: 'web_search', max_uses: 3 }];
+  const toolDefs: Anthropic.Beta.BetaToolUnion[] = [...strictCapped(tools), { type: 'web_search_20260209', name: 'web_search', max_uses: 3 }];
   const sig = `${system.length}:${hash(system)}:${tools.map((t) => t.def.name).sort().join(',')}`;
 
   const pet = usePet.getState();
@@ -188,6 +188,17 @@ async function handleCall(
     opts.onEvent?.({ type: 'tool', name: call.name, summary, decision: v.decision, ok: false });
     return result(`Error: ${e instanceof Error ? e.message : 'something went wrong'}`, true);
   }
+}
+
+/**
+ * The API allows at most 20 strict tools in one request. Keep strict checking for the tools that act
+ * (send, call, post) and let the rest be plain.
+ */
+const MAX_STRICT = 20;
+function strictCapped(tools: KinTool[]): Anthropic.Beta.BetaTool[] {
+  const order = [...tools].sort((a, b) => Number(!!b.meta.acts) - Number(!!a.meta.acts));
+  const keep = new Set(order.slice(0, MAX_STRICT).map((t) => t.def.name));
+  return tools.map((t) => ({ ...(t.def as Anthropic.Beta.BetaTool), strict: keep.has(t.def.name) }));
 }
 
 /** Tools with no category that still show private things. */
