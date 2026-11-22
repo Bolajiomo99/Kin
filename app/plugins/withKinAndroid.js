@@ -28,9 +28,10 @@ module.exports = function withKinAndroid(config, { flavor = 'play', scheme = 'ki
     main.$['android:launchMode'] = 'singleTask';
 
     if (flavor === 'full') {
-      manifest['uses-permission'] = manifest['uses-permission'] || [];
+      const root = manifest.manifest;
+      root['uses-permission'] = root['uses-permission'] || [];
       for (const p of FULL_PERMISSIONS) {
-        if (!manifest['uses-permission'].some((x) => x.$['android:name'] === p)) manifest['uses-permission'].push({ $: { 'android:name': p } });
+        if (!root['uses-permission'].some((x) => x.$['android:name'] === p)) root['uses-permission'].push({ $: { 'android:name': p } });
       }
       addService(app, {
         $: {
