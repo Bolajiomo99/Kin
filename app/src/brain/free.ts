@@ -1,0 +1,145 @@
+/**
+ * Free answers for people without a Claude key.
+ * Everything here runs on the phone and talks to open, keyless sources
+ * (DuckDuckGo quick answers, Wikipedia, Open-Meteo), so it costs nobody anything
+ * but the user's own data.
+ */
+
+export type Lang = 'en' | 'pcm' | 'fr' | 'de' | 'es';
+
+export type FreeIntent =
+  | { kind: 'hello' }
+  | { kind: 'time' }
+  | { kind: 'date' }
+  | { kind: 'weather'; place: string | null }
+  | { kind: 'ask'; query: string };
+
+export type FreeAnswer = { text: string; openUrl?: string; source?: string };
+
+type Fetch = (url: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<{ ok: boolean; json: () => Promise<unknown> }>;
+
+const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
+
+/** Work out what someone wants from a plain sentence. */
+export function parseIntent(raw: string): FreeIntent {
+  const text = clean(raw.replace(/^(hey|hi|hello|ok|okay)?\s*,?\s*kin\b[,!.]?\s*/i, ''));
+  const t = text.toLowerCase().replace(/[?!.]+$/, '');
+  if (!t || /^(hi|hello|hey|good (morning|afternoon|evening)|how far|how are you)\b/.test(t)) return { kind: 'hello' };
+  if (/\b(what('s| is)? the )?time( is it| now)?$/.test(t) && t.length < 30) return { kind: 'time' };
+  if (/\b(what('s| is)? )?(the )?(date|day) (is it )?today$|^what day is it$/.test(t)) return { kind: 'date' };
+  const w = t.match(/\b(weather|temperature|rain|forecast)\b(?:.*?\b(?:in|for|at)\s+([a-z][a-z .'-]+))?/);
+  if (w) return { kind: 'weather', place: w[2] ? clean(w[2]).replace(/\b(today|tomorrow|now|right now)$/, '').trim() || null : null };
+  return { kind: 'ask', query: text.replace(/[?]+$/, '') };
+}
+
+/** Turn a question into the words worth searching for. */
+export function searchTerms(q: string): string {
+  return clean(
+    q
+      .replace(/^(please\s+)?(can you\s+)?(tell me|search( for)?|look up|google|find( out)?)\s+(about\s+)?/i, '')
+      .replace(/^(who|what|where|when|which)\s+(is|are|was|were)\s+(the\s+|a\s+|an\s+)?/i, '')
+      .replace(/^(who|wetin|wey)\s+be\s+/i, '')
+      .replace(/^(qui|que|qu'|où)\s*(est|sont|était)(-ce que|-ce qu')?\s+(le\s+|la\s+|les\s+|l')?/i, '')
+      .replace(/^(wer|was|wo)\s+(ist|sind|war)\s+(der\s+|die\s+|das\s+)?/i, '')
+      .replace(/^(quién|qué|dónde)\s+(es|son|era)\s+(el\s+|la\s+|los\s+|las\s+)?/i, '')
+      .replace(/^(how (old|tall|big) is)\s+/i, '')
+      .replace(/^(define|meaning of|what does)\s+/i, '')
+      .replace(/\s+mean$/i, '')
+      .replace(/[?!.]+$/, ''),
+  );
+}
+
+/** Keep spoken answers short: first two sentences, under ~320 characters. */
+export function shorten(s: string, max = 320): string {
+  const text = clean(s.replace(/\s*\([^)]*\)/g, ''));
+  const sentences = text.match(/[^.!?]+[.!?]+(\s|$)/g) ?? [text];
+  let out = '';
+  for (const sen of sentences.slice(0, 2)) {
+    if ((out + sen).length > max && out) break;
+    out += sen;
+  }
+  out = out.trim() || text;
+  return out.length > max ? `${out.slice(0, max - 1).replace(/\s+\S*$/, '')}…` : out;
+}
+
+const wikiLang = (l: Lang) => (l === 'pcm' ? 'en' : l);
+export const googleUrl = (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+
+const WEATHER: Record<number, string> = {
+  0: 'clear skies', 1: 'mostly clear', 2: 'partly cloudy', 3: 'cloudy', 45: 'foggy', 48: 'foggy',
+  51: 'light drizzle', 53: 'drizzle', 55: 'heavy drizzle', 61: 'light rain', 63: 'rain', 65: 'heavy rain',
+  80: 'rain showers', 81: 'rain showers', 82: 'strong rain showers', 95: 'thunderstorms', 96: 'thunderstorms', 99: 'thunderstorms',
+};
+
+const HEADERS = { 'User-Agent': 'KinApp/1.0 (https://kinmi.me)', Accept: 'application/json' };
+
+async function getJson<T>(f: Fetch, url: string, signal?: AbortSignal): Promise<T | null> {
+  try {
+    const r = await f(url, { headers: HEADERS, signal });
+    return r.ok ? ((await r.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function weather(f: Fetch, place: string | null, home: string | null, signal?: AbortSignal): Promise<FreeAnswer> {
+  const where = place ?? home;
+  if (!where) return { text: 'Which city should I check? Say something like "weather in Lagos".' };
+  const geo = await getJson<{ results?: { name: string; latitude: number; longitude: number; country?: string }[] }>(
+    f, `https://geocoding-api.open-meteo.com/v1/search?count=1&name=${encodeURIComponent(where)}`, signal);
+  const g = geo?.results?.[0];
+  if (!g) return { text: `I couldn't find ${where} on my map.`, openUrl: googleUrl(`weather ${where}`) };
+  const w = await getJson<{ current?: { temperature_2m: number; weather_code: number }; daily?: { temperature_2m_max: number[]; temperature_2m_min: number[]; precipitation_probability_max?: number[] } }>(
+    f, `https://api.open-meteo.com/v1/forecast?latitude=${g.latitude}&longitude=${g.longitude}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1&timezone=auto`, signal);
+  if (!w?.current) return { text: "The weather service isn't answering right now.", openUrl: googleUrl(`weather ${where}`) };
+  const sky = WEATHER[w.current.weather_code] ?? 'mixed weather';
+  const hi = w.daily?.temperature_2m_max?.[0];
+  const lo = w.daily?.temperature_2m_min?.[0];
+  const rain = w.daily?.precipitation_probability_max?.[0];
+  let text = `It's ${Math.round(w.current.temperature_2m)}°C with ${sky} in ${g.name} right now.`;
+  if (hi !== undefined && lo !== undefined) text += ` Today goes from ${Math.round(lo)} to ${Math.round(hi)}°C`;
+  if (rain !== undefined) text += rain >= 50 ? `, and there's a ${rain}% chance of rain, so take an umbrella.` : '.';
+  else if (hi !== undefined) text += '.';
+  return { text, source: 'Open-Meteo' };
+}
+
+async function lookup(f: Fetch, query: string, lang: Lang, signal?: AbortSignal): Promise<FreeAnswer> {
+  const terms = searchTerms(query) || query;
+  const ddg = await getJson<{ Answer?: string; AbstractText?: string; AbstractSource?: string; Definition?: string }>(
+    f, `https://api.duckduckgo.com/?q=${encodeURIComponent(terms)}&format=json&no_html=1&skip_disambig=1`, signal);
+  const quick = ddg?.Answer && typeof ddg.Answer === 'string' ? ddg.Answer : ddg?.AbstractText || ddg?.Definition;
+  if (quick) return { text: shorten(quick), source: ddg?.AbstractSource || 'DuckDuckGo' };
+
+  const wl = wikiLang(lang);
+  const found = await getJson<{ query?: { search?: { title: string }[] } }>(
+    f, `https://${wl}.wikipedia.org/w/api.php?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=${encodeURIComponent(terms)}`, signal);
+  const title = found?.query?.search?.[0]?.title;
+  if (title) {
+    const sum = await getJson<{ extract?: string; type?: string }>(
+      f, `https://${wl}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}`, signal);
+    if (sum?.extract && sum.type !== 'disambiguation') return { text: shorten(sum.extract), source: 'Wikipedia' };
+  }
+  return { text: "I couldn't find a quick answer, so I opened Google for you.", openUrl: googleUrl(query) };
+}
+
+/** Answer without Claude. Never throws. */
+export async function freeAnswer(
+  raw: string,
+  opts: { lang: Lang; userName?: string; home?: string | null; now?: Date; fetch?: Fetch; signal?: AbortSignal },
+): Promise<FreeAnswer> {
+  const f = opts.fetch ?? (globalThis.fetch as unknown as Fetch);
+  const now = opts.now ?? new Date();
+  const intent = parseIntent(raw);
+  switch (intent.kind) {
+    case 'hello':
+      return { text: `Hi${opts.userName ? ` ${opts.userName}` : ''}! Ask me anything, like "who is Wizkid" or "weather in Abuja".` };
+    case 'time':
+      return { text: `It's ${now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.` };
+    case 'date':
+      return { text: `Today is ${now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}.` };
+    case 'weather':
+      return weather(f, intent.place, opts.home ?? null, opts.signal);
+    default:
+      return lookup(f, intent.query, opts.lang, opts.signal);
+  }
+}
