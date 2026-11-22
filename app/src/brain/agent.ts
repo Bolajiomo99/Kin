@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { getKey } from '@/lib/keys';
+import { API_URL, sessionToken } from '@/lib/api';
 import { KinOverlay } from '../../modules/kin-overlay';
 import { useSettings } from '@/state/settings';
 import { usePet } from '@/state/pet';
@@ -26,7 +27,7 @@ export type Approval = { tool: string; summary: string; reason: 'sensitive' | 'a
 export type TurnEvent = { type: 'tool'; name: string; summary: string; decision: Decision; ok?: boolean } | { type: 'thinking' };
 
 export class KinError extends Error {
-  constructor(public code: 'no_key' | 'bad_key' | 'budget' | 'offline' | 'busy' | 'refused' | 'error') {
+  constructor(public code: 'no_key' | 'no_credits' | 'bad_key' | 'budget' | 'offline' | 'busy' | 'refused' | 'error') {
     super(code);
   }
 }
@@ -47,7 +48,19 @@ function inQuietHours(): boolean {
 
 let client: Anthropic | null = null;
 let clientKey = '';
-async function getClient() {
+let creditClient: Anthropic | null = null;
+let creditToken = '';
+async function getClient(viaCredits: boolean) {
+  if (viaCredits) {
+    // No key of their own: our server answers with the owner's key and takes Kin credits.
+    const t = sessionToken();
+    if (!t) throw new KinError('no_credits');
+    if (!creditClient || t !== creditToken) {
+      creditClient = new Anthropic({ apiKey: null, authToken: t, baseURL: `${API_URL}/claude`, dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 120_000 });
+      creditToken = t;
+    }
+    return creditClient;
+  }
   const key = await getKey();
   if (!key) throw new KinError('no_key');
   if (!client || key !== clientKey) {
@@ -60,10 +73,13 @@ async function getClient() {
 
 export async function runTurn(
   text: string,
-  opts: { source?: 'chat' | 'voice' | 'overlay' | 'proactive'; ask: (a: Approval) => Promise<boolean>; onEvent?: (e: TurnEvent) => void; signal?: AbortSignal },
+  opts: { source?: 'chat' | 'voice' | 'overlay' | 'proactive'; ask: (a: Approval) => Promise<boolean>; onEvent?: (e: TurnEvent) => void; signal?: AbortSignal; viaCredits?: boolean },
 ): Promise<string> {
-  if (budgetState() === 'over') throw new KinError('budget');
-  const api = await getClient();
+  const credits = !!opts.viaCredits;
+  // The spending limit is for the person's own key; credits are prepaid.
+  const overBudget = () => !credits && budgetState() === 'over';
+  if (overBudget()) throw new KinError('budget');
+  const api = await getClient(credits);
   const settings = useSettings.getState();
   const full = isFull();
   const tools = activeTools(full);
@@ -80,7 +96,7 @@ export async function runTurn(
   let answer = '';
 
   for (let step = 0; step < MAX_STEPS; step++) {
-    if (budgetState() === 'over') throw new KinError('budget');
+    if (overBudget()) throw new KinError('budget');
     opts.onEvent?.({ type: 'thinking' });
     let res: Anthropic.Beta.BetaMessage;
     try {
@@ -101,7 +117,7 @@ export async function runTurn(
     } catch (e) {
       throw toKinError(e);
     }
-    useUsage.getState().add(res.model ?? MODEL, res.usage);
+    if (!credits) useUsage.getState().add(res.model ?? MODEL, res.usage);
     messages.push({ role: 'assistant', content: res.content as Anthropic.Beta.BetaContentBlockParam[] });
 
     const said = res.content
@@ -167,6 +183,7 @@ async function handleCall(
 }
 
 function toKinError(e: unknown): KinError {
+  if (e instanceof Anthropic.APIError && e.status === 402) return new KinError('no_credits');
   if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return new KinError('bad_key');
   if (e instanceof Anthropic.RateLimitError) return new KinError('busy');
   if (e instanceof Anthropic.APIConnectionError) return new KinError('offline');
