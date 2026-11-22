@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { AppState, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -19,7 +19,8 @@ export default function Den() {
   const { kinName, userName, language } = useSettings();
   const pet = usePet();
   const stage = useStage();
-  const tasks = useTasks((s) => s.tasks.filter((t) => !t.done).slice(0, 3));
+  const allTasks = useTasks((s) => s.tasks);
+  const tasks = useMemo(() => allTasks.filter((t) => !t.done).slice(0, 3), [allTasks]);
   const hour = new Date().getHours();
   const mood = moodOf(pet, hour, { missed: pet.missed });
   const line = moodLine(language, mood, { user: userName, level: levelOf(pet.xp) }, hour);
