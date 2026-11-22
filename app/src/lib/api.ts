@@ -1,7 +1,8 @@
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 
-// Talks to Kin's small server (accounts, sync, Google sign-in). Claude calls never go through here.
+// Talks to Kin's small server (accounts, sync, Google sign-in, credits).
+// Claude calls only go through it for people paying with Kin credits instead of their own key.
 export const API_URL: string = (Constants.expoConfig?.extra?.apiUrl as string) ?? 'http://localhost:8080';
 const TOKEN = 'kin.session';
 
@@ -16,6 +17,7 @@ export async function setSession(t: string | null) {
   else await SecureStore.deleteItemAsync(TOKEN);
 }
 export const hasSession = () => !!token;
+export const sessionToken = () => token;
 
 export class ApiError extends Error {
   constructor(
