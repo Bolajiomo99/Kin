@@ -95,3 +95,12 @@ test('deleting the account removes everything', async () => {
   assert.equal((await app.inject({ method: 'DELETE', url: '/me', headers: h })).statusCode, 204);
   assert.equal((await app.inject({ method: 'GET', url: '/me', headers: h })).statusCode, 401);
 });
+
+test('bodyless POSTs with a JSON content type still work', async () => {
+  const { app, h } = await setup();
+  const r = await app.inject({ method: 'POST', url: '/oauth/google/link', headers: { ...h, 'content-type': 'application/json' } });
+  assert.equal(r.statusCode, 200);
+  assert.match(r.json().url, /accounts\.google\.com/);
+  const bad = await app.inject({ method: 'POST', url: '/auth/login', headers: { 'content-type': 'application/json' }, payload: '{nope' });
+  assert.equal(bad.statusCode, 400);
+});

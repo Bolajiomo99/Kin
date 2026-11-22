@@ -33,7 +33,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   try {
     r = await fetch(API_URL + path, {
       method: init.method ?? (init.body ? 'POST' : 'GET'),
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: init.body ? JSON.stringify(init.body) : undefined,
     });
   } catch {
