@@ -3,7 +3,7 @@
 // Full build only: calls and SMS. Full+ adds the phone helper (Accessibility) and notification access.
 const { withAndroidManifest, AndroidConfig } = require('expo/config-plugins');
 
-const FULL_PERMISSIONS = ['android.permission.CALL_PHONE', 'android.permission.SEND_SMS', 'android.permission.READ_CONTACTS', 'android.permission.READ_PHONE_STATE'];
+const FULL_PERMISSIONS = ['android.permission.CALL_PHONE', 'android.permission.SEND_SMS', 'android.permission.READ_CONTACTS', 'android.permission.READ_PHONE_STATE', 'android.permission.USE_FULL_SCREEN_INTENT'];
 
 function addMeta(app, name, value) {
   app['meta-data'] = (app['meta-data'] || []).filter((m) => m.$['android:name'] !== name);
