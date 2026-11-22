@@ -7,7 +7,7 @@
     "base": {
       "node": "22.18.0",
       "env": {
-        "KIN_API_URL": "https://server-production-19c5563d.up.railway.app"
+        "KIN_API_URL": "https://api.kinmi.me"
       }
     },
     "development": {
