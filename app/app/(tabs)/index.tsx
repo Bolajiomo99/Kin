@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { AppState, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { Pet } from '@/pet/Pet';
+import { Pet, type PetMood } from '@/pet/Pet';
 import { LevelBar, PetStats } from '@/pet/Stats';
 import { LevelUp } from '@/pet/LevelUp';
 import { moodLine } from '@/pet/lines';
@@ -14,6 +14,9 @@ import { say } from '@/lib/voice';
 import { Bubble, Button, Card, Chip, Row, Screen } from '@/ui/kit';
 import { Icon } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
+
+// How Kin looks on the Den for each feeling.
+const denMood: Partial<Record<string, PetMood>> = { happy: 'happy', playful: 'happy', missedYou: 'happy', proud: 'flying', hungry: 'alert', sleepy: 'sleepy' };
 
 export default function Den() {
   const { kinName, userName, language } = useSettings();
@@ -56,7 +59,7 @@ export default function Den() {
           }}
           onLongPress={() => router.push('/(tabs)/chat')}
         >
-          <Pet stage={stage} size={250} sleepy={pet.asleep || mood === 'sleepy'} />
+          <Pet stage={stage} size={250} sleepy={pet.asleep || mood === 'sleepy'} mood={denMood[mood] ?? 'idle'} />
         </Pressable>
       </View>
 

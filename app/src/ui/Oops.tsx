@@ -10,7 +10,7 @@ export function Oops({ retry }: ErrorBoundaryProps) {
     <Screen>
       <View style={{ alignItems: 'center', gap: 16, paddingTop: 80 }}>
         <Bubble text="Oops, I tripped over my own tail." />
-        <Pet stage="young" size={200} still />
+        <Pet stage="young" size={200} mood="thinking" still />
         <Text v="titleM" center>
           Something went wrong on this screen
         </Text>

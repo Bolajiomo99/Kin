@@ -60,7 +60,7 @@ export default function Hatch() {
         {done ? <Bubble text={t('hatchedSub')} /> : null}
         <Pressable onPress={tap} accessibilityLabel={t('hatchTap')}>
           <Animated.View style={style}>
-            <Pet stage={done ? 'hatchling' : 'egg'} size={260} />
+            <Pet stage={done ? 'hatchling' : 'egg'} size={260} mood={done ? 'happy' : 'idle'} />
           </Animated.View>
         </Pressable>
         {!done ? (

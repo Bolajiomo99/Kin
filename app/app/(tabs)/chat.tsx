@@ -67,7 +67,7 @@ export default function Chat() {
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingTop: 40 }}>
-            <Pet stage={stage} size={160} />
+            <Pet stage={stage} size={160} mood={busy ? 'thinking' : voice.listening ? 'listening' : 'happy'} />
             <Text v="titleM" center>
               Say anything, I'm listening
             </Text>
