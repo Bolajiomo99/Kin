@@ -13,6 +13,7 @@ import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { useAppReady } from '@/state/ready';
 import { useNotificationTaps } from '@/lib/notify';
 import { useOverlaySync } from '@/lib/overlay';
+import { useKeyboardBackGuard } from '@/lib/keyboard';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -22,6 +23,7 @@ function Shell() {
   const { scheme, c } = useTheme();
   useNotificationTaps();
   useOverlaySync();
+  useKeyboardBackGuard();
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(c.bgBase).catch(() => {});
   }, [c.bgBase]);

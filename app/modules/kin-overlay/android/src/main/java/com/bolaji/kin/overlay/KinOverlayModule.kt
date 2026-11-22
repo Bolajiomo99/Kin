@@ -71,15 +71,13 @@ class KinOverlayModule : Module() {
 
     // ---- phone helper (full version)
     Function("isAccessibilityOn") {
-      val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
-      enabled.contains(ComponentName(context, KinAccessibilityService::class.java).flattenToString())
+      isListed(Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), ComponentName(context, KinAccessibilityService::class.java))
     }
     Function("openAccessibilitySettings") {
       context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
     Function("isNotificationAccessOn") {
-      val enabled = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners") ?: ""
-      enabled.contains(ComponentName(context, KinNotificationListener::class.java).flattenToString())
+      isListed(Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners"), ComponentName(context, KinNotificationListener::class.java))
     }
     Function("openNotificationAccessSettings") {
       context.startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -91,4 +89,10 @@ class KinOverlayModule : Module() {
       }
     }
   }
+
+  // Android keeps these as a ':'-separated list, sometimes in the short ".Class" form, so compare parsed names.
+  private fun isListed(list: String?, me: ComponentName): Boolean =
+    (list ?: "").split(':').any { entry ->
+      ComponentName.unflattenFromString(entry.trim())?.let { it.packageName == me.packageName && it.className == me.className } ?: false
+    }
 }
