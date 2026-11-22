@@ -41,7 +41,7 @@ export default function Privacy() {
         ))}
       </View>
       <Button v="secondary" label="Clear chat history" onPress={() => (useChat.getState().clear(), useSession.getState().clear())} />
-      <Button v="ghost" label="Privacy policy" onPress={() => WebBrowser.openBrowserAsync('https://kin.app/privacy')} />
+      <Button v="ghost" label="Privacy policy" onPress={() => WebBrowser.openBrowserAsync('https://kinmi.me/privacy')} />
       {sure ? (
         <Button
           v="danger"

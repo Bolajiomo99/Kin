@@ -23,9 +23,9 @@ export default function About() {
           Made with love by Bolaji. Kin thinks with Claude by Anthropic, using your own key.
         </Text>
       </View>
-      <Button v="secondary" label="Help and support" onPress={() => WebBrowser.openBrowserAsync('https://kin.app/support')} />
-      <Button v="ghost" label="Terms" onPress={() => WebBrowser.openBrowserAsync('https://kin.app/terms')} />
-      <Button v="ghost" label="Privacy" onPress={() => WebBrowser.openBrowserAsync('https://kin.app/privacy')} />
+      <Button v="secondary" label="Help and support" onPress={() => WebBrowser.openBrowserAsync('https://kinmi.me/support')} />
+      <Button v="ghost" label="Terms" onPress={() => WebBrowser.openBrowserAsync('https://kinmi.me/terms')} />
+      <Button v="ghost" label="Privacy" onPress={() => WebBrowser.openBrowserAsync('https://kinmi.me/privacy')} />
       <Text v="label" color="textSecondary" center>
         © {new Date().getFullYear()} Bolaji. All rights reserved.
       </Text>
