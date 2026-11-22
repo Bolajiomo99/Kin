@@ -32,6 +32,7 @@ class WakeWordService : Service(), RecognitionListener {
     const val EXTRA_SENSITIVITY = "sensitivity"
     const val EXTRA_CHIME = "chime"
     const val EXTRA_LOW_BATTERY = "pauseLowBattery"
+    const val EXTRA_SCREEN_OFF = "screenOff"
     const val ACTION_PAUSE = "com.bolaji.kin.WAKE_PAUSE"
     private const val MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
     private const val MODEL_DIR = "vosk-model-small-en-us-0.15"
@@ -44,6 +45,8 @@ class WakeWordService : Service(), RecognitionListener {
   private var chime = true
   private var pauseLowBattery = false
   private var lastWake = 0L
+  private var screenOff = true
+  private var screenReceiver: android.content.BroadcastReceiver? = null
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -61,7 +64,9 @@ class WakeWordService : Service(), RecognitionListener {
     sensitivity = intent?.getStringExtra(EXTRA_SENSITIVITY) ?: sensitivity
     chime = intent?.getBooleanExtra(EXTRA_CHIME, true) ?: chime
     pauseLowBattery = intent?.getBooleanExtra(EXTRA_LOW_BATTERY, false) ?: pauseLowBattery
+    screenOff = intent?.getBooleanExtra(EXTRA_SCREEN_OFF, true) ?: screenOff
     running = true
+    watchScreen()
     if (model == null) loadModel() else listen()
     return START_STICKY
   }
@@ -105,6 +110,29 @@ class WakeWordService : Service(), RecognitionListener {
         }
       }
     }
+  }
+
+  // With "works when locked" off, rest while the screen is off and start again when it comes on.
+  private fun watchScreen() {
+    if (screenReceiver != null) return
+    screenReceiver = object : android.content.BroadcastReceiver() {
+      override fun onReceive(c: Context?, i: Intent?) {
+        when (i?.action) {
+          Intent.ACTION_SCREEN_OFF -> if (!screenOff) {
+            speech?.stop()
+            speech?.shutdown()
+            speech = null
+            status = "paused"
+          }
+          Intent.ACTION_SCREEN_ON -> if (!screenOff && running && speech == null) listen()
+        }
+      }
+    }
+    val f = android.content.IntentFilter().apply {
+      addAction(Intent.ACTION_SCREEN_OFF)
+      addAction(Intent.ACTION_SCREEN_ON)
+    }
+    registerReceiver(screenReceiver, f)
   }
 
   private fun lowBattery(): Boolean {
@@ -177,7 +205,7 @@ class WakeWordService : Service(), RecognitionListener {
       wl.acquire(5_000)
     }
     KinBus.emit("wake")
-    KinBus.openApp(this, voice = true)
+    KinBus.wakeApp(this)
   }
 
   override fun onPartialResult(hypothesis: String?) = heard(hypothesis, false)
@@ -194,6 +222,8 @@ class WakeWordService : Service(), RecognitionListener {
   override fun onDestroy() {
     running = false
     status = "off"
+    screenReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
+    screenReceiver = null
     main.removeCallbacksAndMessages(null)
     speech?.stop()
     speech?.shutdown()
