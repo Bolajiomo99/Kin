@@ -1,0 +1,155 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHmac, generateKeyPairSync, randomBytes, createVerify } from 'node:crypto';
+import { buildApp } from '../src/app.ts';
+import { memoryStore } from '../src/store.ts';
+import type { Config } from '../src/config.ts';
+import { chargeFor, serviceAccountAssertion, usdCost } from '../src/credits.ts';
+
+process.env.NODE_ENV = 'test';
+
+const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+
+const config: Config = {
+  port: 0,
+  publicUrl: 'https://api.test',
+  jwtSecret: 'x'.repeat(40),
+  encryptionKey: randomBytes(32).toString('hex'),
+  databaseUrl: null,
+  google: null,
+  appScheme: 'kin',
+  credits: {
+    anthropicKey: 'sk-owner',
+    model: 'claude-sonnet-5-5',
+    markup: 3,
+    ngnPerUsd: 1600,
+    paystackSecret: 'sk_test_paystack',
+    play: { packageName: 'com.bolaji.kin', serviceAccount: { client_email: 'kin@play.iam', private_key: privateKey } },
+  },
+};
+
+const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
+
+function fakeWorld() {
+  const calls: { url: string; init?: RequestInit }[] = [];
+  const paystack = new Map<string, { status: string; amount: number; metadata: object }>();
+  const f: typeof fetch = async (url, init) => {
+    const u = String(url);
+    calls.push({ url: u, init });
+    if (u.startsWith('https://api.anthropic.com/v1/messages')) {
+      const body = JSON.parse(String(init?.body));
+      return json({ id: 'msg', model: body.model, content: [{ type: 'text', text: 'Hi!' }], stop_reason: 'end_turn', usage: { input_tokens: 2000, output_tokens: 500 } });
+    }
+    if (u === 'https://api.paystack.co/transaction/initialize') {
+      const b = JSON.parse(String(init?.body));
+      paystack.set(b.reference, { status: 'success', amount: b.amount, metadata: b.metadata });
+      return json({ status: true, data: { authorization_url: `https://checkout.paystack.com/${b.reference}` } });
+    }
+    if (u.startsWith('https://api.paystack.co/transaction/verify/')) {
+      const ref = decodeURIComponent(u.split('/').pop()!);
+      const t = paystack.get(ref);
+      return t ? json({ data: { ...t, currency: 'NGN' } }) : json({ status: false }, 404);
+    }
+    if (u === 'https://oauth2.googleapis.com/token') return json({ access_token: 'play-access', expires_in: 3600 });
+    if (u.includes('androidpublisher') && u.endsWith(':consume')) return json({});
+    if (u.includes('androidpublisher')) return u.includes('tokens/good') ? json({ purchaseState: 0, consumptionState: 0, orderId: 'GPA.1' }) : json({ purchaseState: 1 });
+    return json({}, 404);
+  };
+  return { f, calls, paystack };
+}
+
+async function setup(over: Partial<Config['credits']> = {}) {
+  const world = fakeWorld();
+  const store = memoryStore();
+  const app = await buildApp({ config: { ...config, credits: { ...config.credits, ...over } }, store, fetch: world.f });
+  const reg = await app.inject({ method: 'POST', url: '/auth/register', payload: { email: 'ada@example.com', password: 'password123', name: 'Ada' } });
+  const h = { authorization: `Bearer ${reg.json().token}` };
+  return { app, store, h, world, userId: reg.json().user.id as string };
+}
+
+test('cost follows Anthropic prices and the markup', () => {
+  assert.equal(usdCost('claude-sonnet-5-5', { input_tokens: 1_000_000 }), 2);
+  assert.equal(usdCost('claude-sonnet-5-5', { output_tokens: 1_000_000, server_tool_use: { web_search_requests: 2 } }), 10.02);
+  assert.equal(usdCost('something-new', { input_tokens: 1_000_000 }), 4, 'unknown models charge the top price');
+  // 2000 in + 500 out on Sonnet = $0.009 -> x1600 x3 = ₦43.2
+  assert.equal(chargeFor('claude-sonnet-5-5', { input_tokens: 2000, output_tokens: 500 }, { ngnPerUsd: 1600, markup: 3 }), 43200);
+});
+
+test('no credits, no answer', async () => {
+  const { app, h, world } = await setup();
+  const r = await app.inject({ method: 'POST', url: '/claude/v1/messages?beta=true', headers: h, payload: { model: 'x', max_tokens: 10, messages: [{ role: 'user', content: 'hi' }] } });
+  assert.equal(r.statusCode, 402);
+  assert.equal(r.json().error.type, 'out_of_credits');
+  assert.equal(world.calls.length, 0);
+});
+
+test('paystack purchase adds credits once, and answers spend them', async () => {
+  const { app, h, world } = await setup();
+  const start = await app.inject({ method: 'POST', url: '/credits/paystack/start', headers: h, payload: { pack: 'medium' } });
+  assert.equal(start.statusCode, 200);
+  const { reference, url } = start.json();
+  assert.match(url, /checkout\.paystack\.com/);
+  const init = JSON.parse(String(world.calls.at(-1)!.init!.body));
+  assert.equal(init.amount, 250000);
+
+  const done = await app.inject({ method: 'GET', url: `/credits/paystack/done?reference=${reference}` });
+  assert.equal(done.headers.location, 'kin://credits?ok=1');
+  // The webhook for the same payment must not add credits twice.
+  const raw = JSON.stringify({ event: 'charge.success', data: { reference } });
+  const sig = createHmac('sha512', 'sk_test_paystack').update(raw).digest('hex');
+  const hook = await app.inject({ method: 'POST', url: '/credits/paystack/webhook', headers: { 'content-type': 'application/json', 'x-paystack-signature': sig }, payload: raw });
+  assert.equal(hook.statusCode, 200);
+  assert.equal((await app.inject({ method: 'GET', url: '/credits', headers: h })).json().balance, 2750);
+
+  const ask = await app.inject({ method: 'POST', url: '/claude/v1/messages?beta=true', headers: { ...h, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'b1' }, payload: { model: 'claude-opus-5-5', max_tokens: 99999, messages: [{ role: 'user', content: 'hi' }] } });
+  assert.equal(ask.statusCode, 200);
+  assert.equal(ask.json().content[0].text, 'Hi!');
+  const sent = world.calls.at(-1)!;
+  const sentBody = JSON.parse(String(sent.init!.body));
+  assert.equal(sentBody.model, 'claude-sonnet-5-5', 'credits always use the chosen model');
+  assert.equal(sentBody.max_tokens, 16000);
+  assert.equal((sent.init!.headers as Record<string, string>)['x-api-key'], 'sk-owner');
+  assert.equal((sent.init!.headers as Record<string, string>)['anthropic-beta'], 'b1');
+  assert.equal(ask.headers['x-kin-credits'], String(2750 - 44));
+});
+
+test('forged paystack webhooks are ignored', async () => {
+  const { app } = await setup();
+  const r = await app.inject({ method: 'POST', url: '/credits/paystack/webhook', headers: { 'content-type': 'application/json', 'x-paystack-signature': 'nope' }, payload: '{"event":"charge.success"}' });
+  assert.equal(r.statusCode, 401);
+});
+
+test('a payment for the wrong amount adds nothing', async () => {
+  const { app, h, world } = await setup();
+  const { reference } = (await app.inject({ method: 'POST', url: '/credits/paystack/start', headers: h, payload: { pack: 'small' } })).json();
+  world.paystack.get(reference)!.amount = 100;
+  const done = await app.inject({ method: 'GET', url: `/credits/paystack/done?reference=${reference}` });
+  assert.equal(done.headers.location, 'kin://credits?ok=0');
+  assert.equal((await app.inject({ method: 'GET', url: '/credits', headers: h })).json().balance, 0);
+});
+
+test('google play purchases are checked, credited once and consumed', async () => {
+  const { app, h, world } = await setup();
+  const bad = await app.inject({ method: 'POST', url: '/credits/play', headers: h, payload: { productId: 'kin_credits_small', purchaseToken: 'refunded' } });
+  assert.equal(bad.statusCode, 400);
+  const ok = await app.inject({ method: 'POST', url: '/credits/play', headers: h, payload: { productId: 'kin_credits_small', purchaseToken: 'good' } });
+  assert.equal(ok.json().balance, 1000);
+  assert.ok(world.calls.some((c) => c.url.endsWith(':consume')));
+  const again = await app.inject({ method: 'POST', url: '/credits/play', headers: h, payload: { productId: 'kin_credits_small', purchaseToken: 'good' } });
+  assert.equal(again.json().balance, 1000);
+});
+
+test('the play service account assertion is a valid RS256 token', () => {
+  const t = serviceAccountAssertion({ client_email: 'kin@play.iam', private_key: privateKey }, 1000);
+  const [head, body, sig] = t.split('.');
+  assert.equal(JSON.parse(Buffer.from(body, 'base64url').toString()).iss, 'kin@play.iam');
+  assert.ok(createVerify('RSA-SHA256').update(`${head}.${body}`).verify(publicKey, Buffer.from(sig, 'base64url')));
+});
+
+test('credits are off until the owner key is set', async () => {
+  const { app, h, store, userId } = await setup({ anthropicKey: null });
+  await store.addCredits(userId, 'gift', 100_000, 'test');
+  const r = await app.inject({ method: 'POST', url: '/claude/v1/messages', headers: h, payload: { messages: [] } });
+  assert.equal(r.statusCode, 503);
+  assert.equal((await app.inject({ method: 'GET', url: '/credits', headers: h })).json().ready, false);
+});
