@@ -15,6 +15,12 @@ export interface Store {
   getGoogle(userId: string): Promise<{ refresh: string; email: string | null } | null>;
   putGoogle(userId: string, refresh: string, email: string | null): Promise<void>;
   deleteGoogle(userId: string): Promise<void>;
+  /** Balance in thousandths of a credit. */
+  credits(userId: string): Promise<number>;
+  /** Adds (or takes, if negative) credits once per ref. Returns false if that ref was already used. */
+  addCredits(userId: string, ref: string, milli: number, kind: string): Promise<boolean>;
+  /** Takes credits for an answer. Returns the new balance. */
+  spendCredits(userId: string, milli: number): Promise<number>;
 }
 
 const MIGRATIONS = [
@@ -35,6 +41,17 @@ const MIGRATIONS = [
      refresh_sealed text not null,
      email text,
      updated_at timestamptz not null default now()
+   )`,
+  `create table if not exists credit_balances (
+     user_id uuid primary key references users(id) on delete cascade,
+     milli bigint not null default 0
+   )`,
+  `create table if not exists credit_events (
+     ref text primary key,
+     user_id uuid references users(id) on delete set null,
+     milli bigint not null,
+     kind text not null,
+     created_at timestamptz not null default now()
    )`,
 ];
 
@@ -63,6 +80,26 @@ export async function pgStore(url: string): Promise<Store> {
         [id, refresh, email],
       )),
     deleteGoogle: async (id) => void (await pool.query('delete from google_links where user_id = $1', [id])),
+    credits: async (id) => Number((await pool.query('select milli from credit_balances where user_id = $1', [id])).rows[0]?.milli ?? 0),
+    async addCredits(id, ref, milli, kind) {
+      const c = await pool.connect();
+      try {
+        await c.query('begin');
+        const r = await c.query('insert into credit_events (ref, user_id, milli, kind) values ($1, $2, $3, $4) on conflict (ref) do nothing', [ref, id, milli, kind]);
+        if (r.rowCount) await c.query('insert into credit_balances (user_id, milli) values ($1, $2) on conflict (user_id) do update set milli = credit_balances.milli + excluded.milli', [id, milli]);
+        await c.query('commit');
+        return !!r.rowCount;
+      } catch (e) {
+        await c.query('rollback').catch(() => {});
+        throw e;
+      } finally {
+        c.release();
+      }
+    },
+    async spendCredits(id, milli) {
+      const r = await pool.query('insert into credit_balances (user_id, milli) values ($1, $2) on conflict (user_id) do update set milli = credit_balances.milli + excluded.milli returning milli', [id, -milli]);
+      return Number(r.rows[0].milli);
+    },
   };
 }
 
@@ -70,6 +107,8 @@ export function memoryStore(): Store {
   const users = new Map<string, User>();
   const kin = new Map<string, unknown>();
   const google = new Map<string, { refresh: string; email: string | null }>();
+  const balance = new Map<string, number>();
+  const refs = new Set<string>();
   return {
     async createUser(u) {
       if ([...users.values()].some((x) => x.email === u.email)) return null;
@@ -85,5 +124,16 @@ export function memoryStore(): Store {
     getGoogle: async (id) => google.get(id) ?? null,
     putGoogle: async (id, refresh, email) => void google.set(id, { refresh, email }),
     deleteGoogle: async (id) => void google.delete(id),
+    credits: async (id) => balance.get(id) ?? 0,
+    async addCredits(id, ref, milli) {
+      if (refs.has(ref)) return false;
+      refs.add(ref);
+      balance.set(id, (balance.get(id) ?? 0) + milli);
+      return true;
+    },
+    async spendCredits(id, milli) {
+      balance.set(id, (balance.get(id) ?? 0) - milli);
+      return balance.get(id)!;
+    },
   };
 }

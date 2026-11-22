@@ -9,6 +9,7 @@ import { useChat, type ChatItem } from '@/state/chat';
 
 const errors: Record<string, { text: string; action?: { label: string; go: () => void } }> = {
   no_key: { text: "I need a Claude key to think. Add one and we're good.", action: { label: 'Add key', go: () => router.push('/settings/key') } },
+  no_credits: { text: "I'm out of Kin credits for smart answers. Top up, or I'll keep giving quick free answers.", action: { label: 'Get credits', go: () => router.push('/settings/credits') } },
   bad_key: { text: "My key isn't working anymore. Maybe it was removed or ran out of credit.", action: { label: 'Fix key', go: () => router.push('/settings/key') } },
   budget: { text: "We've hit this month's spending limit, so I'm resting my brain.", action: { label: 'Change limit', go: () => router.push('/settings/usage') } },
   offline: { text: "I can't reach the internet right now. I'll be here when you're back online." },

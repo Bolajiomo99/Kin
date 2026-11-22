@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Kin's little server: accounts, backups and Google sign-in.",
+  "description": "Kin's little server: accounts, backups, Google sign-in and Kin credits.",
   "engines": {
     "node": ">=22.18"
   },

@@ -4,9 +4,11 @@ import rateLimit from '@fastify/rate-limit';
 import type { Config } from './config.ts';
 import type { Store, User } from './store.ts';
 import { checkPassword, hashPassword, seal, signToken, unseal, verifyToken } from './crypto.ts';
+import { creditRoutes } from './billing.ts';
 
-// Kin's server only does three things: accounts, backing up the fox, and Google sign-in for Gmail/Calendar.
-// It never sees the user's Claude key, chats or memories.
+// Kin's server does four things: accounts, backing up the fox, Google sign-in for Gmail/Calendar,
+// and Kin credits (buying packs and relaying Claude answers for people without their own key).
+// It never sees the user's own Claude key or memories, and it doesn't store chats.
 
 const SESSION_TTL = 60 * 60 * 24 * 90; // 90 days
 const GOOGLE_SCOPES = [
@@ -163,6 +165,8 @@ export async function buildApp({ config, store, fetch: fetchImpl = fetch }: Deps
     }
     return reply.code(204).send();
   });
+
+  await creditRoutes(app, { config, store, fetch: fetchImpl, auth });
 
   return app;
 }

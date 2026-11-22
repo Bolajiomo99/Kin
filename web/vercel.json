@@ -9,12 +9,12 @@
     },
     {
       "source": "/kin-full.apk",
-      "destination": "https://expo.dev/artifacts/eas/ggp8ylhDi9V4zZ_I_EZEu8ylKR82jSPTArrBJyh9MVI.apk",
+      "destination": "https://expo.dev/artifacts/eas/loFBnudlbzDkb_w8Vhx2TlR2rQZ7zN9qI0lU2Limj9E.apk",
       "permanent": false
     },
     {
       "source": "/kin-full-plus.apk",
-      "destination": "https://expo.dev/artifacts/eas/dv_5fcUN1nyQ2Bi9udL16yu-NON41ULCx0U4iHhRULM.apk",
+      "destination": "https://expo.dev/artifacts/eas/FgDDd3urPMZ3IIi36Y_4DeJ6Tymm6-DUJGQHtAMfZMk.apk",
       "permanent": false
     }
   ],

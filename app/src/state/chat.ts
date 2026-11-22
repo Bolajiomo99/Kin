@@ -5,7 +5,12 @@ import { kinStorage } from '@/lib/persist';
 import { runTurn, KinError, type Approval } from '@/brain/agent';
 import { say } from '@/lib/voice';
 import { overlaySay } from '@/lib/overlay';
+import { Linking } from 'react-native';
+import { getKey } from '@/lib/keys';
+import { freeAnswer } from '@/brain/free';
 import { usePet } from './pet';
+import { useSettings } from './settings';
+import { useCredits } from './credits';
 
 export type ChatItem =
   | { id: string; kind: 'user' | 'kin'; text: string; ts: number }
@@ -42,8 +47,23 @@ export const useChat = create<ChatStore>()(
           controller = new AbortController();
           const actionIds = new Map<string, string>();
           try {
+            const ownKey = !!(await getKey());
+            const viaCredits = !ownKey && useCredits.getState().canAsk();
+            if (!ownKey && !viaCredits) {
+              // No Claude key and no credits: answer from free sources on the phone instead.
+              const { language, userName } = useSettings.getState();
+              const free = await freeAnswer(text.trim(), { lang: language, userName, signal: controller.signal });
+              if (controller.signal.aborted) return null;
+              push({ id: id(), kind: 'kin', text: free.text, ts: Date.now() });
+              if (source !== 'chat') say(free.text);
+              overlaySay(free.text);
+              if (free.openUrl) Linking.openURL(free.openUrl).catch(() => {});
+              usePet.getState().helped(1);
+              return free.text;
+            }
             const reply = await runTurn(text.trim(), {
               source,
+              viaCredits,
               signal: controller.signal,
               ask: (a) =>
                 new Promise<boolean>((resolve) => {
@@ -70,9 +90,11 @@ export const useChat = create<ChatStore>()(
               overlaySay(reply);
             }
             usePet.getState().helped(1);
+            if (viaCredits) useCredits.getState().refresh();
             return reply;
           } catch (e) {
             if (controller?.signal.aborted) return null;
+            if (e instanceof KinError && e.code === 'no_credits') useCredits.getState().refresh();
             push({ id: id(), kind: 'error', code: e instanceof KinError ? e.code : 'error', ts: Date.now() });
             return null;
           } finally {

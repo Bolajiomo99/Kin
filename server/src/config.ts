@@ -8,6 +8,14 @@ export type Config = {
   databaseUrl: string | null;
   google: { clientId: string; clientSecret: string } | null;
   appScheme: string;
+  credits: {
+    anthropicKey: string | null; // the owner's key, used for people paying with credits
+    model: string;
+    markup: number; // what we charge = Anthropic's price x markup
+    ngnPerUsd: number;
+    paystackSecret: string | null;
+    play: { packageName: string; serviceAccount: { client_email: string; private_key: string } } | null;
+  };
 };
 
 export function loadConfig(env = process.env): Config {
@@ -28,5 +36,29 @@ export function loadConfig(env = process.env): Config {
     databaseUrl: env.DATABASE_URL ?? null,
     google: env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } : null,
     appScheme: env.APP_SCHEME ?? 'kin',
+    credits: {
+      anthropicKey: env.ANTHROPIC_API_KEY || null,
+      model: env.CREDIT_MODEL || 'claude-sonnet-5-5',
+      markup: positive(env.CREDIT_MARKUP, 3),
+      ngnPerUsd: positive(env.NGN_PER_USD, 1600),
+      paystackSecret: env.PAYSTACK_SECRET_KEY || null,
+      play: playAccount(env),
+    },
   };
+}
+
+function positive(v: string | undefined, fallback: number) {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+function playAccount(env: NodeJS.ProcessEnv): Config['credits']['play'] {
+  if (!env.PLAY_SERVICE_ACCOUNT) return null;
+  try {
+    const sa = JSON.parse(env.PLAY_SERVICE_ACCOUNT) as { client_email?: string; private_key?: string };
+    if (!sa.client_email || !sa.private_key) return null;
+    return { packageName: env.PLAY_PACKAGE || 'com.bolaji.kin', serviceAccount: { client_email: sa.client_email, private_key: sa.private_key } };
+  } catch {
+    throw new Error('PLAY_SERVICE_ACCOUNT must be the JSON key file of a Google service account');
+  }
 }
