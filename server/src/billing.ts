@@ -14,6 +14,25 @@ type Deps = {
   auth: (req: FastifyRequest, reply: FastifyReply) => Promise<User | null>;
 };
 
+/**
+ * The same request with tool schemas made non-strict and earlier thinking blocks left out.
+ * Answers stay the same; the model just can't see its old private notes.
+ */
+export function relaxed(body: Record<string, unknown>): Record<string, unknown> {
+  const tools = Array.isArray(body.tools) ? body.tools.map((t) => (t && typeof t === 'object' && 'strict' in t ? { ...(t as object), strict: undefined } : t)) : body.tools;
+  const messages = Array.isArray(body.messages)
+    ? body.messages.map((m: { role?: string; content?: unknown }) =>
+        m && m.role === 'assistant' && Array.isArray(m.content)
+          ? (() => {
+              const content = (m.content as { type?: string }[]).filter((b) => b?.type !== 'thinking' && b?.type !== 'redacted_thinking');
+              return content.length ? { ...m, content } : m;
+            })()
+          : m,
+      )
+    : body.messages;
+  return JSON.parse(JSON.stringify({ ...body, tools, messages }));
+}
+
 const MIN_TO_ASK = 5 * MILLI; // don't start an answer with less than 5 credits left
 const MAX_TOKENS = 16000;
 
@@ -51,13 +70,26 @@ export async function creditRoutes(app: FastifyInstance, { config, store, fetch:
     if (beta) headers['anthropic-beta'] = String(beta);
     const q = (req.query as { beta?: string }).beta ? '?beta=true' : '';
 
+    type Reply = { model?: string; usage?: Parameters<typeof chargeFor>[1]; error?: { message?: string } };
+    const call = async (body: Record<string, unknown>) => {
+      const res = await fetchImpl(`https://api.anthropic.com/v1/messages${q}`, { method: 'POST', headers, body: JSON.stringify(body) });
+      return { res, json: (await res.json().catch(() => null)) as Reply | null };
+    };
     let r: Response;
+    let data: Reply | null;
     try {
-      r = await fetchImpl(`https://api.anthropic.com/v1/messages${q}`, { method: 'POST', headers, body: JSON.stringify(send) });
+      ({ res: r, json: data } = await call(send));
+      // A request the API refuses is usually down to an older app version's history or tool list.
+      // Log why, then try once more with the parts that most often cause it relaxed.
+      if (r.status === 400) {
+        req.log.warn({ upstream: data?.error?.message?.slice(0, 500) }, 'claude refused request');
+        const retry = await call(relaxed(send));
+        if (retry.res.ok) ({ res: r, json: data } = retry);
+        else req.log.warn({ upstream: retry.json?.error?.message?.slice(0, 500) }, 'claude refused relaxed request');
+      }
     } catch {
       return err(502, 'api_error', 'upstream_unreachable');
     }
-    const data = (await r.json().catch(() => null)) as { model?: string; usage?: Parameters<typeof chargeFor>[1] } | null;
     if (!data) return err(502, 'api_error', 'bad_upstream_reply');
     if (r.ok && data.usage) {
       const cost = chargeFor(data.model ?? c.model, data.usage, c);

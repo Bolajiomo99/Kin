@@ -5,6 +5,7 @@ import { buildApp } from '../src/app.ts';
 import { memoryStore } from '../src/store.ts';
 import type { Config } from '../src/config.ts';
 import { chargeFor, serviceAccountAssertion, usdCost } from '../src/credits.ts';
+import { relaxed } from '../src/billing.ts';
 
 process.env.NODE_ENV = 'test';
 
@@ -38,6 +39,8 @@ function fakeWorld() {
     calls.push({ url: u, init });
     if (u.startsWith('https://api.anthropic.com/v1/messages')) {
       const body = JSON.parse(String(init?.body));
+      // Pretend the API refuses strict tools, like a too-big tool list does.
+      if (body.tools?.some((t: { strict?: boolean }) => t.strict)) return json({ type: 'error', error: { type: 'invalid_request_error', message: 'too many strict tools' } }, 400);
       return json({ id: 'msg', model: body.model, content: [{ type: 'text', text: 'Hi!' }], stop_reason: 'end_turn', usage: { input_tokens: 2000, output_tokens: 500 } });
     }
     if (u === 'https://api.paystack.co/transaction/initialize') {
@@ -152,4 +155,27 @@ test('credits are off until the owner key is set', async () => {
   const r = await app.inject({ method: 'POST', url: '/claude/v1/messages', headers: h, payload: { messages: [] } });
   assert.equal(r.statusCode, 503);
   assert.equal((await app.inject({ method: 'GET', url: '/credits', headers: h })).json().ready, false);
+});
+
+test('a refused request is tried once more without strict tools or old thinking', async () => {
+  const { app, h, store, userId, world } = await setup();
+  await store.addCredits(userId, 'gift', 100_000, 'test');
+  const payload = {
+    messages: [
+      { role: 'user', content: 'hi' },
+      { role: 'assistant', content: [{ type: 'thinking', thinking: 'x', signature: 's' }, { type: 'text', text: 'hey' }] },
+      { role: 'user', content: 'and?' },
+    ],
+    tools: [{ name: 'a', strict: true, input_schema: { type: 'object' } }],
+  };
+  const r = await app.inject({ method: 'POST', url: '/claude/v1/messages', headers: h, payload });
+  assert.equal(r.statusCode, 200);
+  const last = JSON.parse(String(world.calls.at(-1)!.init!.body));
+  assert.equal(last.tools[0].strict, undefined);
+  assert.deepEqual(last.messages[1].content, [{ type: 'text', text: 'hey' }]);
+});
+
+test('relaxed keeps an assistant turn that is only thinking', () => {
+  const b = relaxed({ messages: [{ role: 'assistant', content: [{ type: 'thinking', thinking: 'x' }] }] });
+  assert.equal((b.messages as { content: unknown[] }[])[0].content.length, 1);
 });
