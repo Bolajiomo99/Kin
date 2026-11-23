@@ -5,7 +5,8 @@
  * but the user's own data.
  */
 
-export type Lang = 'en' | 'pcm' | 'fr' | 'de' | 'es' | 'ar' | 'zh';
+export type { Lang } from '../i18n/strings';
+import type { Lang } from '../i18n/strings';
 
 /** Turns an English line into the user's language. The app passes its own; tests use plain English. */
 export type Tr = (english: string, vars?: Record<string, string | number>) => string;
@@ -73,9 +74,11 @@ export function shorten(s: string, max = 320): string {
 
 /** Search Wikipedia in the language the question is written in, falling back to the app's. */
 export function wikiLang(l: Lang, query = ''): string {
-  if (/[\u0600-\u06FF]/.test(query)) return 'ar';
+  if (/[\u0600-\u06FF]/.test(query)) return l === 'ug' ? 'ug' : 'ar';
   if (/[\u4E00-\u9FFF]/.test(query)) return 'zh';
-  return l === 'pcm' ? 'en' : l;
+  if (/[\u0400-\u04FF]/.test(query) && !['ru', 'uk', 'kk', 'ky', 'tt'].includes(l)) return 'ru';
+  if (l === 'pcm') return 'en';
+  return l === 'zhHant' ? 'zh' : l;
 }
 export const googleUrl = (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
 

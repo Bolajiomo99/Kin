@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { kinStorage } from '@/lib/persist';
+import type { Lang } from '@/i18n/strings';
 
 export type ThemePref = 'light' | 'dark' | 'system';
-export type Language = 'en' | 'pcm' | 'fr' | 'de' | 'es' | 'ar' | 'zh';
+export type Language = Lang;
 export type Voice = 'soft' | 'bubbly' | 'sleepy' | 'brave';
 export type Autonomy = 'ask' | 'do' | 'never';
 export type Category = 'email' | 'calendar' | 'social' | 'messages' | 'calls' | 'reminders' | 'phone';

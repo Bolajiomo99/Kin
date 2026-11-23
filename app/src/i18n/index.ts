@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useSettings } from '@/state/settings';
 import { dictionaries, en, type Lang, type Strings } from './strings';
+export { langs } from './strings';
 import { phrases } from './phrases';
 export { langFromLocale } from './detect';
 
@@ -14,7 +15,7 @@ const fill = (raw: string, vars: Vars) => raw.replace(/\{(\w+)\}/g, (_, k: strin
  * sentence itself: the English is both the lookup and the fallback, so nothing is ever blank.
  */
 export function translate(lang: Lang, key: StringKey | (string & {}), vars: Vars = {}) {
-  const raw = key in en ? (dictionaries[lang] as Partial<Strings>)[key as StringKey] ?? en[key as StringKey] : phrases[lang]?.[key] ?? key;
+  const raw = key in en ? dictionaries[lang]?.[key as StringKey] ?? phrases[lang]?.[key] ?? en[key as StringKey] : phrases[lang]?.[key] ?? key;
   return fill(raw, vars);
 }
 
@@ -33,8 +34,23 @@ export const languageNames: Record<Lang, string> = {
   fr: 'Français',
   de: 'Deutsch',
   es: 'Español',
+  pt: 'Português',
   ar: 'العربية',
-  zh: '中文',
+  zh: '简体中文',
+  zhHant: '繁體中文',
+  ja: '日本語',
+  ko: '한국어',
+  vi: 'Tiếng Việt',
+  tr: 'Türkçe',
+  az: 'Azərbaycanca',
+  ru: 'Русский',
+  uk: 'Українська',
+  kk: 'Қазақша',
+  ky: 'Кыргызча',
+  uz: 'Oʻzbekcha',
+  tk: 'Türkmençe',
+  tt: 'Татарча',
+  ug: 'ئۇيغۇرچە',
 };
 /** The same, in English, for the brain's instructions. */
 export const languageEnglish: Record<Lang, string> = {
@@ -43,14 +59,35 @@ export const languageEnglish: Record<Lang, string> = {
   fr: 'French',
   de: 'German',
   es: 'Spanish',
+  pt: 'Portuguese',
   ar: 'Arabic',
-  zh: 'Chinese (Simplified)',
+  zh: 'Chinese (Simplified characters)',
+  zhHant: 'Chinese (Traditional characters)',
+  ja: 'Japanese',
+  ko: 'Korean',
+  vi: 'Vietnamese',
+  tr: 'Turkish',
+  az: 'Azerbaijani (Latin script)',
+  ru: 'Russian',
+  uk: 'Ukrainian',
+  kk: 'Kazakh (Cyrillic script)',
+  ky: 'Kyrgyz',
+  uz: 'Uzbek (Latin script)',
+  tk: 'Turkmen',
+  tt: 'Tatar (Cyrillic script)',
+  ug: 'Uyghur (Arabic script)',
 };
-export const speechLocale: Record<Lang, string> = { en: 'en-US', pcm: 'en-NG', fr: 'fr-FR', de: 'de-DE', es: 'es-ES', ar: 'ar-SA', zh: 'zh-CN' };
+export const speechLocale: Record<Lang, string> = {
+  en: 'en-US', pcm: 'en-NG', fr: 'fr-FR', de: 'de-DE', es: 'es-ES', pt: 'pt-BR', ar: 'ar-SA', zh: 'zh-CN', zhHant: 'zh-TW', ja: 'ja-JP', ko: 'ko-KR',
+  vi: 'vi-VN', tr: 'tr-TR', az: 'az-AZ', ru: 'ru-RU', uk: 'uk-UA', kk: 'kk-KZ', ky: 'ky-KG', uz: 'uz-UZ', tk: 'tk-TM', tt: 'tt-RU', ug: 'ug-CN',
+};
 /** Locale for dates, times and numbers. */
-export const formatLocale: Record<Lang, string> = { en: 'en-GB', pcm: 'en-NG', fr: 'fr-FR', de: 'de-DE', es: 'es-ES', ar: 'ar', zh: 'zh-CN' };
+export const formatLocale: Record<Lang, string> = {
+  en: 'en-GB', pcm: 'en-NG', fr: 'fr-FR', de: 'de-DE', es: 'es-ES', pt: 'pt-BR', ar: 'ar', zh: 'zh-CN', zhHant: 'zh-TW', ja: 'ja-JP', ko: 'ko-KR',
+  vi: 'vi-VN', tr: 'tr-TR', az: 'az-Latn-AZ', ru: 'ru-RU', uk: 'uk-UA', kk: 'kk-KZ', ky: 'ky-KG', uz: 'uz-Latn-UZ', tk: 'tk-TM', tt: 'tt-RU', ug: 'ug-CN',
+};
 
-export const isRtl = (lang: Lang) => lang === 'ar';
+export const isRtl = (lang: Lang) => lang === 'ar' || lang === 'ug';
 
 /**
  * Languages you can talk to Kin in by voice. Typing works in any language at all;
@@ -73,9 +110,17 @@ export const talkLocales: { tag: string; name: string }[] = [
   { tag: 'pt-BR', name: 'Português (Brasil)' },
   { tag: 'it-IT', name: 'Italiano' },
   { tag: 'nl-NL', name: 'Nederlands' },
+  { tag: 'pt-PT', name: 'Português (Portugal)' },
   { tag: 'tr-TR', name: 'Türkçe' },
+  { tag: 'az-AZ', name: 'Azərbaycanca' },
   { tag: 'ru-RU', name: 'Русский' },
   { tag: 'uk-UA', name: 'Українська' },
+  { tag: 'kk-KZ', name: 'Қазақша' },
+  { tag: 'ky-KG', name: 'Кыргызча' },
+  { tag: 'uz-UZ', name: 'Oʻzbekcha' },
+  { tag: 'tk-TM', name: 'Türkmençe' },
+  { tag: 'tt-RU', name: 'Татарча' },
+  { tag: 'ug-CN', name: 'ئۇيغۇرچە' },
   { tag: 'pl-PL', name: 'Polski' },
   { tag: 'hi-IN', name: 'हिन्दी' },
   { tag: 'ur-PK', name: 'اردو' },
@@ -114,14 +159,15 @@ const scripts: [RegExp, string][] = [
 /**
  * Which voice should read `text` aloud. A reply written in a script of its own (Arabic, Chinese,
  * Japanese…) gets that language's voice; anything in Latin letters uses `fallback`.
- * Arabic-script text keeps the fallback when that is already an Arabic-script language (Urdu, Persian).
+ * Arabic-script and Cyrillic text keep the fallback when it is already written that way (Urdu, Uyghur, Kazakh, Ukrainian…).
  */
 export function voiceLocaleFor(text: string, fallback: string): string {
   const letters = text.replace(/[\s\d\p{P}\p{S}]/gu, '').length || 1;
   for (const [re, tag] of scripts) {
     const n = text.match(re)?.length ?? 0;
     if (n / letters < 0.3) continue;
-    if (tag === 'ar') return /^(ar|ur|fa)/.test(fallback) ? fallback : 'ar-SA';
+    if (tag === 'ar') return /^(ar|ur|fa|ug)/.test(fallback) ? fallback : 'ar-SA';
+    if (tag === 'ru-RU') return /^(ru|uk|kk|ky|tt|be|bg|sr|mk|mn)/.test(fallback) ? fallback : 'ru-RU';
     if (tag === 'zh-CN') return /^(zh|yue)/.test(fallback) ? fallback : 'zh-CN';
     return tag;
   }

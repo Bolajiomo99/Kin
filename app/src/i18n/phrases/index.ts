@@ -1,5 +1,9 @@
 import type { Lang } from '../strings';
+import { ar } from './ar';
+import { de } from './de';
+import { zh } from './zh';
 
 // Every other line in the app, keyed by its English words. English needs no table:
-// a missing line simply shows in English.
-export const phrases: Partial<Record<Lang, Record<string, string>>> = {};
+// a missing line simply shows in English. Languages added later also carry the short
+// keyed lines from strings.ts here (welcomeTitle, hatched…).
+export const phrases: Partial<Record<Lang, Record<string, string>>> = { ar, de, zh };

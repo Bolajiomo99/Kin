@@ -317,5 +317,9 @@ const zh: Partial_ = {
   proud: '我长大了！{level} 级！',
 };
 
-export const dictionaries = { en, pcm, fr, de, es, ar, zh } as const;
-export type Lang = keyof typeof dictionaries;
+/** Every app language, in the order the picker shows them. */
+export const langs = ['en', 'pcm', 'fr', 'de', 'es', 'pt', 'ar', 'zh', 'zhHant', 'ja', 'ko', 'vi', 'tr', 'az', 'ru', 'uk', 'kk', 'ky', 'uz', 'tk', 'tt', 'ug'] as const;
+export type Lang = (typeof langs)[number];
+
+// The short keyed lines for the first languages. Newer languages keep these keys in their phrase table.
+export const dictionaries: Partial<Record<Lang, Partial_>> = { en, pcm, fr, de, es, ar, zh };
