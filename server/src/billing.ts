@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Config } from './config.ts';
 import type { Store, User } from './store.ts';
 import { MILLI, PACKS, chargeFor, packById, packByPlayProduct, paystackSignatureOk, serviceAccountAssertion } from './credits.ts';
+import { isCurrency, priceFor, rateSource, subunits, type Rates } from './money.ts';
 
 // Kin credits: buying packs (Paystack on the website build, Google Play Billing on the Play build)
 // and a relay to Claude that pays with the owner's key and takes credits for each answer.
@@ -12,6 +13,7 @@ type Deps = {
   store: Store;
   fetch: typeof fetch;
   auth: (req: FastifyRequest, reply: FastifyReply) => Promise<User | null>;
+  rates?: Rates;
 };
 
 /**
@@ -36,20 +38,42 @@ export function relaxed(body: Record<string, unknown>): Record<string, unknown> 
 const MIN_TO_ASK = 5 * MILLI; // don't start an answer with less than 5 credits left
 const MAX_TOKENS = 16000;
 
-export async function creditRoutes(app: FastifyInstance, { config, store, fetch: fetchImpl, auth }: Deps) {
+export async function creditRoutes(app: FastifyInstance, { config, store, fetch: fetchImpl, auth, rates = rateSource(fetchImpl) }: Deps) {
   const c = config.credits;
   const balanceOf = async (id: string) => Math.floor((await store.credits(id)) / MILLI);
+  const wantedOf = (q: unknown) => {
+    const cur = String((q as { currency?: string })?.currency ?? 'NGN').toUpperCase();
+    return isCurrency(cur) ? cur : 'NGN';
+  };
+  /** Packs with what Paystack will charge and, when that's another currency, the price in the buyer's. */
+  const pricedPacks = async (wanted: string) => {
+    const { rates: r, live } = await rates.get();
+    return { live, packs: PACKS.map((p) => ({ ...p, ...(({ charge, local }) => ({ price: charge, local }))(priceFor(p.naira, wanted, c.paystackCurrencies, r)) })) };
+  };
 
   app.get('/credits', async (req, reply) => {
     const u = await auth(req, reply);
     if (!u) return;
+    const wanted = wantedOf(req.query);
+    const { packs, live } = await pricedPacks(wanted);
     return {
       balance: await balanceOf(u.id),
-      packs: PACKS,
+      packs,
+      currency: wanted,
+      liveRates: live,
       ready: !!c.anthropicKey,
       paystack: !!c.paystackSecret,
       play: !!c.play,
     };
+  });
+
+  // The same prices without signing in, for the website.
+  app.get('/credits/prices', async (req, reply) => {
+    const wanted = wantedOf(req.query);
+    const { packs, live } = await pricedPacks(wanted);
+    reply.header('cache-control', 'public, max-age=3600');
+    reply.header('access-control-allow-origin', '*');
+    return { currency: wanted, liveRates: live, charges: c.paystackCurrencies, packs: packs.map(({ id, naira, credits, price, local }) => ({ id, naira, credits, price, local })) };
   });
 
   // ---- Claude relay. The app points the Anthropic SDK here with its session token instead of a key.
@@ -106,28 +130,44 @@ export async function creditRoutes(app: FastifyInstance, { config, store, fetch:
   async function settlePaystack(reference: string): Promise<'ok' | 'pending' | 'bad'> {
     if (!c.paystackSecret) return 'bad';
     const r = await fetchImpl(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${c.paystackSecret}` } });
-    const j = (await r.json().catch(() => null)) as { data?: { status?: string; amount?: number; currency?: string; metadata?: { user_id?: string; pack?: string } } } | null;
+    const j = (await r.json().catch(() => null)) as { data?: { status?: string; amount?: number; currency?: string; metadata?: { user_id?: string; pack?: string; currency?: string; amount?: number } } } | null;
     const d = j?.data;
     if (!r.ok || !d) return 'bad';
     if (d.status !== 'success') return d.status === 'abandoned' || d.status === 'ongoing' || d.status === 'pending' ? 'pending' : 'bad';
     const pack = packById(String(d.metadata?.pack ?? ''));
     const user = d.metadata?.user_id ? await store.userById(String(d.metadata.user_id)) : null;
-    if (!pack || !user || d.currency !== 'NGN' || d.amount !== pack.naira * 100) return 'bad';
+    if (!pack || !user) return 'bad';
+    // We set the currency and amount ourselves when the payment started; they must match exactly.
+    // Naira payments must also match the pack's naira price.
+    const currency = String(d.metadata?.currency ?? 'NGN');
+    const amount = currency === 'NGN' ? pack.naira * 100 : Number(d.metadata?.amount);
+    if (d.currency !== currency || !Number.isFinite(amount) || amount <= 0 || d.amount !== amount) return 'bad';
+    if (currency !== 'NGN' && !c.paystackCurrencies.includes(currency)) return 'bad';
     await store.addCredits(user.id, `paystack:${reference}`, pack.credits * MILLI, 'paystack');
     return 'ok';
   }
 
-  app.post<{ Body: { pack?: string } }>('/credits/paystack/start', async (req, reply) => {
+  app.post<{ Body: { pack?: string; currency?: string } }>('/credits/paystack/start', async (req, reply) => {
     const u = await auth(req, reply);
     if (!u) return;
     if (!c.paystackSecret) return reply.code(503).send({ error: 'paystack_not_configured' });
     const pack = packById(String(req.body?.pack ?? ''));
     if (!pack) return reply.code(400).send({ error: 'bad_pack' });
     const reference = `kin_${randomUUID()}`;
+    const { rates: r_ } = await rates.get();
+    const { charge } = priceFor(pack.naira, wantedOf(req.body), c.paystackCurrencies, r_);
+    const amount = subunits(charge);
     const r = await fetchImpl('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
       headers: { Authorization: `Bearer ${c.paystackSecret}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: u.email, amount: pack.naira * 100, currency: 'NGN', reference, callback_url: `${config.publicUrl}/credits/paystack/done`, metadata: { user_id: u.id, pack: pack.id } }),
+      body: JSON.stringify({
+        email: u.email,
+        amount,
+        currency: charge.currency,
+        reference,
+        callback_url: `${config.publicUrl}/credits/paystack/done`,
+        metadata: { user_id: u.id, pack: pack.id, currency: charge.currency, amount },
+      }),
     });
     const j = (await r.json().catch(() => null)) as { data?: { authorization_url?: string } } | null;
     if (!r.ok || !j?.data?.authorization_url) return reply.code(502).send({ error: 'paystack_error' });

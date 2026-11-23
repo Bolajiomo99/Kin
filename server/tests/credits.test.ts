@@ -6,6 +6,7 @@ import { memoryStore } from '../src/store.ts';
 import type { Config } from '../src/config.ts';
 import { chargeFor, serviceAccountAssertion, usdCost } from '../src/credits.ts';
 import { relaxed } from '../src/billing.ts';
+import { priceFor, roundFor, subunits } from '../src/money.ts';
 
 process.env.NODE_ENV = 'test';
 
@@ -25,6 +26,7 @@ const config: Config = {
     markup: 3,
     ngnPerUsd: 1600,
     paystackSecret: 'sk_test_paystack',
+    paystackCurrencies: ['NGN'],
     play: { packageName: 'com.bolaji.kin', serviceAccount: { client_email: 'kin@play.iam', private_key: privateKey } },
   },
 };
@@ -33,7 +35,7 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 
 function fakeWorld() {
   const calls: { url: string; init?: RequestInit }[] = [];
-  const paystack = new Map<string, { status: string; amount: number; metadata: object }>();
+  const paystack = new Map<string, { status: string; amount: number; currency: string; metadata: object }>();
   const f: typeof fetch = async (url, init) => {
     const u = String(url);
     calls.push({ url: u, init });
@@ -45,14 +47,15 @@ function fakeWorld() {
     }
     if (u === 'https://api.paystack.co/transaction/initialize') {
       const b = JSON.parse(String(init?.body));
-      paystack.set(b.reference, { status: 'success', amount: b.amount, metadata: b.metadata });
+      paystack.set(b.reference, { status: 'success', amount: b.amount, currency: b.currency, metadata: b.metadata });
       return json({ status: true, data: { authorization_url: `https://checkout.paystack.com/${b.reference}` } });
     }
     if (u.startsWith('https://api.paystack.co/transaction/verify/')) {
       const ref = decodeURIComponent(u.split('/').pop()!);
       const t = paystack.get(ref);
-      return t ? json({ data: { ...t, currency: 'NGN' } }) : json({ status: false }, 404);
+      return t ? json({ data: t }) : json({ status: false }, 404);
     }
+    if (u === 'https://open.er-api.com/v6/latest/NGN') return json({ result: 'success', rates: { NGN: 1, USD: 0.000625, CNY: 0.0045, SAR: 0.00234, JPY: 0.0951 } });
     if (u === 'https://oauth2.googleapis.com/token') return json({ access_token: 'play-access', expires_in: 3600 });
     if (u.includes('androidpublisher') && u.endsWith(':consume')) return json({});
     if (u.includes('androidpublisher')) return u.includes('tokens/good') ? json({ purchaseState: 0, consumptionState: 0, orderId: 'GPA.1' }) : json({ purchaseState: 1 });
@@ -178,4 +181,47 @@ test('a refused request is tried once more without strict tools or old thinking'
 test('relaxed keeps an assistant turn that is only thinking', () => {
   const b = relaxed({ messages: [{ role: 'assistant', content: [{ type: 'thinking', thinking: 'x' }] }] });
   assert.equal((b.messages as { content: unknown[] }[])[0].content.length, 1);
+});
+
+test('prices show in the buyer\'s currency, honest about what Paystack charges', async () => {
+  const { app, h } = await setup();
+  const r = (await app.inject({ method: 'GET', url: '/credits?currency=SAR', headers: h })).json();
+  assert.equal(r.currency, 'SAR');
+  const small = r.packs.find((p: { id: string }) => p.id === 'small');
+  // Naira is the only currency switched on, so Paystack charges ₦1,000 and SAR is a guide.
+  assert.deepEqual(small.price, { currency: 'NGN', amount: 1000 });
+  assert.deepEqual(small.local, { currency: 'SAR', amount: 2.34 });
+  const ng = (await app.inject({ method: 'GET', url: '/credits?currency=NGN', headers: h })).json();
+  assert.equal(ng.packs[0].local, null);
+  const pub = (await app.inject({ method: 'GET', url: '/credits/prices?currency=CNY' })).json();
+  assert.deepEqual(pub.packs[0].local, { currency: 'CNY', amount: 4.5 });
+  const junk = (await app.inject({ method: 'GET', url: '/credits/prices?currency=<b>' })).json();
+  assert.equal(junk.currency, 'NGN');
+});
+
+test('with dollars switched on, buyers abroad pay in dollars and get their credits', async () => {
+  const { app, h, world } = await setup({ paystackCurrencies: ['NGN', 'USD'] });
+  const r = (await app.inject({ method: 'GET', url: '/credits?currency=CNY', headers: h })).json();
+  assert.deepEqual(r.packs[0].price, { currency: 'USD', amount: 0.63 });
+  assert.deepEqual(r.packs[0].local, { currency: 'CNY', amount: 4.5 });
+  const { reference } = (await app.inject({ method: 'POST', url: '/credits/paystack/start', headers: h, payload: { pack: 'small', currency: 'USD' } })).json();
+  const t = world.paystack.get(reference)!;
+  assert.equal(t.currency, 'USD');
+  assert.equal(t.amount, 63);
+  const done = await app.inject({ method: 'GET', url: `/credits/paystack/done?reference=${reference}` });
+  assert.equal(done.headers.location, 'kin://credits?ok=1');
+  assert.equal((await app.inject({ method: 'GET', url: '/credits', headers: h })).json().balance, 1000);
+  // A dollar payment that comes back as a different amount is refused.
+  const { reference: ref2 } = (await app.inject({ method: 'POST', url: '/credits/paystack/start', headers: h, payload: { pack: 'small', currency: 'USD' } })).json();
+  world.paystack.get(ref2)!.amount = 1;
+  assert.equal((await app.inject({ method: 'GET', url: `/credits/paystack/done?reference=${ref2}` })).headers.location, 'kin://credits?ok=0');
+});
+
+test('converted prices round the way each currency is written', () => {
+  assert.equal(roundFor('USD', 0.6251), 0.63);
+  assert.equal(roundFor('JPY', 95.1), 96);
+  assert.equal(subunits({ currency: 'USD', amount: 0.63 }), 63);
+  assert.equal(subunits({ currency: 'JPY', amount: 96 }), 96);
+  assert.deepEqual(priceFor(1000, 'USD', ['NGN', 'USD'], { USD: 0.000625 }), { charge: { currency: 'USD', amount: 0.63 }, local: null });
+  assert.deepEqual(priceFor(1000, 'XYZ', ['NGN'], { USD: 0.000625 }), { charge: { currency: 'NGN', amount: 1000 }, local: null });
 });

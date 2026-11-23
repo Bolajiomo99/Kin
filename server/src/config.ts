@@ -14,6 +14,8 @@ export type Config = {
     markup: number; // what we charge = Anthropic's price x markup
     ngnPerUsd: number;
     paystackSecret: string | null;
+    /** Currencies Paystack may charge in for this account. Naira always; add USD etc. once Paystack switches them on. */
+    paystackCurrencies: string[];
     play: { packageName: string; serviceAccount: { client_email: string; private_key: string } } | null;
   };
 };
@@ -42,9 +44,15 @@ export function loadConfig(env = process.env): Config {
       markup: positive(env.CREDIT_MARKUP, 3),
       ngnPerUsd: positive(env.NGN_PER_USD, 1600),
       paystackSecret: env.PAYSTACK_SECRET_KEY || null,
+      paystackCurrencies: currencyList(env.PAYSTACK_CURRENCIES),
       play: playAccount(env),
     },
   };
+}
+
+function currencyList(v: string | undefined): string[] {
+  const list = (v ?? 'NGN').toUpperCase().split(/[\s,]+/).filter((c) => /^[A-Z]{3}$/.test(c));
+  return [...new Set(['NGN', ...list])];
 }
 
 function positive(v: string | undefined, fallback: number) {
