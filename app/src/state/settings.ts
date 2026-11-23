@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 import { kinStorage } from '@/lib/persist';
 
 export type ThemePref = 'light' | 'dark' | 'system';
-export type Language = 'en' | 'pcm' | 'fr' | 'de' | 'es';
+export type Language = 'en' | 'pcm' | 'fr' | 'de' | 'es' | 'ar' | 'zh';
 export type Voice = 'soft' | 'bubbly' | 'sleepy' | 'brave';
 export type Autonomy = 'ask' | 'do' | 'never';
 export type Category = 'email' | 'calendar' | 'social' | 'messages' | 'calls' | 'reminders' | 'phone';

@@ -5,7 +5,11 @@
  * but the user's own data.
  */
 
-export type Lang = 'en' | 'pcm' | 'fr' | 'de' | 'es';
+export type Lang = 'en' | 'pcm' | 'fr' | 'de' | 'es' | 'ar' | 'zh';
+
+/** Turns an English line into the user's language. The app passes its own; tests use plain English. */
+export type Tr = (english: string, vars?: Record<string, string | number>) => string;
+const plain: Tr = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
 
 export type FreeIntent =
   | { kind: 'hello' }
@@ -24,11 +28,16 @@ const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
 export function parseIntent(raw: string): FreeIntent {
   const text = clean(raw.replace(/^(hey|hi|hello|ok|okay)?\s*,?\s*kin\b[,!.]?\s*/i, ''));
   const t = text.toLowerCase().replace(/[?!.]+$/, '');
-  if (!t || /^(hi|hello|hey|good (morning|afternoon|evening)|how far|how are you)\b/.test(t)) return { kind: 'hello' };
-  if (/\b(what('s| is)? the )?time( is it| now)?$/.test(t) && t.length < 30) return { kind: 'time' };
-  if (/\b(what('s| is)? )?(the )?(date|day) (is it )?today$|^what day is it$/.test(t)) return { kind: 'date' };
+  if (!t || /^(hi|hello|hey|good (morning|afternoon|evening)|how far|how are you)\b/.test(t) || /^(你好|您好|嗨|早上好|晚上好|مرحبا|مرحبًا|السلام عليكم|أهلا|أهلًا|صباح الخير|مساء الخير)/.test(t)) return { kind: 'hello' };
+  if ((/\b(what('s| is)? the )?time( is it| now)?$/.test(t) || /几点|現在幾點|现在几点|كم الساعة/.test(t)) && t.length < 30) return { kind: 'time' };
+  if (/\b(what('s| is)? )?(the )?(date|day) (is it )?today$|^what day is it$/.test(t) || /今天几号|今天星期几|今天是几月几号|ما تاريخ اليوم|ما هو اليوم|أي يوم اليوم/.test(t)) return { kind: 'date' };
   const w = t.match(/\b(weather|temperature|rain|forecast)\b(?:.*?\b(?:in|for|at)\s+([a-z][a-z .'-]+))?/);
   if (w) return { kind: 'weather', place: w[2] ? clean(w[2]).replace(/\b(today|tomorrow|now|right now)$/, '').trim() || null : null };
+  const zw = t.match(/^(.+?)(?:的)?(?:天气|气温)/);
+  if (zw) return { kind: 'weather', place: zw[1].replace(/^(今天|明天|现在)/, '').trim() || null };
+  if (/天气|气温/.test(t)) return { kind: 'weather', place: null };
+  const aw = t.match(/(?:الطقس|الجو|درجة الحرارة)(?:.*?\sفي\s+(.+))?/);
+  if (aw) return { kind: 'weather', place: aw[1] ? clean(aw[1]).replace(/\s*(اليوم|غدا|غدًا|الآن)$/, '').trim() || null : null };
   return { kind: 'ask', query: text.replace(/[?]+$/, '') };
 }
 
@@ -62,7 +71,12 @@ export function shorten(s: string, max = 320): string {
   return out.length > max ? `${out.slice(0, max - 1).replace(/\s+\S*$/, '')}…` : out;
 }
 
-const wikiLang = (l: Lang) => (l === 'pcm' ? 'en' : l);
+/** Search Wikipedia in the language the question is written in, falling back to the app's. */
+export function wikiLang(l: Lang, query = ''): string {
+  if (/[\u0600-\u06FF]/.test(query)) return 'ar';
+  if (/[\u4E00-\u9FFF]/.test(query)) return 'zh';
+  return l === 'pcm' ? 'en' : l;
+}
 export const googleUrl = (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
 
 const WEATHER: Record<number, string> = {
@@ -82,35 +96,34 @@ async function getJson<T>(f: Fetch, url: string, signal?: AbortSignal): Promise<
   }
 }
 
-async function weather(f: Fetch, place: string | null, home: string | null, signal?: AbortSignal): Promise<FreeAnswer> {
+async function weather(f: Fetch, place: string | null, home: string | null, tr: Tr, signal?: AbortSignal): Promise<FreeAnswer> {
   const where = place ?? home;
-  if (!where) return { text: 'Which city should I check? Say something like "weather in Lagos".' };
+  if (!where) return { text: tr('Which city should I check? Say something like "weather in Lagos".') };
   const geo = await getJson<{ results?: { name: string; latitude: number; longitude: number; country?: string }[] }>(
     f, `https://geocoding-api.open-meteo.com/v1/search?count=1&name=${encodeURIComponent(where)}`, signal);
   const g = geo?.results?.[0];
-  if (!g) return { text: `I couldn't find ${where} on my map.`, openUrl: googleUrl(`weather ${where}`) };
+  if (!g) return { text: tr("I couldn't find {place} on my map.", { place: where }), openUrl: googleUrl(`weather ${where}`) };
   const w = await getJson<{ current?: { temperature_2m: number; weather_code: number }; daily?: { temperature_2m_max: number[]; temperature_2m_min: number[]; precipitation_probability_max?: number[] } }>(
     f, `https://api.open-meteo.com/v1/forecast?latitude=${g.latitude}&longitude=${g.longitude}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1&timezone=auto`, signal);
-  if (!w?.current) return { text: "The weather service isn't answering right now.", openUrl: googleUrl(`weather ${where}`) };
-  const sky = WEATHER[w.current.weather_code] ?? 'mixed weather';
+  if (!w?.current) return { text: tr("The weather service isn't answering right now."), openUrl: googleUrl(`weather ${where}`) };
+  const sky = tr(WEATHER[w.current.weather_code] ?? 'mixed weather');
   const hi = w.daily?.temperature_2m_max?.[0];
   const lo = w.daily?.temperature_2m_min?.[0];
   const rain = w.daily?.precipitation_probability_max?.[0];
-  let text = `It's ${Math.round(w.current.temperature_2m)}°C with ${sky} in ${g.name} right now.`;
-  if (hi !== undefined && lo !== undefined) text += ` Today goes from ${Math.round(lo)} to ${Math.round(hi)}°C`;
-  if (rain !== undefined) text += rain >= 50 ? `, and there's a ${rain}% chance of rain, so take an umbrella.` : '.';
-  else if (hi !== undefined) text += '.';
+  let text = tr("It's {temp}°C with {sky} in {place} right now.", { temp: Math.round(w.current.temperature_2m), sky, place: g.name });
+  if (hi !== undefined && lo !== undefined) text += ' ' + tr('Today goes from {lo} to {hi}°C.', { lo: Math.round(lo), hi: Math.round(hi) });
+  if (rain !== undefined && rain >= 50) text += ' ' + tr("There's a {rain}% chance of rain, so take an umbrella.", { rain });
   return { text, source: 'Open-Meteo' };
 }
 
-async function lookup(f: Fetch, query: string, lang: Lang, signal?: AbortSignal): Promise<FreeAnswer> {
+async function lookup(f: Fetch, query: string, lang: Lang, tr: Tr, signal?: AbortSignal): Promise<FreeAnswer> {
   const terms = searchTerms(query) || query;
   const ddg = await getJson<{ Answer?: string; AbstractText?: string; AbstractSource?: string; Definition?: string }>(
     f, `https://api.duckduckgo.com/?q=${encodeURIComponent(terms)}&format=json&no_html=1&skip_disambig=1`, signal);
   const quick = ddg?.Answer && typeof ddg.Answer === 'string' ? ddg.Answer : ddg?.AbstractText || ddg?.Definition;
   if (quick) return { text: shorten(quick), source: ddg?.AbstractSource || 'DuckDuckGo' };
 
-  const wl = wikiLang(lang);
+  const wl = wikiLang(lang, query);
   const found = await getJson<{ query?: { search?: { title: string }[] } }>(
     f, `https://${wl}.wikipedia.org/w/api.php?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=${encodeURIComponent(terms)}`, signal);
   const title = found?.query?.search?.[0]?.title;
@@ -119,27 +132,29 @@ async function lookup(f: Fetch, query: string, lang: Lang, signal?: AbortSignal)
       f, `https://${wl}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}`, signal);
     if (sum?.extract && sum.type !== 'disambiguation') return { text: shorten(sum.extract), source: 'Wikipedia' };
   }
-  return { text: "I couldn't find a quick answer, so I opened Google for you.", openUrl: googleUrl(query) };
+  return { text: tr("I couldn't find a quick answer, so I opened Google for you."), openUrl: googleUrl(query) };
 }
 
 /** Answer without Claude. Never throws. */
 export async function freeAnswer(
   raw: string,
-  opts: { lang: Lang; userName?: string; home?: string | null; now?: Date; fetch?: Fetch; signal?: AbortSignal },
+  opts: { lang: Lang; userName?: string; home?: string | null; now?: Date; fetch?: Fetch; signal?: AbortSignal; t?: Tr; locale?: string },
 ): Promise<FreeAnswer> {
   const f = opts.fetch ?? (globalThis.fetch as unknown as Fetch);
   const now = opts.now ?? new Date();
   const intent = parseIntent(raw);
+  const tr = opts.t ?? plain;
+  const loc = opts.locale ?? [];
   switch (intent.kind) {
     case 'hello':
-      return { text: `Hi${opts.userName ? ` ${opts.userName}` : ''}! Ask me anything, like "who is Wizkid" or "weather in Abuja".` };
+      return { text: opts.userName ? tr('Hi {name}! Ask me anything, like "who is Wizkid" or "weather in Abuja".', { name: opts.userName }) : tr('Hi! Ask me anything, like "who is Wizkid" or "weather in Abuja".') };
     case 'time':
-      return { text: `It's ${now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.` };
+      return { text: tr("It's {time}.", { time: now.toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit' }) }) };
     case 'date':
-      return { text: `Today is ${now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}.` };
+      return { text: tr('Today is {date}.', { date: now.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' }) }) };
     case 'weather':
-      return weather(f, intent.place, opts.home ?? null, opts.signal);
+      return weather(f, intent.place, opts.home ?? null, tr, opts.signal);
     default:
-      return lookup(f, intent.query, opts.lang, opts.signal);
+      return lookup(f, intent.query, opts.lang, tr, opts.signal);
   }
 }
