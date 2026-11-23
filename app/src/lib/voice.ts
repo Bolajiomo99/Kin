@@ -1,5 +1,5 @@
 import * as Speech from 'expo-speech';
-import { speechLocale } from '@/i18n';
+import { speechLocale, voiceLocaleFor } from '@/i18n';
 import { useSettings, type Voice } from '@/state/settings';
 
 // Kin's spoken voice. A higher pitch keeps it cute; each style nudges pitch and speed.
@@ -15,8 +15,10 @@ export function say(text: string, opts: { voice?: Voice; onDone?: () => void } =
   const s = useSettings.getState();
   const st = styles[opts.voice ?? s.voice];
   Speech.stop();
+  // Kin answers in whatever language you used, so pick the voice from the words themselves.
+  const fallback = s.talkLanguage ?? speechLocale[s.language];
   Speech.speak(text.replace(/[*_#`]/g, ''), {
-    language: speechLocale[s.language],
+    language: voiceLocaleFor(text, fallback),
     pitch: st.pitch,
     rate: st.rate * rates[s.speechRate],
     onDone: opts.onDone,

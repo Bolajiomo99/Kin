@@ -8,6 +8,7 @@ import { Icon, type IconName } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
 import { useSettings } from '@/state/settings';
 import { useKeyboardVisible } from '@/lib/keyboard';
+import { useT } from '@/i18n';
 
 const tabs: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Den', icon: 'home' },
@@ -19,6 +20,7 @@ const tabs: { name: string; title: string; icon: IconName }[] = [
 
 function Bar({ state, navigateToTab }: BottomTabBarProps) {
   const { c } = useTheme();
+  const tr = useT();
   const insets = useSafeAreaInsets();
   // Hide the tabs while typing so the message box sits right on the keyboard.
   if (useKeyboardVisible()) return null;
@@ -34,7 +36,7 @@ function Bar({ state, navigateToTab }: BottomTabBarProps) {
               <Icon name={t.icon} size={22} color={on ? 'gold' : 'textSecondary'} />
             </View>
             <Text v="label" color={on ? 'gold' : 'textSecondary'}>
-              {t.title}
+              {tr(t.title)}
             </Text>
           </Pressable>
         );

@@ -1,16 +1,27 @@
-import { initConnection, requestPurchase, purchaseUpdatedListener, purchaseErrorListener, finishTransaction, type Purchase } from 'expo-iap';
+import { initConnection, fetchProducts, requestPurchase, purchaseUpdatedListener, purchaseErrorListener, finishTransaction, type Purchase } from 'expo-iap';
 import { api } from './api';
 
 // Google Play Billing for the Play Store build. The server checks each purchase with Google before adding credits.
 
 let connected = false;
 
-/** Buys one credit pack. Resolves the new balance, or null if the person backed out. */
-export async function buyWithPlay(productId: string): Promise<number | null> {
+async function connect() {
   if (!connected) {
     await initConnection();
     connected = true;
   }
+}
+
+/** Google Play's price for each product, written in the person's own currency (e.g. "US$0.99"). */
+export async function playPrices(productIds: string[]): Promise<Record<string, string>> {
+  await connect();
+  const list = ((await fetchProducts({ skus: productIds, type: 'in-app' })) ?? []) as { id: string; displayPrice: string }[];
+  return Object.fromEntries(list.map((p) => [p.id, p.displayPrice]));
+}
+
+/** Buys one credit pack. Resolves the new balance, or null if the person backed out. */
+export async function buyWithPlay(productId: string): Promise<number | null> {
+  await connect();
   return new Promise<number | null>((resolve) => {
     let done = false;
     const finish = (v: number | null) => {

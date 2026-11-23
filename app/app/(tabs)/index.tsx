@@ -14,11 +14,14 @@ import { say } from '@/lib/voice';
 import { Bubble, Button, Card, Chip, Row, Screen } from '@/ui/kit';
 import { Icon } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
+import { useT } from '@/i18n';
 
 // How Kin looks on the Den for each feeling.
+const moodNames: Record<string, string> = { happy: 'Feeling happy', playful: 'Feeling playful', proud: 'Feeling proud', hungry: 'Feeling hungry', sleepy: 'Feeling sleepy', calm: 'Feeling calm' };
 const denMood: Partial<Record<string, PetMood>> = { happy: 'happy', playful: 'happy', missedYou: 'happy', proud: 'flying', hungry: 'alert', sleepy: 'sleepy' };
 
 export default function Den() {
+  const t = useT();
   const { kinName, userName, language } = useSettings();
   const pet = usePet();
   const stage = useStage();
@@ -39,18 +42,18 @@ export default function Den() {
         <View style={{ flex: 1 }}>
           <Text v="titleL">{kinName}</Text>
           <Text v="bodyS" color="textSecondary">
-            {pet.asleep ? 'Sleeping…' : mood === 'missedYou' ? 'So happy you are here' : `Feeling ${mood}`}
+            {pet.asleep ? t('Sleeping…') : mood === 'missedYou' ? t('So happy you are here') : t(moodNames[mood] ?? 'Feeling happy')}
           </Text>
         </View>
-        <Pressable accessibilityLabel="Settings" hitSlop={10} onPress={() => router.push('/settings')}>
+        <Pressable accessibilityLabel={t('Settings')} hitSlop={10} onPress={() => router.push('/settings')}>
           <Icon name="sliders" />
         </Pressable>
       </View>
 
       <View style={{ alignItems: 'center', gap: 12, paddingVertical: 8 }}>
-        <Bubble text={pet.asleep ? 'Zzz…' : line} />
+        <Bubble text={pet.asleep ? t('Zzz…') : line} />
         <Pressable
-          accessibilityLabel={`Pat ${kinName}`}
+          accessibilityLabel={t('Pat {kin}', { kin: kinName })}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
             if (pet.asleep) return;
@@ -69,21 +72,21 @@ export default function Den() {
       </Card>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Chip icon="bowl" label="Feed" onPress={() => router.push('/(tabs)/care')} />
-        <Chip icon="gamepad" label="Play" onPress={() => router.push('/games')} />
-        <Chip icon={pet.asleep ? 'sun' : 'moon'} label={pet.asleep ? 'Wake up' : 'Sleep'} onPress={() => (pet.asleep ? pet.wake() : pet.sleep())} />
-        <Chip icon="chat" label="Talk" onPress={() => router.push('/(tabs)/chat')} />
+        <Chip icon="bowl" label={t('Feed')} onPress={() => router.push('/(tabs)/care')} />
+        <Chip icon="gamepad" label={t('Play')} onPress={() => router.push('/games')} />
+        <Chip icon={pet.asleep ? 'sun' : 'moon'} label={pet.asleep ? t('Wake up') : t('Sleep')} onPress={() => (pet.asleep ? pet.wake() : pet.sleep())} />
+        <Chip icon="chat" label={t('Talk')} onPress={() => router.push('/(tabs)/chat')} />
       </View>
 
       <Card style={{ gap: 4 }}>
-        <Row icon="tasks" title="Today" sub={tasks.length ? `${tasks.length} thing${tasks.length > 1 ? 's' : ''} to do` : 'Nothing on your plate'} right="chev" onPress={() => router.push('/(tabs)/tasks')} />
+        <Row icon="tasks" title={t('Today')} sub={tasks.length ? t('To do: {n}', { n: tasks.length }) : t('Nothing on your plate')} right="chev" onPress={() => router.push('/(tabs)/tasks')} />
         {tasks.map((t) => (
           <Text key={t.id} v="bodyS" color="textSecondary" style={{ paddingLeft: 46 }}>
             • {t.title}
           </Text>
         ))}
       </Card>
-      {pet.missed ? <Button v="ghost" label="Hi Kin!" onPress={() => pet.clearLevelUp()} /> : null}
+      {pet.missed ? <Button v="ghost" label={t('Hi Kin!')} onPress={() => pet.clearLevelUp()} /> : null}
       <LevelUp />
     </Screen>
   );

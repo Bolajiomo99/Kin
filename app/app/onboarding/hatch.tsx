@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
+import { applyDirection } from '@/lib/language';
 import * as Haptics from 'expo-haptics';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useT } from '@/i18n';
@@ -46,7 +47,8 @@ export default function Hatch() {
               label={t('start')}
               onPress={() => {
                 set({ onboarded: true });
-                router.replace('/');
+                // Arabic flips the layout to right-to-left, which needs a quick restart.
+                if (!applyDirection()) router.replace('/');
               }}
             />
           ) : null}

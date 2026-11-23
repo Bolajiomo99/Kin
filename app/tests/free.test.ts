@@ -46,5 +46,5 @@ test('tells the weather from Open-Meteo', async () => {
     'geocoding-api': { results: [{ name: 'Lagos', latitude: 6.5, longitude: 3.4 }] },
     'api.open-meteo.com': { current: { temperature_2m: 29.4, weather_code: 63 }, daily: { temperature_2m_max: [31], temperature_2m_min: [24], precipitation_probability_max: [80] } },
   }) });
-  assert.equal(a.text, "It's 29°C with rain in Lagos right now. Today goes from 24 to 31°C, and there's a 80% chance of rain, so take an umbrella.");
+  assert.equal(a.text, "It's 29°C with rain in Lagos right now. Today goes from 24 to 31°C. There's a 80% chance of rain, so take an umbrella.");
 });

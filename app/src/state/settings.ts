@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { kinStorage } from '@/lib/persist';
+import type { Lang } from '@/i18n/strings';
 
 export type ThemePref = 'light' | 'dark' | 'system';
-export type Language = 'en' | 'pcm' | 'fr' | 'de' | 'es';
+export type Language = Lang;
 export type Voice = 'soft' | 'bubbly' | 'sleepy' | 'brave';
 export type Autonomy = 'ask' | 'do' | 'never';
 export type Category = 'email' | 'calendar' | 'social' | 'messages' | 'calls' | 'reminders' | 'phone';
@@ -15,6 +16,12 @@ export type SettingsState = {
   kinName: string;
   theme: ThemePref;
   language: Language;
+  /** True once the person chose a language themselves; until then Kin follows the phone. */
+  languagePicked: boolean;
+  /** Language Kin listens for when you talk, like 'ar-EG'. Null means the app language. */
+  talkLanguage: string | null;
+  /** Currency to show credit prices in. Null means the phone's own currency. */
+  priceCurrency: string | null;
   mixLanguages: boolean;
   voice: Voice;
   speechRate: 'slow' | 'normal' | 'fast';
@@ -50,6 +57,9 @@ const defaults = {
   kinName: 'Kin',
   theme: 'system' as ThemePref,
   language: 'en' as Language,
+  languagePicked: false,
+  talkLanguage: null as string | null,
+  priceCurrency: null as string | null,
   mixLanguages: true,
   voice: 'soft' as Voice,
   speechRate: 'normal' as const,

@@ -8,6 +8,7 @@ import { overlaySay } from '@/lib/overlay';
 import { Linking } from 'react-native';
 import { getKey } from '@/lib/keys';
 import { freeAnswer } from '@/brain/free';
+import { formatLocale, tNow } from '@/i18n';
 import { usePet } from './pet';
 import { useSettings } from './settings';
 import { useCredits } from './credits';
@@ -52,7 +53,7 @@ export const useChat = create<ChatStore>()(
             if (!ownKey && !viaCredits) {
               // No Claude key and no credits: answer from free sources on the phone instead.
               const { language, userName } = useSettings.getState();
-              const free = await freeAnswer(text.trim(), { lang: language, userName, signal: controller.signal });
+              const free = await freeAnswer(text.trim(), { lang: language, userName, signal: controller.signal, t: tNow, locale: formatLocale[language] });
               if (controller.signal.aborted) return null;
               push({ id: id(), kind: 'kin', text: free.text, ts: Date.now() });
               if (source !== 'chat') say(free.text);

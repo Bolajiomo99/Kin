@@ -27,6 +27,9 @@ class KinOverlayModule : Module() {
 
     Function("isFullBuild") { KinBus.isFullBuild(context) }
 
+    // Words for Android's own notifications, in the language picked in the app.
+    Function("setTexts") { texts: Map<String, String> -> KinNotifications.save(context, texts) }
+
     // ---- floating fox
     Function("canDrawOverlays") { Settings.canDrawOverlays(context) }
     Function("openOverlaySettings") {

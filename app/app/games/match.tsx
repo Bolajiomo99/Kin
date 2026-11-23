@@ -6,6 +6,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { GameOver } from '@/pet/GameOver';
 import { Header, Screen } from '@/ui/kit';
 import { Text } from '@/ui/Text';
+import { useT } from '@/i18n';
 
 const faces = ['🌙', '⭐', '🦊', '🍯', '🫐', '✨'];
 type Card = { id: number; face: string; open: boolean; done: boolean };
@@ -17,6 +18,7 @@ const deal = (): Card[] =>
     .map(({ r, ...c }) => c);
 
 export default function Match() {
+  const t = useT();
   const { c } = useTheme();
   const play = usePet((s) => s.play);
   const [cards, setCards] = useState(deal);
@@ -53,9 +55,9 @@ export default function Match() {
 
   return (
     <Screen>
-      <Header title="Star match" right={<Text color="textSecondary">{moves} moves</Text>} />
+      <Header title={t('Star match')} right={<Text color="textSecondary">{t('{n} moves', { n: moves })}</Text>} />
       {won ? (
-        <GameOver score={`${moves} moves`} again={again} />
+        <GameOver score={t('{n} moves', { n: moves })} again={again} />
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
           {cards.map((card, i) => (

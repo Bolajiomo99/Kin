@@ -6,6 +6,7 @@ import { say } from '@/lib/voice';
 import { translate } from '@/i18n';
 import { Button, Card, Chip, Row } from '@/ui/kit';
 import { Onboard } from '@/ui/Onboard';
+import { setLanguage } from '@/lib/language';
 import { Text } from '@/ui/Text';
 import { View } from 'react-native';
 
@@ -25,12 +26,15 @@ export default function Language() {
     <Onboard step={2} title={t('langTitle')} footer={<Button label={t('next')} onPress={() => router.push('/onboarding/key')} />}>
       <Card style={{ gap: 4 }}>
         {langs.map((l) => (
-          <Row key={l} title={languageNames[l]} onPress={() => set({ language: l })} right={language === l ? <Text color="gold">●</Text> : <Text color="textSecondary">○</Text>} />
+          <Row key={l} title={languageNames[l]} onPress={() => setLanguage(l, { restart: false })} right={language === l ? <Text color="gold">●</Text> : <Text color="textSecondary">○</Text>} />
         ))}
       </Card>
       <Card>
         <Row title={t('mix')} value={mixLanguages} onToggle={(v) => set({ mixLanguages: v })} />
       </Card>
+      <Text v="bodyS" color="textSecondary">
+        {t('anyLanguage')}
+      </Text>
       <Text v="titleM" style={{ marginTop: 8 }}>
         {t('voiceTitle')}
       </Text>
@@ -38,7 +42,7 @@ export default function Language() {
         {voices.map((v) => (
           <Chip
             key={v.id}
-            label={v.label}
+            label={t(v.label)}
             icon="volume"
             on={voice === v.id}
             onPress={() => {

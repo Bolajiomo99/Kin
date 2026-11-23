@@ -6,6 +6,7 @@ import { Button, Card } from '@/ui/kit';
 import { Icon } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
 import { useChat, type ChatItem } from '@/state/chat';
+import { useT } from '@/i18n';
 
 const errors: Record<string, { text: string; action?: { label: string; go: () => void } }> = {
   no_key: { text: "I need a Claude key to think. Add one and we're good.", action: { label: 'Add key', go: () => router.push('/settings/key') } },
@@ -19,6 +20,7 @@ const errors: Record<string, { text: string; action?: { label: string; go: () =>
 };
 
 export function ChatRow({ item }: { item: ChatItem }) {
+  const t = useT();
   const { c } = useTheme();
   const answer = useChat((s) => s.answer);
 
@@ -53,22 +55,22 @@ export function ChatRow({ item }: { item: ChatItem }) {
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <Icon name={sensitive ? 'shield' : 'bulb'} size={18} color={sensitive ? 'warning' : 'moon'} />
           <Text v="label" color={sensitive ? 'warning' : 'moon'}>
-            {sensitive ? 'PRIVATE OR MONEY · NEEDS YOU' : item.reason === 'quiet' ? 'QUIET HOURS · OK TO DO THIS?' : 'OK TO DO THIS?'}
+            {sensitive ? t('PRIVATE OR MONEY · NEEDS YOU') : item.reason === 'quiet' ? t('QUIET HOURS · OK TO DO THIS?') : t('OK TO DO THIS?')}
           </Text>
         </View>
         <Text v="titleS">{item.text}</Text>
         {item.answer === null ? (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}>
-              <Button v="secondary" label="No" onPress={() => answer(item.id, false)} />
+              <Button v="secondary" label={t('No')} onPress={() => answer(item.id, false)} />
             </View>
             <View style={{ flex: 1 }}>
-              <Button label="Yes, do it" onPress={() => answer(item.id, true)} />
+              <Button label={t('Yes, do it')} onPress={() => answer(item.id, true)} />
             </View>
           </View>
         ) : (
           <Text v="bodyS" color={item.answer ? 'success' : 'textSecondary'}>
-            {item.answer ? 'You said yes' : 'You said no'}
+            {item.answer ? t('You said yes') : t('You said no')}
           </Text>
         )}
       </Card>
@@ -79,8 +81,8 @@ export function ChatRow({ item }: { item: ChatItem }) {
   const e = errors[item.code] ?? errors.error;
   return (
     <Card tint="danger" style={{ gap: 8 }}>
-      <Text>{e.text}</Text>
-      {e.action ? <Button v="secondary" label={e.action.label} onPress={e.action.go} /> : null}
+      <Text>{t(e.text)}</Text>
+      {e.action ? <Button v="secondary" label={t(e.action.label)} onPress={e.action.go} /> : null}
     </Card>
   );
 }

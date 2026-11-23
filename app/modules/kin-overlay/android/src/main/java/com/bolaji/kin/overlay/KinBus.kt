@@ -51,8 +51,9 @@ object KinBus {
     if (Settings.canDrawOverlays(context)) openApp(context, voice = true)
     if (!Settings.canDrawOverlays(context) || isLocked(context)) {
       val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm.getNotificationChannel(WAKE_CHANNEL) == null) {
-        nm.createNotificationChannel(NotificationChannel(WAKE_CHANNEL, "Hey Kin", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) })
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val name = KinNotifications.text(context, KinNotifications.WAKE_CHANNEL_NAME)
+        nm.createNotificationChannel(NotificationChannel(WAKE_CHANNEL, name, NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) })
       }
       val open = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
         setPackage(context.packageName)
@@ -62,7 +63,7 @@ object KinBus {
       val n = NotificationCompat.Builder(context, WAKE_CHANNEL)
         .setSmallIcon(context.applicationInfo.icon)
         .setContentTitle("Kin")
-        .setContentText("I'm listening…")
+        .setContentText(KinNotifications.text(context, KinNotifications.HEARD))
         .setPriority(NotificationCompat.PRIORITY_MAX)
         .setCategory(NotificationCompat.CATEGORY_CALL)
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

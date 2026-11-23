@@ -7,10 +7,12 @@ import { useSettings } from '@/state/settings';
 import { useTasks } from '@/state/tasks';
 import { Card, Header, Row, Screen } from '@/ui/kit';
 import { Text } from '@/ui/Text';
+import { useT } from '@/i18n';
 
 const stageNames = { egg: 'Egg', hatchling: 'Hatchling', young: 'Young fox', grown: 'Grown fox' };
 
 export default function MeTab() {
+  const t = useT();
   const { userName, kinName } = useSettings();
   const bornAt = usePet((s) => s.bornAt);
   const stage = useStage();
@@ -19,27 +21,27 @@ export default function MeTab() {
   const days = Math.max(1, Math.ceil((Date.now() - bornAt) / 86_400_000));
   return (
     <Screen>
-      <Header title="Me" back={false} />
+      <Header title={t('Me')} back={false} />
       <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 20 }}>
         <Pet stage={stage} size={140} still />
         <Text v="titleL">
-          {userName || 'You'} & {kinName}
+          {userName || t('You')} & {kinName}
         </Text>
         <Text color="textSecondary">
-          {days} day{days > 1 ? 's' : ''} together · {stageNames[stage]} · Level {level}
+          {t('Days together: {days}', { days })} · {t(stageNames[stage])} · {t('Level {n}', { n: level })}
         </Text>
       </Card>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Card style={{ flex: 1, alignItems: 'center' }}>
           <Text v="titleL">{done}</Text>
           <Text v="label" color="textSecondary">
-            TASKS DONE
+            {t('TASKS DONE')}
           </Text>
         </Card>
         <Card style={{ flex: 1, alignItems: 'center' }}>
           <Text v="titleL">{days}</Text>
           <Text v="label" color="textSecondary">
-            DAYS
+            {t('DAYS')}
           </Text>
         </Card>
       </View>
@@ -47,10 +49,10 @@ export default function MeTab() {
         <LevelBar />
       </Card>
       <Card style={{ gap: 4 }}>
-        <Row icon="bulb" title="What Kin remembers" right="chev" onPress={() => router.push('/settings/memories')} />
-        <Row icon="shield" iconColor="success" title="What Kin can do alone" right="chev" onPress={() => router.push('/settings/autonomy')} />
-        <Row icon="user" title="Account" right="chev" onPress={() => router.push('/settings/account')} />
-        <Row icon="sliders" title="All settings" right="chev" onPress={() => router.push('/settings')} />
+        <Row icon="bulb" title={t('What Kin remembers')} right="chev" onPress={() => router.push('/settings/memories')} />
+        <Row icon="shield" iconColor="success" title={t('What Kin can do alone')} right="chev" onPress={() => router.push('/settings/autonomy')} />
+        <Row icon="user" title={t('Account')} right="chev" onPress={() => router.push('/settings/account')} />
+        <Row icon="sliders" title={t('All settings')} right="chev" onPress={() => router.push('/settings')} />
       </Card>
     </Screen>
   );
