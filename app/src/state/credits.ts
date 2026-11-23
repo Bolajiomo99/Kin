@@ -2,12 +2,19 @@ import { create } from 'zustand';
 import * as WebBrowser from 'expo-web-browser';
 import { api, hasSession } from '@/lib/api';
 import { isPlayBuild } from '@/lib/flavor';
-import { buyWithPlay } from '@/lib/playBilling';
+import { buyWithPlay, playPrices } from '@/lib/playBilling';
+import { priceCurrency } from '@/lib/money';
 
 // Kin credits: bought from us, spent on Claude answers for people without their own key.
 
-export type Pack = { id: string; naira: number; credits: number; playProduct: string };
-type Info = { balance: number; packs: Pack[]; ready: boolean; paystack: boolean; play: boolean };
+export type Money = { currency: string; amount: number };
+/**
+ * `price` is what the person actually pays (Paystack charges in naira unless the owner has
+ * switched on their currency). `local` is the same price in their own currency, for reference,
+ * when the two differ. `playPrice` is Google Play's own price text, already in their currency.
+ */
+export type Pack = { id: string; naira: number; credits: number; playProduct: string; price?: Money; local?: Money | null; playPrice?: string };
+type Info = { balance: number; packs: Pack[]; ready: boolean; paystack: boolean; play: boolean; currency?: string };
 
 type Credits = Info & {
   loaded: boolean;
@@ -32,7 +39,13 @@ export const useCredits = create<Credits>()((set, get) => ({
   refresh: async () => {
     if (!hasSession()) return set({ loaded: true, balance: 0 });
     try {
-      set({ ...(await api<Info>('/credits')), loaded: true });
+      const info = await api<Info>(`/credits?currency=${encodeURIComponent(priceCurrency())}`);
+      // On the Play build, Google shows the price in the person's own currency; ask it for the text.
+      if (isPlayBuild()) {
+        const prices = await playPrices(info.packs.map((p) => p.playProduct)).catch(() => ({}) as Record<string, string>);
+        info.packs = info.packs.map((p) => ({ ...p, playPrice: prices[p.playProduct] }));
+      }
+      set({ ...info, loaded: true });
     } catch {
       set({ loaded: true });
     }
@@ -48,7 +61,7 @@ export const useCredits = create<Credits>()((set, get) => ({
         set({ balance });
         return true;
       }
-      const { url, reference } = await api<{ url: string; reference: string }>('/credits/paystack/start', { body: { pack: pack.id } });
+      const { url, reference } = await api<{ url: string; reference: string }>('/credits/paystack/start', { body: { pack: pack.id, currency: priceCurrency() } });
       await WebBrowser.openAuthSessionAsync(url, 'kin://credits');
       // Whatever happened in the browser, ask the server what Paystack says.
       const r = await api<{ result: string; balance: number }>(`/credits/paystack/check?reference=${encodeURIComponent(reference)}`);

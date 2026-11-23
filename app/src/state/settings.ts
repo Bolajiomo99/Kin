@@ -19,6 +19,8 @@ export type SettingsState = {
   languagePicked: boolean;
   /** Language Kin listens for when you talk, like 'ar-EG'. Null means the app language. */
   talkLanguage: string | null;
+  /** Currency to show credit prices in. Null means the phone's own currency. */
+  priceCurrency: string | null;
   mixLanguages: boolean;
   voice: Voice;
   speechRate: 'slow' | 'normal' | 'fast';
@@ -56,6 +58,7 @@ const defaults = {
   language: 'en' as Language,
   languagePicked: false,
   talkLanguage: null as string | null,
+  priceCurrency: null as string | null,
   mixLanguages: true,
   voice: 'soft' as Voice,
   speechRate: 'normal' as const,
