@@ -27,6 +27,7 @@ import java.util.zip.ZipInputStream
  */
 class WakeWordService : Service(), RecognitionListener {
   companion object {
+    const val NOTIFICATION_ID = 42
     @Volatile var running = false
     @Volatile var status = "off"
     const val EXTRA_SENSITIVITY = "sensitivity"
@@ -51,11 +52,11 @@ class WakeWordService : Service(), RecognitionListener {
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    val n = KinNotifications.presence(this, "Listening for \"Hey Kin\"")
+    val n = KinNotifications.presence(this, KinNotifications.text(this, KinNotifications.LISTENING))
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-      startForeground(42, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+      startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
     } else {
-      startForeground(42, n)
+      startForeground(NOTIFICATION_ID, n)
     }
     if (intent?.action == ACTION_PAUSE) {
       pause(intent.getLongExtra("ms", 20_000))

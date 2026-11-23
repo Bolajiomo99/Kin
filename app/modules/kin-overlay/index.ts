@@ -8,6 +8,7 @@ export type PhoneAction = 'open_app' | 'find_contact' | 'call' | 'dial' | 'sms' 
 
 type KinOverlayModule = {
   isFullBuild(): boolean;
+  setTexts(texts: { floating: string; listening: string; heard: string; channel: string; wakeChannel: string }): void;
   canDrawOverlays(): boolean;
   openOverlaySettings(): void;
   showBubble(opts: { stage: string; size: string; edge: string; wander: boolean; text?: string }): boolean;

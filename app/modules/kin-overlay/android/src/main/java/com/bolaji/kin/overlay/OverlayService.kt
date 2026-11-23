@@ -29,6 +29,7 @@ import kotlin.math.abs
 /** Kin floating over other apps: drag it around, tap to talk, long press to listen. */
 class OverlayService : Service() {
   companion object {
+    const val NOTIFICATION_ID = 41
     @Volatile var running = false
     const val EXTRA_STAGE = "stage"
     const val EXTRA_SIZE = "size"
@@ -57,11 +58,11 @@ class OverlayService : Service() {
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    val n = KinNotifications.presence(this, "Floating on your screen")
+    val n = KinNotifications.presence(this, KinNotifications.text(this, KinNotifications.FLOATING))
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-      startForeground(41, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+      startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
     } else {
-      startForeground(41, n)
+      startForeground(NOTIFICATION_ID, n)
     }
     if (!Settings.canDrawOverlays(this)) {
       stopSelf()
