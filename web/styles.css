@@ -158,6 +158,7 @@ p { margin: 0; }
   background: radial-gradient(circle at 50% 42%, rgba(255,217,138,.16), transparent 55%), var(--card);
   border: 1px solid var(--line); box-shadow: 0 30px 80px -30px rgba(245,181,71,.35); }
 .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #0b0a1a; }
 .video-soon { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; padding: 24px; color: var(--muted); }
 .video-soon img { width: clamp(80px, 10vw, 140px); animation: float 6s ease-in-out infinite; }
 .video-soon strong { color: var(--text); font-family: "Sora", sans-serif; font-weight: 600; font-size: clamp(18px, 1.6vw, 24px); }
@@ -292,6 +293,7 @@ p { margin: 0; }
   .hero-copy .pill { justify-self: start; }
   .hero-art { max-width: 340px; }
   .video { border-radius: 20px; aspect-ratio: 4 / 5; }
+  .video:has(video) { aspect-ratio: 16 / 9; }
   .site-foot .wrap { flex-direction: column; align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) {
