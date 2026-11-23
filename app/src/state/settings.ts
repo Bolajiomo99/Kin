@@ -15,6 +15,10 @@ export type SettingsState = {
   kinName: string;
   theme: ThemePref;
   language: Language;
+  /** True once the person chose a language themselves; until then Kin follows the phone. */
+  languagePicked: boolean;
+  /** Language Kin listens for when you talk, like 'ar-EG'. Null means the app language. */
+  talkLanguage: string | null;
   mixLanguages: boolean;
   voice: Voice;
   speechRate: 'slow' | 'normal' | 'fast';
@@ -50,6 +54,8 @@ const defaults = {
   kinName: 'Kin',
   theme: 'system' as ThemePref,
   language: 'en' as Language,
+  languagePicked: false,
+  talkLanguage: null as string | null,
   mixLanguages: true,
   voice: 'soft' as Voice,
   speechRate: 'normal' as const,

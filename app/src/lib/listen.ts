@@ -37,7 +37,9 @@ export function useListen(onFinal: (text: string) => void) {
       return;
     }
     // Pidgin isn't a recognizer language yet; Nigerian English understands it best.
-    ExpoSpeechRecognitionModule.start({ lang: speechLocale[useSettings.getState().language], interimResults: true, continuous: false, addsPunctuation: true });
+    // People can pick any language to talk in; otherwise Kin listens in the app's language.
+    const s = useSettings.getState();
+    ExpoSpeechRecognitionModule.start({ lang: s.talkLanguage ?? speechLocale[s.language], interimResults: true, continuous: false, addsPunctuation: true });
   }, []);
 
   const stop = useCallback(() => ExpoSpeechRecognitionModule.stop(), []);

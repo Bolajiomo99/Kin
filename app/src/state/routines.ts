@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import * as Notifications from 'expo-notifications';
 import { kinStorage } from '@/lib/persist';
+import { tNow } from '@/i18n';
 
 // Things Kin does on its own each day. Each one is a daily notification; tapping it lets Kin do the job in chat.
 
@@ -30,7 +31,7 @@ async function schedule(id: RoutineId, r: Routine): Promise<string[]> {
     try {
       ids.push(
         await Notifications.scheduleNotificationAsync({
-          content: { title: 'Kin', body: info.ping, data: { kind: 'routine', routine: id } },
+          content: { title: 'Kin', body: tNow(info.ping), data: { kind: 'routine', routine: id } },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute },
         }),
       );

@@ -3,6 +3,7 @@ import { loadSession } from '@/lib/api';
 import { usePet } from './pet';
 import { useSettings } from './settings';
 import { useCredits } from './credits';
+import { startLanguage } from '@/lib/language';
 
 const hydrated = (s: { persist: { hasHydrated: () => boolean; onFinishHydration: (cb: () => void) => () => void } }) =>
   s.persist.hasHydrated() ? Promise.resolve() : new Promise<void>((res) => s.persist.onFinishHydration(() => res()));
@@ -11,7 +12,8 @@ const hydrated = (s: { persist: { hasHydrated: () => boolean; onFinishHydration:
 export function useAppReady() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    Promise.all([hydrated(useSettings), hydrated(usePet), loadSession().catch(() => null)]).then(() => {
+    Promise.all([hydrated(useSettings), hydrated(usePet), loadSession().catch(() => null)]).then(async () => {
+      await startLanguage().catch(() => {});
       usePet.getState().open();
       useCredits.getState().refresh();
       setReady(true);
