@@ -62,7 +62,7 @@ export default function Key() {
       {state === 'offline' ? <Pill label={t('keyOffline')} color="warning" /> : null}
       <Card style={{ gap: 8 }} tint="moon">
         <Text v="titleS">{t('keyHow')}</Text>
-        <Steps items={['Open console.anthropic.com and sign in', 'Go to API keys and create a key', 'Copy it and paste it here']} />
+        <Steps items={[t('Open console.anthropic.com and sign in'), t('Go to API keys and create a key'), t('Copy it and paste it here')]} />
         <Button v="ghost" label="console.anthropic.com" onPress={() => WebBrowser.openBrowserAsync('https://console.anthropic.com/settings/keys')} />
       </Card>
     </Onboard>

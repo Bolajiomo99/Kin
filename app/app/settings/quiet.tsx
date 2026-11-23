@@ -3,9 +3,11 @@ import { useSettings } from '@/state/settings';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Card, Header, Label, Row, Screen } from '@/ui/kit';
 import { Text } from '@/ui/Text';
+import { formatLocale, useT } from '@/i18n';
 
 const hours = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`);
-const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+// One letter (or character) per weekday, Sunday first, in the app's language.
+const dayLetters = (loc: string) => Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(loc, { weekday: 'narrow' }));
 
 function Hours({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const { c } = useTheme();
@@ -23,25 +25,27 @@ function Hours({ value, onChange }: { value: string; onChange: (v: string) => vo
 }
 
 export default function Quiet() {
+  const t = useT();
   const { c } = useTheme();
-  const { quiet, set } = useSettings();
+  const { quiet, set, language } = useSettings();
+  const loc = formatLocale[language];
   const q = (p: Partial<typeof quiet>) => set({ quiet: { ...quiet, ...p } });
   return (
     <Screen>
-      <Header title="Quiet hours" />
-      <Text color="textSecondary">During quiet hours I don't talk out loud or nudge you, and I ask before doing anything for you.</Text>
+      <Header title={t('Quiet hours')} />
+      <Text color="textSecondary">{t("During quiet hours I don't talk out loud or nudge you, and I ask before doing anything for you.")}</Text>
       <Card>
-        <Row title="Quiet hours" value={quiet.enabled} onToggle={(v) => q({ enabled: v })} />
+        <Row title={t('Quiet hours')} value={quiet.enabled} onToggle={(v) => q({ enabled: v })} />
       </Card>
       {quiet.enabled ? (
         <>
-          <Label>{`FROM ${quiet.from}`}</Label>
+          <Label>{t('FROM {time}', { time: quiet.from })}</Label>
           <Hours value={quiet.from} onChange={(v) => q({ from: v })} />
-          <Label>{`UNTIL ${quiet.to}`}</Label>
+          <Label>{t('UNTIL {time}', { time: quiet.to })}</Label>
           <Hours value={quiet.to} onChange={(v) => q({ to: v })} />
-          <Label>DAYS</Label>
+          <Label>{t('DAYS')}</Label>
           <View style={{ flexDirection: 'row', gap: 6 }}>
-            {days.map((d, i) => (
+            {dayLetters(loc).map((d, i) => (
               <Pressable key={i} onPress={() => q({ days: quiet.days.map((x, j) => (j === i ? !x : x)) })} style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: quiet.days[i] ? c.gold : c.bgRaised }}>
                 <Text v="button" color={quiet.days[i] ? 'textOnAccent' : 'textSecondary'}>
                   {d}
@@ -50,8 +54,8 @@ export default function Quiet() {
             ))}
           </View>
           <Card style={{ gap: 4 }}>
-            <Row title="Let urgent things through" sub="Reminders you set and calls from favourites" value={quiet.urgent} onToggle={(v) => q({ urgent: v })} />
-            <Row title="Quiet in meetings" sub="When your calendar says you're busy" value={quiet.meetings} onToggle={(v) => q({ meetings: v })} />
+            <Row title={t('Let urgent things through')} sub={t('Reminders you set and calls from favourites')} value={quiet.urgent} onToggle={(v) => q({ urgent: v })} />
+            <Row title={t('Quiet in meetings')} sub={t("When your calendar says you're busy")} value={quiet.meetings} onToggle={(v) => q({ meetings: v })} />
           </Card>
         </>
       ) : null}

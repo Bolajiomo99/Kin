@@ -7,6 +7,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { alpha, radius, type ColorName } from '@/theme/tokens';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
+import { useT } from '@/i18n';
 
 export function Screen({ children, scroll = true, footer, style, padTop = true }: { children: ReactNode; scroll?: boolean; footer?: ReactNode; style?: StyleProp<ViewStyle>; padTop?: boolean }) {
   const { c } = useTheme();
@@ -156,10 +157,11 @@ export function Label({ children }: { children: string }) {
 }
 
 export function Header({ title, back = true, right }: { title?: string; back?: boolean; right?: ReactNode }) {
+  const t = useT();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 }}>
       {back ? (
-        <Pressable accessibilityLabel="Back" hitSlop={12} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
+        <Pressable accessibilityLabel={t('Back')} hitSlop={12} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
           <Icon name="back" />
         </Pressable>
       ) : null}

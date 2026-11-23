@@ -10,6 +10,7 @@ import { clearKey } from '@/lib/keys';
 import { Button, Card, Chip, Label, Row, Screen, Header } from '@/ui/kit';
 import { Text } from '@/ui/Text';
 import { View } from 'react-native';
+import { useT } from '@/i18n';
 
 const forgets: { label: string; days: number | null }[] = [
   { label: 'Never', days: null },
@@ -19,33 +20,34 @@ const forgets: { label: string; days: number | null }[] = [
 ];
 
 export default function Privacy() {
+  const t = useT();
   const s = useSettings();
   const [sure, setSure] = useState(false);
   return (
     <Screen>
-      <Header title="Privacy and data" />
+      <Header title={t('Privacy and data')} />
       <Card style={{ gap: 6 }}>
-        <Text v="titleS">Where your stuff lives</Text>
+        <Text v="titleS">{t('Where your stuff lives')}</Text>
         <Text v="bodyS" color="textSecondary">
-          Your Claude key, chats and memories stay on this phone. Chats go to Anthropic to get answers. Kin's server only keeps your account, a backup of your fox, and your Google link if you add one.
+          {t("Your Claude key, chats and memories stay on this phone. Chats go to Anthropic to get answers. Kin's server only keeps your account, a backup of your fox, and your Google link if you add one.")}
         </Text>
       </Card>
       <Card style={{ gap: 4 }}>
-        <Row title="Send crash reports" sub="Helps fix bugs. No chats or personal info." value={s.crashReports} onToggle={(v) => s.set({ crashReports: v })} />
-        <Row title="Share anonymous usage" sub="Which screens get used, nothing else" value={s.usageStats} onToggle={(v) => s.set({ usageStats: v })} />
+        <Row title={t('Send crash reports')} sub={t('Helps fix bugs. No chats or personal info.')} value={s.crashReports} onToggle={(v) => s.set({ crashReports: v })} />
+        <Row title={t('Share anonymous usage')} sub={t('Which screens get used, nothing else')} value={s.usageStats} onToggle={(v) => s.set({ usageStats: v })} />
       </Card>
-      <Label>FORGET UNUSED MEMORIES AFTER</Label>
+      <Label>{t('FORGET UNUSED MEMORIES AFTER')}</Label>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {forgets.map((f) => (
           <Chip key={f.label} label={f.label} on={s.autoForgetDays === f.days} onPress={() => s.set({ autoForgetDays: f.days })} />
         ))}
       </View>
-      <Button v="secondary" label="Clear chat history" onPress={() => (useChat.getState().clear(), useSession.getState().clear())} />
-      <Button v="ghost" label="Privacy policy" onPress={() => WebBrowser.openBrowserAsync('https://kinmi.me/privacy')} />
+      <Button v="secondary" label={t('Clear chat history')} onPress={() => (useChat.getState().clear(), useSession.getState().clear())} />
+      <Button v="ghost" label={t('Privacy policy')} onPress={() => WebBrowser.openBrowserAsync('https://kinmi.me/privacy')} />
       {sure ? (
         <Button
           v="danger"
-          label="Yes, erase everything on this phone"
+          label={t('Yes, erase everything on this phone')}
           onPress={async () => {
             await forgetAll();
             await clearKey();
@@ -55,7 +57,7 @@ export default function Privacy() {
           }}
         />
       ) : (
-        <Button v="ghost" label="Erase everything on this phone" onPress={() => setSure(true)} />
+        <Button v="ghost" label={t('Erase everything on this phone')} onPress={() => setSure(true)} />
       )}
     </Screen>
   );

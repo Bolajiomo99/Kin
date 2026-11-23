@@ -9,10 +9,12 @@ import { ConnectGoogle } from '@/ui/ConnectGoogle';
 import { Button, Card, Chip, Header, Label, Pill } from '@/ui/kit';
 import { Text } from '@/ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useT } from '@/i18n';
 
 const name = (from: string) => from.replace(/<.*>/, '').replace(/"/g, '').trim() || from;
 
 export default function Email() {
+  const t = useT();
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { linked, email } = useGoogle();
@@ -45,7 +47,7 @@ export default function Email() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bgBase }} contentContainerStyle={{ padding: 20, paddingTop: insets.top + 8, gap: 14 }} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={c.gold} />}>
-      <Header title="Email" />
+      <Header title={t('Email')} />
       {!linked ? (
         <ConnectGoogle what="email" />
       ) : (
@@ -54,14 +56,14 @@ export default function Email() {
             Connected as {email}
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Chip icon="sparkles" label="What needs me?" onPress={() => ask('Check my unread email and tell me only what needs my attention.')} />
-            <Chip icon="edit" label="Write an email" onPress={() => ask('Help me write an email.')} />
-            <Chip icon="search" label="Find an email" onPress={() => ask('Help me find an email.')} />
+            <Chip icon="sparkles" label={t('What needs me?')} onPress={() => ask(t('Check my unread email and tell me only what needs my attention.'))} />
+            <Chip icon="edit" label={t('Write an email')} onPress={() => ask(t('Help me write an email.'))} />
+            <Chip icon="search" label={t('Find an email')} onPress={() => ask(t('Help me find an email.'))} />
           </View>
-          <Label>LAST 3 DAYS</Label>
+          <Label>{t('LAST 3 DAYS')}</Label>
           {err ? <Pill label={err} color="danger" /> : null}
           <Card style={{ gap: 12 }}>
-            {mail.length === 0 && !loading ? <Text color="textSecondary">Inbox is quiet. Lovely.</Text> : null}
+            {mail.length === 0 && !loading ? <Text color="textSecondary">{t('Inbox is quiet. Lovely.')}</Text> : null}
             {mail.map((m) => (
               <View key={m.id} style={{ gap: 2 }}>
                 <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
@@ -76,7 +78,7 @@ export default function Email() {
                 <Text v="bodyS" color="textSecondary" numberOfLines={2}>
                   {m.snippet}
                 </Text>
-                <Button v="ghost" label="Ask Kin about this" onPress={() => ask(`Read the email with id ${m.id} and tell me what it says and if I need to do anything.`)} />
+                <Button v="ghost" label={t('Ask Kin about this')} onPress={() => ask(t("Read the email with id {id} and tell me what it says and if I need to do anything.", { id: m.id }))} />
               </View>
             ))}
           </Card>

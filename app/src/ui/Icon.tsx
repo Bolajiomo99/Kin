@@ -1,3 +1,4 @@
+import { I18nManager } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { ColorName } from '@/theme/tokens';
@@ -54,11 +55,15 @@ export type IconName = keyof typeof P;
 
 type Props = { name: IconName; size?: number; color?: ColorName | string; strokeWidth?: number };
 
+const mirrored = new Set(['back', 'chevron', 'send']);
+
 export function Icon({ name, size = 24, color = 'textPrimary', strokeWidth = 2 }: Props) {
   const { c } = useTheme();
   const stroke = color in c ? c[color as ColorName] : color;
+  // Arrows point the other way when the app reads right to left (Arabic).
+  const flip = I18nManager.isRTL && mirrored.has(name);
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={size} height={size} viewBox="0 0 24 24" style={flip ? { transform: [{ scaleX: -1 }] } : undefined} fill="none" stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
       {(P[name] ?? []).map((d, i) => (
         <Path key={i} d={d} />
       ))}

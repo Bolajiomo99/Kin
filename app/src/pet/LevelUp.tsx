@@ -10,7 +10,7 @@ import { Pet } from './Pet';
 import { Button } from '@/ui/kit';
 import { Text } from '@/ui/Text';
 
-const stageNames = { egg: 'Egg', hatchling: 'Hatchling', young: 'Young fox', grown: 'Grown fox' };
+const stageNow = { egg: 'Now an egg!', hatchling: 'Now a hatchling!', young: 'Now a young fox!', grown: 'Now a grown fox!' };
 
 /** Celebrates a new level. Shows the new stage name when Kin grows into it. */
 export function LevelUp() {
@@ -36,11 +36,11 @@ export function LevelUp() {
         </Text>
         {grew ? (
           <Text v="titleM" color="gold" center>
-            Now a {stageNames[stage]}!
+            {t(stageNow[stage])}
           </Text>
         ) : null}
         <View style={{ alignSelf: 'stretch' }}>
-          <Button label="Yay!" onPress={clear} />
+          <Button label={t('Yay!')} onPress={clear} />
         </View>
       </View>
     </Modal>

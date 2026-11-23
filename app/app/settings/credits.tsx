@@ -6,10 +6,12 @@ import { isPlayBuild } from '@/lib/flavor';
 import { useCredits, type Pack } from '@/state/credits';
 import { Button, Card, Header, Label, Row, Screen } from '@/ui/kit';
 import { Text } from '@/ui/Text';
+import { useT } from '@/i18n';
 
 const naira = (n: number) => `₦${n.toLocaleString('en-NG')}`;
 
 export default function Credits() {
+  const t = useT();
   const c = useCredits();
   const [note, setNote] = useState<string | null>(null);
   const signedIn = hasSession();
@@ -29,30 +31,30 @@ export default function Credits() {
 
   return (
     <Screen>
-      <Header title="Kin credits" />
+      <Header title={t('Kin credits')} />
       <Text color="textSecondary">
-        Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.
+        {t('Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.')}
       </Text>
 
       <Card style={{ gap: 6 }}>
         <Text v="display">{c.balance.toLocaleString()}</Text>
         <Text v="bodyS" color="textSecondary">
-          credits left · a normal question uses about 40 to 100
+          {t('credits left · a normal question uses about 40 to 100')}
         </Text>
       </Card>
 
       {!signedIn ? (
         <Card style={{ gap: 10 }}>
-          <Text>Make an account first so your credits stay safe, even if you change phones.</Text>
-          <Button label="Create an account" onPress={() => router.push('/account/sign-up')} />
+          <Text>{t('Make an account first so your credits stay safe, even if you change phones.')}</Text>
+          <Button label={t('Create an account')} onPress={() => router.push('/account/sign-up')} />
         </Card>
       ) : !c.ready || !store ? (
         <Card>
-          <Text color="textSecondary">{c.loaded ? 'Credits are almost ready. Check back soon!' : 'Loading…'}</Text>
+          <Text color="textSecondary">{c.loaded ? t('Credits are almost ready. Check back soon!') : t('Loading…')}</Text>
         </Card>
       ) : (
         <>
-          <Label>BUY CREDITS</Label>
+          <Label>{t('BUY CREDITS')}</Label>
           {c.packs.map((p) => {
             const bonus = p.credits > p.naira ? ` · ${Math.round((p.credits / p.naira - 1) * 100)}% bonus` : '';
             return (
@@ -61,12 +63,12 @@ export default function Credits() {
                   <View style={{ flex: 1 }}>
                     <Text v="titleM">{p.credits.toLocaleString()} credits</Text>
                     <Text v="bodyS" color="textSecondary">
-                      {isPlayBuild() ? 'Google Play' : naira(p.naira)}
+                      {isPlayBuild() ? t('Google Play') : naira(p.naira)}
                       {bonus}
                     </Text>
                   </View>
                   <View style={{ minWidth: 120 }}>
-                    <Button label={c.buying === p.id ? 'Opening…' : isPlayBuild() ? 'Buy' : `Pay ${naira(p.naira)}`} disabled={!!c.buying} onPress={() => buy(p)} />
+                    <Button label={c.buying === p.id ? t('Opening…') : isPlayBuild() ? t('Buy') : `Pay ${naira(p.naira)}`} disabled={!!c.buying} onPress={() => buy(p)} />
                   </View>
                 </View>
               </Card>
@@ -74,13 +76,13 @@ export default function Credits() {
           })}
           {note ? <Text center>{note}</Text> : null}
           <Text v="bodyS" color="textSecondary">
-            {isPlayBuild() ? 'Paid securely through Google Play.' : 'Paid securely with Paystack: card, bank transfer or USSD.'} Credits don't expire.
+            {isPlayBuild() ? t('Paid securely through Google Play.') : t('Paid securely with Paystack: card, bank transfer or USSD.')} Credits don't expire.
           </Text>
         </>
       )}
 
       <Card>
-        <Row icon="key" title="Use my own Claude key instead" sub="No credits needed, you pay Anthropic directly" right="chev" onPress={() => router.push('/settings/key')} />
+        <Row icon="key" title={t('Use my own Claude key instead')} sub={t('No credits needed, you pay Anthropic directly')} right="chev" onPress={() => router.push('/settings/key')} />
       </Card>
     </Screen>
   );

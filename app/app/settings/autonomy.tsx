@@ -3,6 +3,7 @@ import { useSettings, type Autonomy, type Category } from '@/state/settings';
 import { Card, Header, Seg, Screen } from '@/ui/kit';
 import { Icon, type IconName } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
+import { useT } from '@/i18n';
 
 const cats: { id: Category; title: string; icon: IconName; sub: string }[] = [
   { id: 'reminders', title: 'Reminders and tasks', icon: 'clock', sub: 'Adding and ticking off' },
@@ -15,14 +16,15 @@ const cats: { id: Category; title: string; icon: IconName; sub: string }[] = [
 ];
 
 export default function AutonomyScreen() {
+  const t = useT();
   const { autonomy, setAutonomy } = useSettings();
   return (
     <Screen>
-      <Header title="What Kin can do alone" />
+      <Header title={t('What Kin can do alone')} />
       <Card tint="warning" style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
         <Icon name="shield" color="warning" />
         <Text v="bodyS" style={{ flex: 1 }}>
-          Money, payments, passwords, codes and ID details always need your OK. That can't be switched off.
+          {t("Money, payments, passwords, codes and ID details always need your OK. That can't be switched off.")}
         </Text>
       </Card>
       {cats.map((c) => (
@@ -30,17 +32,17 @@ export default function AutonomyScreen() {
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <Icon name={c.icon} size={20} color="gold" />
             <View style={{ flex: 1 }}>
-              <Text v="titleS">{c.title}</Text>
+              <Text v="titleS">{t(c.title)}</Text>
               <Text v="bodyS" color="textSecondary">
-                {c.sub}
+                {t(c.sub)}
               </Text>
             </View>
           </View>
-          <Seg<Autonomy> options={['do', 'ask', 'never']} value={autonomy[c.id]} onChange={(v) => setAutonomy(c.id, v)} labels={{ do: 'Just do it', ask: 'Ask me', never: 'Never' }} />
+          <Seg<Autonomy> options={['do', 'ask', 'never']} value={autonomy[c.id]} onChange={(v) => setAutonomy(c.id, v)} labels={{ do: t('Just do it'), ask: t('Ask me'), never: t('Never') }} />
         </Card>
       ))}
       <Text v="bodyS" color="textSecondary" center>
-        Reading (checking email, looking at your calendar) never needs asking. Acting for you does, unless you say "just do it".
+        {t('Reading (checking email, looking at your calendar) never needs asking. Acting for you does, unless you say "just do it".')}
       </Text>
     </Screen>
   );

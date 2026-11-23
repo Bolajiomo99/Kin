@@ -8,11 +8,13 @@ import { GameOver } from '@/pet/GameOver';
 import { Button, Header, Screen } from '@/ui/kit';
 import { Icon } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
+import { useT } from '@/i18n';
 
 const ROUND = 30;
 type Moon = { id: number; x: number; y: number; born: number };
 
 export default function Catch() {
+  const t = useT();
   const { c } = useTheme();
   const { width } = useWindowDimensions();
   const play = usePet((s) => s.play);
@@ -53,14 +55,14 @@ export default function Catch() {
   if (state === 'over')
     return (
       <Screen>
-        <Header title="Catch the moons" />
-        <GameOver score={`${score} moons`} again={start} />
+        <Header title={t('Catch the moons')} />
+        <GameOver score={t('{n} moons', { n: score })} again={start} />
       </Screen>
     );
 
   return (
     <Screen>
-      <Header title="Catch the moons" right={<Text v="titleM" color="gold">{state === 'on' ? `${left}s` : ''}</Text>} />
+      <Header title={t('Catch the moons')} right={<Text v="titleM" color="gold">{state === 'on' ? `${left}s` : ''}</Text>} />
       <Text v="titleL" center>
         {score}
       </Text>
@@ -68,9 +70,9 @@ export default function Catch() {
         {state === 'ready' ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
             <Text center color="textSecondary">
-              Tap as many moons as you can in {ROUND} seconds.
+              {t('Tap as many moons as you can in {n} seconds.', { n: ROUND })}
             </Text>
-            <Button label="Start" onPress={start} />
+            <Button label={t('Start')} onPress={start} />
           </View>
         ) : (
           moons.map((m) => (
