@@ -14,6 +14,7 @@ import { ru } from './ru';
 import { tk } from './tk';
 import { tr } from './tr';
 import { tt } from './tt';
+import { ug } from './ug';
 import { uk } from './uk';
 import { uz } from './uz';
 import { vi } from './vi';
@@ -23,4 +24,4 @@ import { zhHant } from './zhHant';
 // Every other line in the app, keyed by its English words. English needs no table:
 // a missing line simply shows in English. Languages added later also carry the short
 // keyed lines from strings.ts here (welcomeTitle, hatched…).
-export const phrases: Partial<Record<Lang, Record<string, string>>> = { ar, az, de, es, fr, ja, kk, ko, ky, pcm, pt, ru, tk, tr, tt, uk, uz, vi, zh, zhHant };
+export const phrases: Partial<Record<Lang, Record<string, string>>> = { ar, az, de, es, fr, ja, kk, ko, ky, pcm, pt, ru, tk, tr, tt, ug, uk, uz, vi, zh, zhHant };
