@@ -522,4 +522,8 @@ export const zhHant: Record<string, string> = {
   "• Google Play: I write messages and posts and open the app ready to send.": "• Google Play 版：我寫好消息和貼文，並打開 App 準備發送。",
   "• Kin Full+: I also read your WhatsApp, Telegram and other messages, tell you what you missed, reply, post and save videos by tapping through the apps for you. I always ask before sending or posting.": "• Kin Full+：我還能讀取你的 WhatsApp、Telegram 和其他消息，告訴你錯過了什麼，並替你在 App 裡點按來回覆、發帖和儲存影片。發送或發帖前都會先問你。",
   "• Kin Full: the same, plus I can call and text for you.": "• Kin Full：功能相同，還能替你打電話和發簡訊。",
+  "Floating on your screen": "正在你的螢幕上浮動",
+  "Listening for \"Hey Kin\"": "正在聽「Hey Kin」",
+  "I'm listening…": "我在聽…",
+  "Kin is here": "Kin 在這裡",
 };

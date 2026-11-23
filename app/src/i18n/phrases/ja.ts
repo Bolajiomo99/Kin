@@ -537,4 +537,8 @@ export const ja: Record<string, string> = {
   '• Kin Full+: I also read your WhatsApp, Telegram and other messages, tell you what you missed, reply, post and save videos by tapping through the apps for you. I always ask before sending or posting.':
     '• Kin Full+：さらに WhatsApp や Telegram などのメッセージを読み、見逃したことを伝え、アプリを代わりにタップして返信・投稿・動画保存をします。送信や投稿の前には必ず聞きます。',
   '• Kin Full: the same, plus I can call and text for you.': '• Kin Full：上と同じに加えて、代わりに電話や SMS もできます。',
+  "Floating on your screen": "画面の上にいるよ",
+  "Listening for \"Hey Kin\"": "「Hey Kin」を待っているよ",
+  "I'm listening…": "聞いてるよ…",
+  "Kin is here": "Kin はここにいるよ",
 };

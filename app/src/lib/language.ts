@@ -2,7 +2,8 @@ import { DevSettings, I18nManager } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Updates from 'expo-updates';
 import { getLocales } from 'expo-localization';
-import { isRtl, langFromLocale } from '@/i18n';
+import { isRtl, langFromLocale, translate } from '@/i18n';
+import { KinOverlay } from '../../modules/kin-overlay';
 import type { Lang } from '@/i18n/strings';
 import { useSettings } from '@/state/settings';
 import { useRoutines, type RoutineId } from '@/state/routines';
@@ -16,6 +17,21 @@ async function restart() {
   } catch {
     // Development builds don't have expo-updates switched on.
     DevSettings.reload();
+  }
+}
+
+/** Android's own notifications (floating Kin, "Hey Kin") are drawn natively, so hand them their words too. */
+function sendNativeTexts(lang: Lang) {
+  try {
+    KinOverlay?.setTexts({
+      floating: translate(lang, 'Floating on your screen'),
+      listening: translate(lang, 'Listening for "Hey Kin"'),
+      heard: translate(lang, "I'm listening…"),
+      channel: translate(lang, 'Kin is here'),
+      wakeChannel: 'Hey Kin',
+    });
+  } catch {
+    // Older native builds don't have setTexts yet; their notifications stay in English.
   }
 }
 
@@ -34,6 +50,7 @@ function setDirection(lang: Lang) {
  */
 export async function setLanguage(lang: Lang, { restart: now = true } = {}): Promise<boolean> {
   useSettings.getState().set({ language: lang, languagePicked: true });
+  sendNativeTexts(lang);
   // Daily routine notifications carry text, so schedule them again in the new language.
   const { routines, set } = useRoutines.getState();
   for (const id of Object.keys(routines) as RoutineId[]) if (routines[id].on) await set(id, {}).catch(() => {});
@@ -60,6 +77,7 @@ export async function startLanguage() {
   const s = useSettings.getState();
   if (!s.languagePicked && !s.onboarded) s.set({ language: langFromLocale(getLocales()[0]?.languageTag) });
   const lang = useSettings.getState().language;
+  sendNativeTexts(lang);
   if (!needsFlip(lang)) return AsyncStorage.removeItem(FLIP_KEY).catch(() => {});
   setDirection(lang);
   // Restart once to apply it. If the phone still shows the old direction after that, carry on

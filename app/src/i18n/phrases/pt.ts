@@ -538,4 +538,8 @@ export const pt: Record<string, string> = {
   '• Kin Full+: I also read your WhatsApp, Telegram and other messages, tell you what you missed, reply, post and save videos by tapping through the apps for you. I always ask before sending or posting.':
     '• Kin Full+: também leio suas mensagens do WhatsApp, Telegram e outras, te conto o que você perdeu, respondo, posto e salvo vídeos navegando pelos apps por você. Sempre pergunto antes de enviar ou postar.',
   '• Kin Full: the same, plus I can call and text for you.': '• Kin Full: o mesmo, e ainda posso ligar e mandar SMS por você.',
+  "Floating on your screen": "Flutuando na sua tela",
+  "Listening for \"Hey Kin\"": "Ouvindo “Hey Kin”",
+  "I'm listening…": "Estou ouvindo…",
+  "Kin is here": "Kin está aqui",
 };

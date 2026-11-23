@@ -537,4 +537,8 @@ export const uz: Record<string, string> = {
   '• Kin Full+: I also read your WhatsApp, Telegram and other messages, tell you what you missed, reply, post and save videos by tapping through the apps for you. I always ask before sending or posting.':
     '• Kin Full+: WhatsApp, Telegram va boshqa xabarlarni ham oʻqiyman, nimani oʻtkazib yuborganingizni aytaman, ilovalarda siz uchun bosib javob yozaman, post joylayman va video saqlayman. Yuborish yoki joylashdan oldin doim soʻrayman.',
   '• Kin Full: the same, plus I can call and text for you.': '• Kin Full: xuddi shunday, qoʻshimcha ravishda siz uchun qoʻngʻiroq qilib, SMS yoza olaman.',
+  "Floating on your screen": "Ekraningizda suzib yuribman",
+  "Listening for \"Hey Kin\"": "“Hey Kin” deyishingizni kutyapman",
+  "I'm listening…": "Tinglayapman…",
+  "Kin is here": "Kin shu yerda",
 };

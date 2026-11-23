@@ -537,4 +537,8 @@ export const ko: Record<string, string> = {
   '• Kin Full+: I also read your WhatsApp, Telegram and other messages, tell you what you missed, reply, post and save videos by tapping through the apps for you. I always ask before sending or posting.':
     '• Kin Full+: WhatsApp, Telegram 등 메시지도 읽고, 놓친 걸 알려 주고, 앱을 대신 탭해서 답장, 게시, 영상 저장까지 해요. 보내거나 게시하기 전에는 항상 물어봐요.',
   '• Kin Full: the same, plus I can call and text for you.': '• Kin Full: 위와 같고, 대신 전화와 문자도 할 수 있어요.',
+  "Floating on your screen": "화면 위에 떠 있어요",
+  "Listening for \"Hey Kin\"": "“Hey Kin”을 기다리는 중",
+  "I'm listening…": "듣고 있어요…",
+  "Kin is here": "Kin이 여기 있어요",
 };

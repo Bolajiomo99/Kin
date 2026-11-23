@@ -537,4 +537,8 @@ export const tt: Record<string, string> = {
   '• Kin Full+: I also read your WhatsApp, Telegram and other messages, tell you what you missed, reply, post and save videos by tapping through the apps for you. I always ask before sending or posting.':
     '• Kin Full+: WhatsApp, Telegram һәм башка хәбәрләрне дә укыйм, нәрсә калдырганыңны әйтәм, кушымталарда синең өчен кагылып җавап язам, урнаштырам һәм видео саклыйм. Җибәрү яки урнаштыру алдыннан һәрвакыт сорыйм.',
   '• Kin Full: the same, plus I can call and text for you.': '• Kin Full: шул ук, өстәвенә синең өчен шалтырата һәм SMS яза алам.',
+  "Floating on your screen": "Экраныңда йөзәм",
+  "Listening for \"Hey Kin\"": "“Hey Kin” дигәнне көтәм",
+  "I'm listening…": "Тыңлыйм…",
+  "Kin is here": "Kin монда",
 };

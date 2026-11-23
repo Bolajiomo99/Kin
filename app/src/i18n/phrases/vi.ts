@@ -537,4 +537,8 @@ export const vi: Record<string, string> = {
   '• Kin Full+: I also read your WhatsApp, Telegram and other messages, tell you what you missed, reply, post and save videos by tapping through the apps for you. I always ask before sending or posting.':
     '• Kin Full+: mình còn đọc WhatsApp, Telegram và tin nhắn khác, kể bạn nghe những gì bỏ lỡ, trả lời, đăng bài và lưu video bằng cách chạm trong ứng dụng giúp bạn. Mình luôn hỏi trước khi gửi hoặc đăng.',
   '• Kin Full: the same, plus I can call and text for you.': '• Kin Full: như trên, thêm gọi điện và nhắn tin giúp bạn.',
+  "Floating on your screen": "Đang nổi trên màn hình của bạn",
+  "Listening for \"Hey Kin\"": "Đang chờ nghe “Hey Kin”",
+  "I'm listening…": "Mình đang nghe…",
+  "Kin is here": "Kin đang ở đây",
 };

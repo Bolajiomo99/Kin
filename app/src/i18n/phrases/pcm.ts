@@ -488,4 +488,8 @@ export const pcm: Record<string, string> = {
   '• Kin Full+: I also read your WhatsApp, Telegram and other messages, tell you what you missed, reply, post and save videos by tapping through the apps for you. I always ask before sending or posting.':
     '• Kin Full+: I go also read your WhatsApp, Telegram and other messages, tell you wetin you miss, reply, post and save videos as I dey tap the apps for you. I go always ask before I send or post.',
   '• Kin Full: the same, plus I can call and text for you.': '• Kin Full: the same thing, plus I fit call and send SMS for you.',
+  "Floating on your screen": "I dey float for your screen",
+  "Listening for \"Hey Kin\"": "I dey listen for “Hey Kin”",
+  "I'm listening…": "I dey listen…",
+  "Kin is here": "Kin dey here",
 };

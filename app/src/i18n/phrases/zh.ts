@@ -488,4 +488,8 @@ export const zh: Record<string, string> = {
   '• Kin Full+: I also read your WhatsApp, Telegram and other messages, tell you what you missed, reply, post and save videos by tapping through the apps for you. I always ask before sending or posting.':
     '• Kin Full+：我还能读取你的 WhatsApp、Telegram 和其他消息，告诉你错过了什么，并替你在应用里点按来回复、发帖和保存视频。发送或发帖前都会先问你。',
   '• Kin Full: the same, plus I can call and text for you.': '• Kin Full：功能相同，还能替你打电话和发短信。',
+  "Floating on your screen": "正在你的屏幕上浮动",
+  "Listening for \"Hey Kin\"": "正在听“Hey Kin”",
+  "I'm listening…": "我在听…",
+  "Kin is here": "Kin 在这里",
 };
