@@ -39,6 +39,7 @@ export default function Settings() {
       label: 'ON YOUR PHONE',
       items: [
         { icon: 'message', title: 'WhatsApp and socials', sub: 'Chats, posts and replies', to: '/assistant/social' },
+        { icon: 'laptop', title: 'Your laptop', sub: 'Do things on it, clipboard and files', to: '/laptop' },
         { icon: 'apps', title: t('Floating Kin and "Hey Kin"'), value: s.wake.enabled ? t('Listening') : s.overlay.enabled ? t('On') : t('Off'), to: '/settings/overlay' },
         { icon: 'moon', color: 'moon', title: 'Quiet hours', value: s.quiet.enabled ? `${s.quiet.from}–${s.quiet.to}` : t('Off'), to: '/settings/quiet' },
         { icon: 'bell', title: 'Notifications', to: '/settings/notifications' },

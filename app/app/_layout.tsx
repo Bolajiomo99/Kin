@@ -14,6 +14,7 @@ import { useAppReady } from '@/state/ready';
 import { useNotificationTaps } from '@/lib/notify';
 import { useOverlaySync } from '@/lib/overlay';
 import { useKeyboardBackGuard } from '@/lib/keyboard';
+import { startLaptopSync } from '@/lib/laptop';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -24,6 +25,7 @@ function Shell() {
   useNotificationTaps();
   useOverlaySync();
   useKeyboardBackGuard();
+  useEffect(() => startLaptopSync(), []);
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(c.bgBase).catch(() => {});
   }, [c.bgBase]);
