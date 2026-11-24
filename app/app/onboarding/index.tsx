@@ -13,7 +13,7 @@ export default function Welcome() {
       footer={
         <>
           <Dots count={ONBOARD_STEPS} active={0} />
-          <Button label={t('begin')} onPress={() => router.push('/onboarding/name')} />
+          <Button label={t('begin')} onPress={() => router.push('/onboarding/mode')} />
           <Button v="ghost" label={t('haveAccount')} onPress={() => router.push('/account/sign-in')} />
         </>
       }
