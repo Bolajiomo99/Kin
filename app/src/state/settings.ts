@@ -9,9 +9,29 @@ export type Voice = 'soft' | 'bubbly' | 'sleepy' | 'brave';
 export type Autonomy = 'ask' | 'do' | 'never';
 export type Category = 'email' | 'calendar' | 'social' | 'messages' | 'calls' | 'reminders' | 'phone';
 export type Sensitivity = 'calm' | 'normal' | 'eager';
+/** Kin is the pet and helper; Kin Sight is the same Kin made for blind and low-vision people. */
+export type Mode = 'kin' | 'sight';
+export type SightPrefs = {
+  /** Kin speaks every screen and button out loud. */
+  speakAll: boolean;
+  /** Watch for a fall while Kin Sight is open, and alert your people if you don't answer. */
+  fallDetect: boolean;
+  /** Shake the phone hard three times for SOS. */
+  shakeSos: boolean;
+  /** Seconds Kin waits for an answer after a fall or SOS before alerting. */
+  sosCountdown: number;
+  /** A secret tap rhythm (gaps between taps, in ms) for proving it's you when there's no fingerprint. */
+  rhythm: number[] | null;
+  /** Read the helper panel's choices out loud when it opens. */
+  speakPanel: boolean;
+  /** Which hand holds the phone, so big buttons sit under the thumb. */
+  hand: 'left' | 'right';
+};
 
 export type SettingsState = {
   onboarded: boolean;
+  mode: Mode;
+  sight: SightPrefs;
   userName: string;
   kinName: string;
   theme: ThemePref;
@@ -51,8 +71,12 @@ export const defaultAutonomy: Record<Category, Autonomy> = {
   phone: 'ask',
 };
 
+export const defaultSight: SightPrefs = { speakAll: true, fallDetect: true, shakeSos: true, sosCountdown: 20, rhythm: null, speakPanel: true, hand: 'right' };
+
 const defaults = {
   onboarded: false,
+  mode: 'kin' as Mode,
+  sight: defaultSight,
   userName: '',
   kinName: 'Kin',
   theme: 'system' as ThemePref,
@@ -87,11 +111,16 @@ export const useSettings = create<SettingsState>()(
     {
       name: 'kin.settings',
       storage: kinStorage,
-      version: 2,
+      version: 3,
       // v2: the floating fox stays where it's dropped; the old left/right choices pinned it to one side.
+      // v3: Kin Sight.
       migrate: (old, v) => {
         const s = old as SettingsState;
         if (v < 2 && s?.overlay) s.overlay = { ...s.overlay, edge: 'free' };
+        if (v < 3 && s) {
+          s.mode = 'kin';
+          s.sight = defaultSight;
+        }
         return s;
       },
     },
