@@ -37,6 +37,8 @@ export type SightConfig = {
   dailyLimitNgn: number;
   /** Most a new person can receive on the first day, in naira. */
   newPayeeLimitNgn: number;
+  /** When set, the USSD and voice callbacks must carry ?k=<this>, so nobody else can call them. */
+  callbackKey: string | null;
 };
 
 export function loadConfig(env = process.env): Config {
@@ -83,6 +85,7 @@ export function sightConfig(env: NodeJS.ProcessEnv = {}): SightConfig {
     priceFactor: Math.min(1, positive(env.SIGHT_PRICE_FACTOR, 0.25)),
     dailyLimitNgn: positive(env.SIGHT_DAILY_LIMIT_NGN, 50_000),
     newPayeeLimitNgn: positive(env.SIGHT_NEW_PAYEE_LIMIT_NGN, 10_000),
+    callbackKey: env.SIGHT_CALLBACK_KEY || null,
   };
 }
 
