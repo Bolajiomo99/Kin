@@ -44,7 +44,7 @@ export default function OverlaySettings() {
         </Card>
       ) : null}
       <Card style={{ gap: 4 }}>
-        <Row icon="apps" title={t('Float on screen')} sub={t('Drag me anywhere on your screen')} value={overlay.enabled} onToggle={(v) => o({ enabled: v })} />
+        <Row icon="apps" title={t('Float on screen')} sub={t('Drag me anywhere. Tap me for the helper panel: act, draft, translate, send to laptop and more. Hold me to talk.')} value={overlay.enabled} onToggle={(v) => o({ enabled: v })} />
         <Row icon="sparkles" title={t('Wander around')} sub={t('Kin moves a little when idle')} value={overlay.wander} onToggle={(v) => o({ wander: v })} />
         <Row icon="eye" title={t('Hide during videos and games')} value={overlay.hideFullscreen} onToggle={(v) => o({ hideFullscreen: v })} />
       </Card>
