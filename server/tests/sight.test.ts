@@ -1,0 +1,187 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { buildApp } from '../src/app.ts';
+import { memoryStore } from '../src/store.ts';
+import { sightConfig, type Config } from '../src/config.ts';
+import { checkScam } from '../src/sight/scam.ts';
+import { alertsFor, shape, type Hour } from '../src/sight/weather.ts';
+import { normalPhone } from '../src/sight/at.ts';
+import { feesFor } from '../src/sight/money.ts';
+
+process.env.NODE_ENV = 'test';
+
+const json = (b: object, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
+
+function makeConfig(env: Record<string, string> = {}, paystack: string | null = null): Config {
+  return {
+    port: 0,
+    publicUrl: 'https://api.test',
+    jwtSecret: 'x'.repeat(40),
+    encryptionKey: randomBytes(32).toString('hex'),
+    databaseUrl: null,
+    google: { clientId: 'cid', clientSecret: 'csec' },
+    appScheme: 'kin',
+    credits: { anthropicKey: null, model: 'claude-sonnet-5-5', markup: 3, ngnPerUsd: 1600, paystackSecret: paystack, paystackCurrencies: ['NGN'], play: null },
+    sight: sightConfig(env),
+  };
+}
+
+const AT = { AT_USERNAME: 'sandbox', AT_API_KEY: 'k', AT_USSD_CODE: '*384*1234#', AT_VOICE_NUMBER: '+2347000000000' };
+
+/** Pretend Africa's Talking and Paystack, recording what was asked of them. */
+function fakeWorld() {
+  const calls: { url: string; body: string }[] = [];
+  const transfers = new Set<string>();
+  const f: typeof fetch = async (url, init) => {
+    const u = String(url);
+    const body = String(init?.body ?? '');
+    calls.push({ url: u, body });
+    if (u.includes('/version1/messaging')) {
+      const to = new URLSearchParams(body).get('to')!.split(',');
+      return json({ SMSMessageData: { Recipients: to.map((n) => ({ number: n, status: 'Success', statusCode: 101 })) } });
+    }
+    if (u.includes('/bank/resolve')) return u.includes('0123456789') ? json({ status: true, data: { account_name: 'NGOZI OKAFOR' } }) : json({ status: false, message: 'Could not resolve' }, 422);
+    if (u.includes('/transaction/initialize')) return json({ status: true, data: { authorization_url: 'https://checkout.paystack.com/abc' } });
+    if (u.includes('/transaction/verify/')) {
+      const ref = decodeURIComponent(u.split('/').pop()!);
+      const total = feesFor(5000).total * 100;
+      return json({ status: true, data: { status: 'success', amount: total, reference: ref, authorization: { authorization_code: 'AUTH_x', reusable: true } } });
+    }
+    if (u.includes('/transferrecipient')) return json({ status: true, data: { recipient_code: 'RCP_1' } });
+    if (u.endsWith('/transfer')) {
+      const ref = JSON.parse(body).reference;
+      if (transfers.has(ref)) return json({ status: false, message: 'Duplicate reference' }, 400);
+      transfers.add(ref);
+      return json({ status: true, data: { status: 'pending' } });
+    }
+    return json({});
+  };
+  return { f, calls, transfers };
+}
+
+async function setup(config = makeConfig(AT)) {
+  const world = fakeWorld();
+  const app = await buildApp({ config, store: memoryStore(), fetch: world.f });
+  const reg = await app.inject({ method: 'POST', url: '/auth/register', payload: { email: 'ada@example.com', password: 'password123', name: 'Ada' } });
+  return { app, world, h: { authorization: `Bearer ${reg.json().token}` } };
+}
+
+const form = (o: Record<string, string>) => ({ payload: new URLSearchParams(o).toString(), headers: { 'content-type': 'application/x-www-form-urlencoded' } });
+
+test('phone numbers are read the Nigerian way', () => {
+  assert.equal(normalPhone('0803 123 4567'), '+2348031234567');
+  assert.equal(normalPhone('2348031234567'), '+2348031234567');
+  assert.equal(normalPhone('+44 7700 900123'), '+447700900123');
+  assert.equal(normalPhone('hello'), null);
+});
+
+test('scam check flags code requests and lets bank alerts through', () => {
+  assert.equal(checkScam('Your account has been blocked. Send the OTP we sent you to customer care immediately').risk, 'high');
+  assert.equal(checkScam('Credit Alert! Acct: 01**89 Amt: NGN5,000.00 Avail Bal: NGN12,300.00').risk, 'low');
+  assert.equal(checkScam('See you at church tomorrow').risk, 'low');
+});
+
+test('weather speaks heavy rain and heat', () => {
+  const now = new Date('2026-11-24T10:00:00Z');
+  const hours: Hour[] = [0, 1, 2].map((i) => ({ time: new Date(now.getTime() + i * 3600_000), temperature: 35, humidity: 70, windKmh: 10, precipitation: i === 1 ? 8 : 0, condition: i === 1 ? 'heavy_rain' : 'cloudy' }));
+  const kinds = alertsFor(hours, now).map((a) => a.kind);
+  assert.ok(kinds.includes('heavy_rain'));
+  assert.ok(kinds.includes('heat'));
+  assert.ok(shape(hours, now, 'test').speech.length > 10);
+});
+
+test('fees cover Paystack card and transfer costs', () => {
+  const f = feesFor(5000);
+  assert.equal(f.transfer, 10);
+  assert.ok(f.total > 5010);
+  assert.ok(f.total - 5010 <= 2000);
+});
+
+test('caregivers, phone line linking and SOS by text', async () => {
+  const { app, world, h } = await setup();
+  assert.equal((await app.inject({ method: 'PUT', url: '/sight/caregivers', headers: h, payload: { caregivers: [{ name: 'Mum', phone: 'abc' }] } })).statusCode, 400);
+  const cg = await app.inject({ method: 'PUT', url: '/sight/caregivers', headers: h, payload: { caregivers: [{ name: 'Mum', phone: '08031234567' }] } });
+  assert.equal(cg.json().caregivers[0].phone, '+2348031234567');
+  assert.equal((await app.inject({ method: 'PUT', url: '/sight/phone', headers: h, payload: { phone: '08099990000', pin: '1234' } })).json().error, 'weak_pin');
+  assert.equal((await app.inject({ method: 'PUT', url: '/sight/phone', headers: h, payload: { phone: '08099990000', pin: '4071' } })).statusCode, 200);
+
+  const sos = await app.inject({ method: 'POST', url: '/sight/sos', headers: h, payload: { lat: 6.5, lon: 3.4, kind: 'fall' } });
+  assert.equal(sos.statusCode, 200);
+  assert.deepEqual(sos.json().sent, [{ to: '+2348031234567', ok: true }]);
+  const sms = world.calls.find((c) => c.url.includes('messaging'))!;
+  assert.match(new URLSearchParams(sms.body).get('message')!, /FALL from Ada.*maps\.google\.com/);
+
+  // USSD from the linked number
+  assert.match((await app.inject({ method: 'POST', url: '/sight/ussd', ...form({ phoneNumber: '+2348099990000', text: '' }) })).body, /^CON Kin Sight/);
+  assert.match((await app.inject({ method: 'POST', url: '/sight/ussd', ...form({ phoneNumber: '+2348099990000', text: '1*1' }) })).body, /^END SOS sent to 1 person/);
+  assert.match((await app.inject({ method: 'POST', url: '/sight/ussd', ...form({ phoneNumber: '+2348011112222', text: '' }) })).body, /not linked/);
+
+  // Voice line asks for the PIN, then gives the menu
+  const call = (digits?: string) => app.inject({ method: 'POST', url: '/sight/voice', ...form({ sessionId: 's1', callerNumber: '+2348099990000', isActive: '1', direction: 'Inbound', ...(digits ? { dtmfDigits: digits } : {}) }) });
+  assert.match((await call()).body, /type your Kin PIN/);
+  assert.match((await call('0000')).body, /didn't match/);
+  assert.match((await call('4071')).body, /Press 1 for SOS/);
+});
+
+test('callback key guards the phone line when set', async () => {
+  const { app } = await setup(makeConfig({ ...AT, SIGHT_CALLBACK_KEY: 'secret' }));
+  assert.equal((await app.inject({ method: 'POST', url: '/sight/ussd', ...form({ phoneNumber: '+2348099990000', text: '' }) })).statusCode, 401);
+  assert.equal((await app.inject({ method: 'POST', url: '/sight/ussd?k=secret', ...form({ phoneNumber: '+2348099990000', text: '' }) })).statusCode, 200);
+});
+
+test('SOS without Africa\'s Talking tells the app to text from the phone', async () => {
+  const { app, h } = await setup(makeConfig());
+  await app.inject({ method: 'PUT', url: '/sight/caregivers', headers: h, payload: { caregivers: [{ name: 'Mum', phone: '08031234567' }] } });
+  const r = await app.inject({ method: 'POST', url: '/sight/sos', headers: h, payload: {} });
+  assert.equal(r.statusCode, 503);
+  assert.equal(r.json().error, 'sms_not_ready');
+});
+
+test('money: read back the name, prove it, pay once, send once', async () => {
+  const { app, world, h } = await setup(makeConfig(AT, 'sk_test_x'));
+  assert.equal((await app.inject({ method: 'POST', url: '/sight/money/review', headers: h, payload: { bankCode: '044', account: '9999999999', amount: 5000 } })).statusCode, 404);
+  // A new person is capped at ₦10,000
+  assert.equal((await app.inject({ method: 'POST', url: '/sight/money/review', headers: h, payload: { bankCode: '044', account: '0123456789', amount: 20000 } })).json().error, 'new_payee_limit');
+
+  const rev = (await app.inject({ method: 'POST', url: '/sight/money/review', headers: h, payload: { bankCode: '044', bankName: 'Access Bank', account: '0123456789', amount: 5000 } })).json();
+  assert.equal(rev.name, 'NGOZI OKAFOR');
+  assert.match(rev.speech, /5,000 naira to NGOZI OKAFOR at Access Bank/);
+
+  assert.equal((await app.inject({ method: 'POST', url: '/sight/money/send', headers: h, payload: { token: rev.token } })).json().error, 'needs_proof');
+  const first = (await app.inject({ method: 'POST', url: '/sight/money/send', headers: h, payload: { token: rev.token, proof: { method: 'fingerprint' } } })).json();
+  assert.equal(first.status, 'waiting');
+  assert.ok(first.payUrl);
+
+  // Paystack says paid: the status check sends it on, and asking again never sends twice.
+  const st = (await app.inject({ method: 'GET', url: `/sight/money/status?ref=${first.ref}`, headers: h })).json();
+  assert.equal(st.status, 'sent');
+  const again = (await app.inject({ method: 'POST', url: '/sight/money/send', headers: h, payload: { token: rev.token, proof: { method: 'fingerprint' } } })).json();
+  assert.equal(again.status, 'sent');
+  assert.equal(world.calls.filter((c) => c.url.endsWith('/transfer')).length, 1);
+
+  const prof = (await app.inject({ method: 'GET', url: '/sight/profile', headers: h })).json();
+  assert.equal(prof.savedCard, true);
+});
+
+test('Kin Sight answers cost less than Kin answers', async () => {
+  const world = fakeWorld();
+  const f: typeof fetch = async (url, init) => (String(url).includes('anthropic') ? json({ model: 'claude-sonnet-5-5', usage: { input_tokens: 100000, output_tokens: 20000 }, content: [] }) : world.f(url, init));
+  const config = makeConfig();
+  config.credits.anthropicKey = 'sk-ant-x';
+  const store = memoryStore();
+  const app = await buildApp({ config, store, fetch: f });
+  const reg = await app.inject({ method: 'POST', url: '/auth/register', payload: { email: 'b@example.com', password: 'password123', name: 'B' } });
+  const h = { authorization: `Bearer ${reg.json().token}` };
+  const me = (await app.inject({ method: 'GET', url: '/me', headers: h })).json();
+  await store.addCredits(me.id, 'gift', 100000 * 1000, 'test');
+  const ask = async (mode?: string) => {
+    const before = await store.credits(me.id);
+    await app.inject({ method: 'POST', url: '/claude/v1/messages', headers: { ...h, ...(mode ? { 'x-kin-mode': mode } : {}) }, payload: { messages: [{ role: 'user', content: 'hi' }] } });
+    return before - (await store.credits(me.id));
+  };
+  const kin = await ask();
+  const sight = await ask('sight');
+  assert.ok(kin > 0 && sight > 0);
+  assert.ok(sight < kin / 2);
+});
