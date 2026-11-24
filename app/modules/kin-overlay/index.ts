@@ -28,6 +28,7 @@ type KinOverlayModule = {
   openAccessibilitySettings(): void;
   isNotificationAccessOn(): boolean;
   openNotificationAccessSettings(): void;
+  wakeOnLan(macs: string[], broadcast: string | null): Promise<{ ok: boolean; detail?: string | null }>;
   phone(action: PhoneAction, args: Record<string, string>): Promise<{ ok: boolean; detail?: string | null }>;
   addListener(event: 'onEvent', cb: (e: OverlayEvent) => void): EventSubscription;
 };

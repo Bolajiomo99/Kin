@@ -111,6 +111,13 @@ class KinOverlayModule : Module() {
     Function("openNotificationAccessSettings") {
       context.startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
+    // ---- laptop: wake it from sleep on the same Wi-Fi (Wake-on-LAN "magic packet")
+    AsyncFunction("wakeOnLan") { macs: List<String>, broadcast: String?, promise: Promise ->
+      Thread {
+        promise.resolve(WakeOnLan.send(context, macs, broadcast))
+      }.start()
+    }
+
     AsyncFunction("phone") { action: String, args: Map<String, String>, promise: Promise ->
       val ctx = context
       android.os.Handler(android.os.Looper.getMainLooper()).post {
