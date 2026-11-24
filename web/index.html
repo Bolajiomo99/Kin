@@ -25,6 +25,13 @@
 <link rel="stylesheet" href="/styles.css">
 <script src="/theme.js" defer></script>
 <script src="/install.js" defer></script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+ {"@type":"SoftwareApplication","name":"Kin","operatingSystem":"Android","applicationCategory":"LifestyleApplication","url":"https://kinmi.me/","offers":{"@type":"Offer","price":"0","priceCurrency":"NGN"}},
+ {"@type":"VideoObject","name":"Kin in a minute","description":"What Kin does and how to use it.","thumbnailUrl":"https://kinmi.me/assets/kin-demo-1min.jpg","contentUrl":"https://kinmi.me/assets/kin-demo-1min.mp4","uploadDate":"2026-11-23","duration":"PT61S"},
+ {"@type":"VideoObject","name":"Kin Sight in a minute","description":"What Kin Sight does for people who are blind or have low vision, and how to start.","thumbnailUrl":"https://kinmi.me/assets/kin-sight-1min.jpg","contentUrl":"https://kinmi.me/assets/kin-sight-1min.mp4","uploadDate":"2026-11-24","duration":"PT58S"}
+]}
+</script>
 </head>
 <body>
 <header class="site-head">
@@ -32,7 +39,7 @@
     <a class="brand" href="/"><img src="/assets/kin.webp?v=2" alt="" width="40" height="40">Kin</a>
     <nav class="site-nav" aria-label="Main">
       <a href="/#features">Features</a>
-      <a href="/#hey-kin" class="opt">Hey Kin</a>
+      <a href="/sight">Kin Sight</a>
       <a href="/privacy">Privacy</a>
       <a href="/support">Help</a>
       <div class="theme" role="group" aria-label="Colour theme">
@@ -55,7 +62,7 @@
         <a class="btn gold" href="https://play.google.com/store/apps/details?id=com.bolaji.kin"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.5v17a1 1 0 0 0 1.5.9l14-8.5a1 1 0 0 0 0-1.8l-14-8.5A1 1 0 0 0 5 3.5Z"/></svg>Get it on Google Play</a>
         <a class="btn" href="/kin-full.apk" download data-install="full"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>Download Full APK</a>
       </div>
-      <p class="fine">Free to start &middot; no key needed &middot; <a href="#languages">22 languages</a> talk or type in any language, the app comes in <a href="#languages">22</a>middot; chat in any language</p>
+      <p class="fine">Free to start &middot; no key needed &middot; the app comes in <a href="#languages">22 languages</a> &middot; chat in any language</p>
     </div>
     <div class="hero-art"><img src="/assets/kin-grown.webp?v=2" alt="Kin, a golden fennec fox with glowing moth wings and moon marks" width="440" height="447" fetchpriority="high"></div>
   </div>
@@ -78,7 +85,25 @@
   </div>
 </section>
 
-<section class="section band" id="languages">
+
+<section class="section band sight-teaser" id="kin-sight" aria-labelledby="sight-title">
+  <div class="wrap split">
+    <div class="sight-phones" aria-hidden="true">
+      <div class="phone shot back"><img src="/assets/sight/D4.webp" alt="" width="390" height="844" loading="lazy"></div>
+      <div class="phone shot front"><img src="/assets/sight/B1.webp" alt="" width="390" height="844" loading="lazy"></div>
+    </div>
+    <div class="split-copy">
+      <span class="eyebrow">New &middot; Kin Sight</span>
+      <h2 class="title" id="sight-title">Kin for people who are blind or have low vision</h2>
+      <p class="lead">Kin Sight speaks everything out loud. It reads letters and medicine, tells you which naira note you’re holding, sends money only when it’s really you, and gets help with one press. It even works on a button phone, by call or USSD.</p>
+      <ul class="checks"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Touch once to hear, again to use. Or hold and talk</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>English, Pidgin, Yorùbá, Igbo and Hausa</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>A quarter of the price of Kin, and SOS is always free</span></li></ul>
+      <div class="btns"><a class="btn gold" href="/sight">Meet Kin Sight</a><a class="btn" href="#demo">Watch the video</a></div>
+      <p class="fine">Arriving in the December update.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="languages">
   <div class="wrap lang-wrap">
     <div class="lang-copy">
       <div class="section-head">
@@ -124,7 +149,7 @@
   </div>
 </section>
 
-<section class="section" id="moods">
+<section class="section band" id="moods">
   <div class="wrap">
     <div class="section-head center">
       <span class="eyebrow">Meet Kin</span>
@@ -142,23 +167,37 @@
   </div>
 </section>
 
-<section class="section band" id="demo">
+<section class="section" id="demo">
   <div class="wrap">
     <div class="section-head center">
       <span class="eyebrow">See it in action</span>
-      <h2 class="title">Kin in a minute</h2>
-      <p class="lead">What Kin does and how to use it. When you tap Download, we show you how to install it, step by step.</p>
+      <h2 class="title">Kin in a minute, twice</h2>
+      <p class="lead">One minute on Kin, and one on Kin Sight. When you tap Download, we show you how to install it, step by step.</p>
     </div>
-    <div class="video">
-      <video controls playsinline preload="none" poster="/assets/kin-demo-1min.jpg" aria-label="Kin demo video, with captions">
-        <source src="/assets/kin-demo-1min.mp4" type="video/mp4">
-        Your browser can't play this video. <a href="/assets/kin-demo-1min.mp4">Download the Kin demo</a>.
-      </video>
+    <div class="videos">
+      <figure>
+        <div class="video">
+          <video controls playsinline preload="none" poster="/assets/kin-demo-1min.jpg" aria-label="Kin demo video, with captions">
+            <source src="/assets/kin-demo-1min.mp4" type="video/mp4">
+            Your browser can't play this video. <a href="/assets/kin-demo-1min.mp4">Download the Kin demo</a>.
+          </video>
+        </div>
+        <figcaption><strong>Kin</strong><span class="fine">Your floating fox helper &middot; 1 min</span></figcaption>
+      </figure>
+      <figure>
+        <div class="video">
+          <video controls playsinline preload="none" poster="/assets/kin-sight-1min.jpg" aria-label="Kin Sight demo video, narrated, with captions">
+            <source src="/assets/kin-sight-1min.mp4" type="video/mp4">
+            Your browser can't play this video. <a href="/assets/kin-sight-1min.mp4">Download the Kin Sight demo</a>.
+          </video>
+        </div>
+        <figcaption><strong>Kin Sight</strong><a href="/sight#transcript">Read it as text</a></figcaption>
+      </figure>
     </div>
   </div>
 </section>
 
-<section class="section" id="hey-kin">
+<section class="section band" id="hey-kin">
   <div class="wrap split">
     <div class="phone-stage"><div class="phone" aria-hidden="true">
       <div class="screen">
@@ -182,7 +221,7 @@
   </div>
 </section>
 
-<section class="section band" id="pick">
+<section class="section" id="pick">
   <div class="wrap">
     <div class="section-head center">
       <span class="eyebrow">Get Kin</span>
@@ -212,7 +251,7 @@
   </div>
 </section>
 
-<section class="section" id="credits">
+<section class="section band" id="credits">
   <div class="wrap">
     <div class="section-head center">
       <span class="eyebrow">Free to start</span>
@@ -245,7 +284,7 @@
   </div>
 </section>
 
-<section class="section band">
+<section class="section">
   <div class="wrap">
     <div class="section-head">
       <span class="eyebrow">Your stuff stays yours</span>
@@ -271,7 +310,7 @@
 <footer class="site-foot">
   <div class="wrap">
     <span>&copy; 2026 Bolaji Jimoh Adigun &middot; Made with love in Lagos</span>
-    <nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Help</a><a href="/download">Download</a><a href="mailto:hello@kinmi.me">hello@kinmi.me</a></nav>
+    <nav aria-label="Footer"><a href="/sight">Kin Sight</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Help</a><a href="/download">Download</a><a href="mailto:hello@kinmi.me">hello@kinmi.me</a></nav>
   </div>
 </footer>
 <script>
