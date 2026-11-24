@@ -1,12 +1,13 @@
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Config } from '../config.ts';
-import type { Caregiver, SightProfile, Store, User } from '../store.ts';
+import { emptySight, type Caregiver, type SightProfile, type Store, type User } from '../store.ts';
 import { checkPassword, hashPassword, seal, signToken, unseal, verifyToken } from '../crypto.ts';
 import { callOut, normalPhone, sendSms } from './at.ts';
 import { checkScam } from './scam.ts';
 import { weatherSource } from './weather.ts';
 import { ussd, voice, type CallState, type LineDeps } from './phoneline.ts';
+import { eagleEngine, MAX_SAMPLES, MIN_SAMPLES, pcmFrom, VOICE_PASS, type VoiceEngine } from './voiceid.ts';
 import { cardPage, chargeSaved, checkLimits, feesFor, listBanks, newRef, resolveAccount, transfer, verifyCharge, type Paystack } from './money.ts';
 
 // Kin Sight's server side: caregivers and SOS, the phone line (USSD and voice), weather and
@@ -19,21 +20,24 @@ type Deps = {
   store: Store;
   fetch: typeof fetch;
   auth: (req: FastifyRequest, reply: FastifyReply) => Promise<User | null>;
+  /** For tests: a stand-in for Picovoice Eagle. */
+  voiceEngine?: VoiceEngine;
 };
 
 const LAGOS = { lat: 6.5244, lon: 3.3792 };
 const SEND_TTL = 10 * 60; // a read-back is good for 10 minutes
 const FACE_TTL = 10 * 60_000;
 
-export async function sightRoutes(app: FastifyInstance, { config, store, fetch: f, auth }: Deps) {
+export async function sightRoutes(app: FastifyInstance, deps: Deps) {
+  const { config, store, fetch: f, auth } = deps;
   const s = config.sight;
   const weather = weatherSource(f);
   const paystack: Paystack | null = config.credits.paystackSecret ? { secret: config.credits.paystackSecret, f } : null;
-  const faces = new Map<string, { userId: string; pass: boolean; at: number }>();
+  const faces = new Map<string, { userId: string; pass: boolean; at: number; enrol?: boolean; expect?: string | null }>();
   const calls: CallState = new Map();
 
   const profileOf = async (id: string): Promise<SightProfile> =>
-    (await store.getSight(id)) ?? { phone: null, pinHash: null, caregivers: [], lastLat: null, lastLon: null, lastAt: null, cardSealed: null, payees: [] };
+    (await store.getSight(id)) ?? emptySight();
   const where = (p: SightProfile) => (p.lastLat != null && p.lastLon != null ? { lat: p.lastLat, lon: p.lastLon } : null);
   const mapLink = (lat: number, lon: number) => `https://maps.google.com/?q=${lat.toFixed(5)},${lon.toFixed(5)}`;
 
@@ -68,7 +72,7 @@ export async function sightRoutes(app: FastifyInstance, { config, store, fetch: 
     const u = await auth(req, reply);
     if (!u) return;
     const p = await profileOf(u.id);
-    return { phone: p.phone, hasPin: !!p.pinHash, caregivers: p.caregivers, savedCard: !!p.cardSealed };
+    return { phone: p.phone, hasPin: !!p.pinHash, caregivers: p.caregivers, savedCard: !!p.cardSealed, hasFace: !!p.faceUserId, hasVoice: !!p.voiceSealed };
   });
 
   app.put<{ Body: { caregivers?: Caregiver[] } }>('/sight/caregivers', async (req, reply) => {
@@ -208,45 +212,148 @@ export async function sightRoutes(app: FastifyInstance, { config, store, fetch: 
     };
   });
 
-  app.get('/sight/voiceprint/key', async (req, reply) => {
+  // ---- Voiceprint (Picovoice Eagle on the server; the key never leaves it)
+
+  const voices = new Map<string, { userId: string; pass: boolean; at: number }>();
+  let voiceEngine: Promise<VoiceEngine> | null = deps.voiceEngine ? Promise.resolve(deps.voiceEngine) : null;
+  const engine = () => (voiceEngine ??= eagleEngine(s.picovoiceKey!));
+
+  app.post<{ Body: { pcm?: string; done?: boolean; restart?: boolean } }>('/sight/voiceprint/enroll', { bodyLimit: 1_000_000, config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req, reply) => {
     const u = await auth(req, reply);
     if (!u) return;
     if (!s.picovoiceKey) return reply.code(503).send({ error: 'voiceprint_not_ready' });
-    return { accessKey: s.picovoiceKey };
+    const e = await engine();
+    if (req.body?.restart) e.cancel(u.id);
+    const pcm = req.body?.pcm ? pcmFrom(req.body.pcm) : null;
+    if (req.body?.pcm && (!pcm || pcm.length > MAX_SAMPLES)) return reply.code(400).send({ error: 'bad_audio' });
+    const percent = pcm ? e.enroll(u.id, pcm) : 0;
+    if (percent >= 100 || req.body?.done) {
+      const profile = e.finish(u.id);
+      if (!profile) return { percent, saved: false };
+      await store.putSight(u.id, { voiceSealed: seal(Buffer.from(profile).toString('base64'), config.encryptionKey) });
+      return { percent: 100, saved: true };
+    }
+    return { percent, saved: false };
   });
 
-  // ---- Face check (Smile ID SmartSelfie). The app's Smile ID screen uses this signature;
-  // Smile ID then posts the result to our callback.
+  app.post<{ Body: { pcm?: string } }>('/sight/voiceprint/check', { bodyLimit: 1_000_000, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const u = await auth(req, reply);
+    if (!u) return;
+    if (!s.picovoiceKey) return reply.code(503).send({ error: 'voiceprint_not_ready' });
+    const p = await profileOf(u.id);
+    if (!p.voiceSealed) return reply.code(409).send({ error: 'no_voiceprint' });
+    const pcm = pcmFrom(String(req.body?.pcm ?? ''));
+    if (!pcm || pcm.length < MIN_SAMPLES || pcm.length > MAX_SAMPLES) return reply.code(400).send({ error: 'bad_audio' });
+    const profile = new Uint8Array(Buffer.from(unseal(p.voiceSealed, config.encryptionKey), 'base64'));
+    const score = (await engine()).score(pcm, profile);
+    const pass = score >= VOICE_PASS;
+    const job = `v-${randomUUID()}`;
+    voices.set(job, { userId: u.id, pass, at: Date.now() });
+    return { pass, job };
+  });
 
+  app.delete('/sight/voiceprint', async (req, reply) => {
+    const u = await auth(req, reply);
+    if (!u) return;
+    await store.putSight(u.id, { voiceSealed: null });
+    return { ok: true };
+  });
+
+  // ---- Face check (Smile ID SmartSelfie, v3). The app's Smile ID screen takes the selfie
+  // with a short-lived token from us; Smile ID posts the result to our callback.
+  // The first time it enrols your face; after that each check must match it.
+
+  const smileBase = () => (s.smile!.env === 'production' ? 'https://api.smileidentity.com' : 'https://testapi.smileidentity.com');
   const smileSig = (timestamp: string) => createHmac('sha256', s.smile!.apiKey).update(timestamp + s.smile!.partnerId + 'sid_request').digest('base64');
+  const sameSig = (want: string, got: string) => {
+    const a = Buffer.from(want);
+    const b = Buffer.from(got);
+    return a.length === b.length && timingSafeEqual(a, b);
+  };
+  /** Results can arrive before the app tells us the job, so they wait here by job id. */
+  const faceResults = new Map<string, { pass: boolean; userId: string | null; at: number }>();
 
-  app.post('/sight/face/start', async (req, reply) => {
+  /**
+   * Joins a Smile ID result to the person's job. A check only passes for the face they
+   * enrolled; an enrolment that passed saves Smile ID's user id (from Smile ID, not the phone).
+   */
+  async function settleFace(jobId: string, r: { pass: boolean; userId: string | null; at: number }) {
+    const job = faces.get(jobId);
+    if (!job) return false;
+    let pass = r.pass;
+    if (!job.enrol && job.expect && r.userId && r.userId !== job.expect) pass = false;
+    if (pass && job.enrol && r.userId) {
+      const p = await profileOf(job.userId);
+      if (!p.faceUserId) await store.putSight(job.userId, { faceUserId: r.userId });
+    }
+    faces.set(jobId, { ...job, pass, at: r.at });
+    return pass;
+  }
+
+  async function smileToken() {
+    const form = new FormData();
+    form.set('partner_id', s.smile!.partnerId);
+    const r = await f(`${smileBase()}/v3/token`, { method: 'POST', headers: { 'smileid-partner-id': s.smile!.partnerId, 'smileid-api-key': s.smile!.apiKey }, body: form });
+    if (!r.ok) throw new Error(`smile_token_${r.status}`);
+    return String(((await r.json()) as { token?: string }).token ?? '');
+  }
+
+  app.post('/sight/face/start', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
     const u = await auth(req, reply);
     if (!u) return;
     if (!s.smile) return reply.code(503).send({ error: 'face_not_ready' });
-    const timestamp = new Date().toISOString();
-    const jobId = `kin-${randomUUID()}`;
-    faces.set(jobId, { userId: u.id, pass: false, at: Date.now() });
-    return {
-      partnerId: s.smile.partnerId,
-      environment: s.smile.env,
-      timestamp,
-      signature: smileSig(timestamp),
-      userId: `kin-${u.id}`,
-      jobId,
-      callbackUrl: `${config.publicUrl}/sight/face/callback`,
-    };
+    const p = await profileOf(u.id);
+    try {
+      return {
+        partnerId: s.smile.partnerId,
+        environment: s.smile.env,
+        token: await smileToken(),
+        mode: p.faceUserId ? 'check' : 'enrol',
+        userId: p.faceUserId,
+        callbackUrl: `${config.publicUrl}/sight/face/callback`,
+      };
+    } catch {
+      return reply.code(502).send({ error: 'face_unavailable' });
+    }
   });
 
-  app.post<{ Body: { signature?: string; timestamp?: string; ResultCode?: string; PartnerParams?: { job_id?: string; user_id?: string } } }>('/sight/face/callback', async (req, reply) => {
+  /** The app says which job it just sent, so the result is tied to this person. */
+  app.post<{ Body: { jobId?: string; userId?: string; mode?: string } }>('/sight/face/sent', async (req, reply) => {
+    const u = await auth(req, reply);
+    if (!u) return;
+    if (!s.smile) return reply.code(503).send({ error: 'face_not_ready' });
+    const jobId = String(req.body?.jobId ?? '').slice(0, 100);
+    const smileUser = String(req.body?.userId ?? '').slice(0, 100);
+    if (!jobId) return reply.code(400).send({ error: 'bad_job' });
+    const p = await profileOf(u.id);
+    const enrol = !p.faceUserId;
+    // A check must be for the face this person enrolled, never someone else's.
+    if (!enrol && smileUser && smileUser !== p.faceUserId) return reply.code(403).send({ error: 'wrong_face' });
+    if (faces.has(jobId) && faces.get(jobId)!.userId !== u.id) return reply.code(409).send({ error: 'job_taken' });
+    const early = faceResults.get(jobId);
+    const job = { userId: u.id, pass: false, at: early?.at ?? Date.now(), enrol, expect: p.faceUserId };
+    faces.set(jobId, job);
+    const pass = early ? await settleFace(jobId, early) : false;
+    return { ok: true, pass, waiting: !early };
+  });
+
+  app.post<{ Body: Record<string, any> }>('/sight/face/callback', async (req, reply) => {
     if (!s.smile) return reply.code(503).send();
     const b = req.body ?? {};
-    const want = Buffer.from(smileSig(String(b.timestamp ?? '')));
-    const got = Buffer.from(String(b.signature ?? ''));
-    if (want.length !== got.length || !timingSafeEqual(want, got)) return reply.code(401).send();
-    const job = faces.get(String(b.PartnerParams?.job_id ?? ''));
-    // 0810/0820: face matched (enrol / authenticate); 1012/1020: liveness and match passed on the newer products.
-    if (job) faces.set(String(b.PartnerParams?.job_id), { ...job, pass: ['0810', '0820', '1012', '1020'].includes(String(b.ResultCode)), at: Date.now() });
+    const h = req.headers;
+    // v3 sends the signature in headers; older jobs put it in the body.
+    const ts = String(h['response-timestamp'] ?? b.timestamp ?? '');
+    const sig = String(h['response-signature'] ?? b.signature ?? '');
+    if (!ts || !sig || !sameSig(smileSig(ts), sig)) return reply.code(401).send();
+    const jobId = String(h['smileid-job-id'] ?? b.job_id ?? b.PartnerParams?.job_id ?? b.partner_params?.job_id ?? '');
+    if (!jobId) return { ok: true };
+    const status = String(b.status ?? '').toLowerCase();
+    // v3: "clear" means the face matched and was live. Older codes: 0810/0820 matched, 1012/1020 passed.
+    const pass = status ? status === 'clear' : ['0810', '0820', '1012', '1020'].includes(String(b.ResultCode));
+    const smileUser = String(h['user-id'] ?? b.user_id ?? b.partner_params?.user_id ?? b.PartnerParams?.user_id ?? '') || null;
+    const result = { pass, userId: smileUser, at: Date.now() };
+    faceResults.set(jobId, result);
+    await settleFace(jobId, result);
     return { ok: true };
   });
 
@@ -255,8 +362,18 @@ export async function sightRoutes(app: FastifyInstance, { config, store, fetch: 
     if (!u) return;
     const j = faces.get(String(req.query.job ?? ''));
     if (!j || j.userId !== u.id) return reply.code(404).send({ error: 'unknown_job' });
-    return { pass: j.pass };
+    const done = faceResults.has(String(req.query.job));
+    return { pass: j.pass, done };
   });
+
+  // Forget old results now and then.
+  const faceSweep = setInterval(() => {
+    const old = Date.now() - 30 * 60_000;
+    for (const [k, v] of faceResults) if (v.at < old) faceResults.delete(k);
+    for (const [k, v] of faces) if (v.at < old) faces.delete(k);
+  }, 5 * 60_000);
+  faceSweep.unref?.();
+  app.addHook('onClose', async () => clearInterval(faceSweep));
 
   // ---- Money
 
@@ -336,13 +453,17 @@ export async function sightRoutes(app: FastifyInstance, { config, store, fetch: 
     return { status: 'sending', detail: t.status === 'otp' ? 'transfer_otp_on' : 'transfer_retrying' };
   }
 
-  app.post<{ Body: { token?: string; proof?: { method?: string; faceJob?: string } } }>('/sight/money/send', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
+  app.post<{ Body: { token?: string; proof?: { method?: string; faceJob?: string; voiceJob?: string } } }>('/sight/money/send', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
     const u = await auth(req, reply);
     if (!u || needPaystack(reply)) return;
     const c = verifyToken<SendClaim>(String(req.body?.token ?? ''), config.jwtSecret);
     if (!c || c.kind !== 'sight-send' || c.sub !== u.id) return reply.code(400).send({ error: 'expired' });
     const method = String(req.body?.proof?.method ?? '');
     if (!['fingerprint', 'passkey', 'rhythm', 'face', 'voice'].includes(method)) return reply.code(400).send({ error: 'needs_proof' });
+    if (method === 'voice') {
+      const v = voices.get(String(req.body?.proof?.voiceJob ?? ''));
+      if (!v || v.userId !== u.id || !v.pass || Date.now() - v.at > FACE_TTL) return reply.code(403).send({ error: 'voice_check_needed' });
+    }
     // With Smile ID on, money always needs a face check that passed in the last 10 minutes.
     if (s.smile) {
       const j = faces.get(String(req.body?.proof?.faceJob ?? ''));

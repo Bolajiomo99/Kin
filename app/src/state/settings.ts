@@ -26,6 +26,8 @@ export type SightPrefs = {
   speakPanel: boolean;
   /** Which hand holds the phone, so big buttons sit under the thumb. */
   hand: 'left' | 'right';
+  /** Press volume down five times quickly for SOS (full app with Kin's helper on). */
+  volumeSos: boolean;
 };
 
 export type SettingsState = {
@@ -71,7 +73,7 @@ export const defaultAutonomy: Record<Category, Autonomy> = {
   phone: 'ask',
 };
 
-export const defaultSight: SightPrefs = { speakAll: true, fallDetect: true, shakeSos: true, sosCountdown: 20, rhythm: null, speakPanel: true, hand: 'right' };
+export const defaultSight: SightPrefs = { speakAll: true, fallDetect: true, shakeSos: true, sosCountdown: 20, rhythm: null, speakPanel: true, hand: 'right', volumeSos: true };
 
 const defaults = {
   onboarded: false,
@@ -111,9 +113,9 @@ export const useSettings = create<SettingsState>()(
     {
       name: 'kin.settings',
       storage: kinStorage,
-      version: 3,
+      version: 4,
       // v2: the floating fox stays where it's dropped; the old left/right choices pinned it to one side.
-      // v3: Kin Sight.
+      // v3: Kin Sight. v4: volume-key SOS.
       migrate: (old, v) => {
         const s = old as SettingsState;
         if (v < 2 && s?.overlay) s.overlay = { ...s.overlay, edge: 'free' };
@@ -121,6 +123,7 @@ export const useSettings = create<SettingsState>()(
           s.mode = 'kin';
           s.sight = defaultSight;
         }
+        if (v < 4 && s?.sight) s.sight = { ...defaultSight, ...s.sight };
         return s;
       },
     },

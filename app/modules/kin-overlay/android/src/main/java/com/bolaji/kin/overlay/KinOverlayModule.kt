@@ -56,6 +56,9 @@ class KinOverlayModule : Module() {
     Function("setPanel") { items: List<Map<String, String>>, speak: Boolean, intro: String? ->
       HelperPanel.save(context, items, speak, intro)
     }
+    Function("setVolumeSos") { on: Boolean ->
+      context.getSharedPreferences("kin_overlay", Context.MODE_PRIVATE).edit().putBoolean("volume_sos", on).apply()
+    }
     Function("hideBubble") { context.stopService(Intent(context, OverlayService::class.java)) }
     Function("isShowing") { OverlayService.running }
 
@@ -113,6 +116,16 @@ class KinOverlayModule : Module() {
     }
     Function("openNotificationAccessSettings") {
       context.startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+    // ---- Kin Sight: a short clip for the voiceprint check
+    AsyncFunction("recordPcm") { seconds: Double, promise: Promise ->
+      Thread {
+        try {
+          promise.resolve(VoiceClip.record(seconds))
+        } catch (e: Exception) {
+          promise.reject("ERR_RECORD", e.message ?: "record failed", e)
+        }
+      }.start()
     }
     // ---- laptop: wake it from sleep on the same Wi-Fi (Wake-on-LAN "magic packet")
     AsyncFunction("wakeOnLan") { macs: List<String>, broadcast: String?, promise: Promise ->

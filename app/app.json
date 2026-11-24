@@ -94,6 +94,12 @@
             "store": "play"
           }
         }
+      ],
+      [
+        "@smileid/usesmileid_mlkit_face",
+        {
+          "kspVersion": "2.3.6"
+        }
       ]
     ],
     "experiments": {

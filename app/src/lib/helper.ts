@@ -72,7 +72,9 @@ export function useHelperPanel() {
   const lang = useSettings((s) => s.language);
   const mode = useSettings((s) => s.mode);
   const speakPanel = useSettings((s) => s.sight.speakPanel);
+  const volumeSos = useSettings((s) => s.mode === 'sight' && s.sight.volumeSos);
   useEffect(() => syncPanel(), [lang, mode, speakPanel]);
+  useEffect(() => KinOverlay?.setVolumeSos(volumeSos), [volumeSos]);
 
   useEffect(() => {
     const fox = KinOverlay;

@@ -1,7 +1,10 @@
 package com.bolaji.kin.overlay
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
@@ -21,6 +24,27 @@ class KinAccessibilityService : AccessibilityService() {
   }
 
   override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+
+  // Kin Sight: press volume down five times quickly for SOS (works with the screen locked
+  // while Kin's helper is on). The key still changes the volume as usual.
+  private val volumePresses = ArrayDeque<Long>()
+
+  override fun onKeyEvent(event: KeyEvent): Boolean {
+    if (event.keyCode != KeyEvent.KEYCODE_VOLUME_DOWN || event.action != KeyEvent.ACTION_DOWN || event.repeatCount > 0) return false
+    if (!getSharedPreferences("kin_overlay", MODE_PRIVATE).getBoolean("volume_sos", false)) return false
+    val now = System.currentTimeMillis()
+    volumePresses.addLast(now)
+    while (volumePresses.isNotEmpty() && now - volumePresses.first() > 3000) volumePresses.removeFirst()
+    if (volumePresses.size >= 5) {
+      volumePresses.clear()
+      KinBus.emit("sos")
+      val scheme = packageManager.getApplicationInfo(packageName, android.content.pm.PackageManager.GET_META_DATA).metaData?.getString("kin.scheme") ?: "kin"
+      try {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$scheme://sight/sos?kind=sos&auto=1")).setPackage(packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+      } catch (_: Exception) {}
+    }
+    return false
+  }
   override fun onInterrupt() {}
 
   override fun onDestroy() {
