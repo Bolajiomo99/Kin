@@ -14,6 +14,7 @@ type Deps = {
   fetch: typeof fetch;
   auth: (req: FastifyRequest, reply: FastifyReply) => Promise<User | null>;
   rates?: Rates;
+  onSightCharge?: (ref: string) => Promise<void>;
 };
 
 /**
@@ -38,7 +39,7 @@ export function relaxed(body: Record<string, unknown>): Record<string, unknown> 
 const MIN_TO_ASK = 5 * MILLI; // don't start an answer with less than 5 credits left
 const MAX_TOKENS = 16000;
 
-export async function creditRoutes(app: FastifyInstance, { config, store, fetch: fetchImpl, auth, rates = rateSource(fetchImpl) }: Deps) {
+export async function creditRoutes(app: FastifyInstance, { config, store, fetch: fetchImpl, auth, rates = rateSource(fetchImpl), onSightCharge }: Deps) {
   const c = config.credits;
   const balanceOf = async (id: string) => Math.floor((await store.credits(id)) / MILLI);
   const wantedOf = (q: unknown) => {
@@ -116,7 +117,9 @@ export async function creditRoutes(app: FastifyInstance, { config, store, fetch:
     }
     if (!data) return err(502, 'api_error', 'bad_upstream_reply');
     if (r.ok && data.usage) {
-      const cost = chargeFor(data.model ?? c.model, data.usage, c);
+      // Kin Sight answers cost less: the price factor is set in SIGHT_PRICE_FACTOR (sponsors cover the rest).
+      const sight = req.headers['x-kin-mode'] === 'sight';
+      const cost = Math.max(1, Math.ceil(chargeFor(data.model ?? c.model, data.usage, c) * (sight ? config.sight.priceFactor : 1)));
       const left = await store.spendCredits(u.id, cost);
       reply.header('x-kin-credits', String(Math.floor(left / MILLI)));
     }
@@ -190,7 +193,9 @@ export async function creditRoutes(app: FastifyInstance, { config, store, fetch:
       const raw = req.body as Buffer;
       if (!paystackSignatureOk(raw, req.headers['x-paystack-signature'] as string | undefined, c.paystackSecret)) return reply.code(401).send();
       const ev = JSON.parse(raw.toString('utf8')) as { event?: string; data?: { reference?: string } };
-      if (ev.event === 'charge.success' && ev.data?.reference) await settlePaystack(ev.data.reference).catch(() => {});
+      const ref = ev.data?.reference ?? '';
+      if (ev.event === 'charge.success' && ref.startsWith('sight_')) await onSightCharge?.(ref).catch(() => {});
+      else if (ev.event === 'charge.success' && ref) await settlePaystack(ref).catch(() => {});
       return reply.code(200).send();
     });
   });

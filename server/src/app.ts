@@ -5,6 +5,7 @@ import type { Config } from './config.ts';
 import type { Store, User } from './store.ts';
 import { checkPassword, hashPassword, seal, signToken, unseal, verifyToken } from './crypto.ts';
 import { creditRoutes } from './billing.ts';
+import { sightRoutes } from './sight/routes.ts';
 
 // Kin's server does four things: accounts, backing up the fox, Google sign-in for Gmail/Calendar,
 // and Kin credits (buying packs and relaying Claude answers for people without their own key).
@@ -178,7 +179,8 @@ export async function buildApp({ config, store, fetch: fetchImpl = fetch }: Deps
     return reply.code(204).send();
   });
 
-  await creditRoutes(app, { config, store, fetch: fetchImpl, auth });
+  const sight = await sightRoutes(app, { config, store, fetch: fetchImpl, auth });
+  await creditRoutes(app, { config, store, fetch: fetchImpl, auth, onSightCharge: sight.onCharge });
 
   return app;
 }
