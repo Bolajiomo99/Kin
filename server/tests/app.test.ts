@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { buildApp } from '../src/app.ts';
 import { memoryStore } from '../src/store.ts';
-import type { Config } from '../src/config.ts';
+import { sightConfig, type Config } from '../src/config.ts';
 
 process.env.NODE_ENV = 'test';
 
@@ -16,6 +16,7 @@ const config: Config = {
   google: { clientId: 'cid', clientSecret: 'csec' },
   appScheme: 'kin',
   credits: { anthropicKey: null, model: 'claude-sonnet-5-5', markup: 3, ngnPerUsd: 1600, paystackSecret: null, paystackCurrencies: ['NGN'], play: null },
+  sight: sightConfig(),
 };
 
 // A pretend Google so the OAuth flow can be tested end to end.

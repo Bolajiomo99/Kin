@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHmac, generateKeyPairSync, randomBytes, createVerify } from 'node:crypto';
 import { buildApp } from '../src/app.ts';
 import { memoryStore } from '../src/store.ts';
-import type { Config } from '../src/config.ts';
+import { sightConfig, type Config } from '../src/config.ts';
 import { chargeFor, serviceAccountAssertion, usdCost } from '../src/credits.ts';
 import { relaxed } from '../src/billing.ts';
 import { priceFor, roundFor, subunits } from '../src/money.ts';
@@ -29,6 +29,7 @@ const config: Config = {
     paystackCurrencies: ['NGN'],
     play: { packageName: 'com.bolaji.kin', serviceAccount: { client_email: 'kin@play.iam', private_key: privateKey } },
   },
+  sight: sightConfig(),
 };
 
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
