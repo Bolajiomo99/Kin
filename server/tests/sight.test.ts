@@ -185,3 +185,70 @@ test('Kin Sight answers cost less than Kin answers', async () => {
   assert.ok(kin > 0 && sight > 0);
   assert.ok(sight < kin / 2);
 });
+
+test('face check: enrol once from Smile ID, then each check must match that face', async () => {
+  const { createHmac } = await import('node:crypto');
+  const env = { SMILE_PARTNER_ID: '1234', SMILE_API_KEY: 'smile-key', SMILE_ENV: 'sandbox' };
+  const f: typeof fetch = async (url) => (String(url).endsWith('/v3/token') ? json({ token: 'jwt-1' }) : json({}));
+  const app = await buildApp({ config: makeConfig(env), store: memoryStore(), fetch: f });
+  const reg = await app.inject({ method: 'POST', url: '/auth/register', payload: { email: 'face@example.com', password: 'password123', name: 'Bisi' } });
+  const h = { authorization: `Bearer ${reg.json().token}` };
+  const smile = (jobId: string, user: string, status: string, sig?: string) => {
+    const ts = new Date().toISOString();
+    const good = createHmac('sha256', 'smile-key').update(ts + '1234' + 'sid_request').digest('base64');
+    return app.inject({ method: 'POST', url: '/sight/face/callback', headers: { 'response-timestamp': ts, 'response-signature': sig ?? good, 'smileid-job-id': jobId, 'user-id': user }, payload: { status } });
+  };
+
+  const s1 = (await app.inject({ method: 'POST', url: '/sight/face/start', headers: h })).json();
+  assert.equal(s1.mode, 'enrol');
+  assert.equal(s1.token, 'jwt-1');
+  assert.equal((await smile('job-1', 'user_A', 'clear', 'forged')).statusCode, 401);
+  // The result can arrive before the phone says which job it sent.
+  assert.equal((await smile('job-1', 'user_A', 'clear')).statusCode, 200);
+  const sent = (await app.inject({ method: 'POST', url: '/sight/face/sent', headers: h, payload: { jobId: 'job-1', userId: 'user_A' } })).json();
+  assert.equal(sent.pass, true);
+
+  const s2 = (await app.inject({ method: 'POST', url: '/sight/face/start', headers: h })).json();
+  assert.deepEqual([s2.mode, s2.userId], ['check', 'user_A']);
+  await app.inject({ method: 'POST', url: '/sight/face/sent', headers: h, payload: { jobId: 'job-2', userId: 'user_A' } });
+  await smile('job-2', 'user_B', 'clear');
+  assert.equal((await app.inject({ method: 'GET', url: '/sight/face/result?job=job-2', headers: h })).json().pass, false, 'another face never passes');
+  await app.inject({ method: 'POST', url: '/sight/face/sent', headers: h, payload: { jobId: 'job-3', userId: 'user_A' } });
+  await smile('job-3', 'user_A', 'attention');
+  assert.equal((await app.inject({ method: 'GET', url: '/sight/face/result?job=job-3', headers: h })).json().pass, false);
+  await app.close();
+});
+
+test('voiceprint: learn the voice, then money by voice needs a check that passed', async () => {
+  const env = { ...AT, PICOVOICE_ACCESS_KEY: 'pv-key' };
+  const fed = new Map<string, number>();
+  const voiceEngine = {
+    enroll: (id: string, pcm: Int16Array) => {
+      const n = (fed.get(id) ?? 0) + pcm.length;
+      fed.set(id, n);
+      return Math.min(100, (n / 96_000) * 100);
+    },
+    finish: (id: string) => ((fed.get(id) ?? 0) >= 96_000 ? new Uint8Array([7, 7, 7]) : null),
+    cancel: (id: string) => void fed.delete(id),
+    // Loud clips "sound like" the owner; quiet ones don't.
+    score: (pcm: Int16Array, profile: Uint8Array) => (profile[0] === 7 && pcm[0] > 1000 ? 0.9 : 0.1),
+  };
+  const world = fakeWorld();
+  const app = await buildApp({ config: makeConfig(env), store: memoryStore(), fetch: world.f, voiceEngine });
+  const reg = await app.inject({ method: 'POST', url: '/auth/register', payload: { email: 'voice@example.com', password: 'password123', name: 'Tayo' } });
+  const h = { authorization: `Bearer ${reg.json().token}` };
+  const clip = (loud: boolean, samples = 48_000) => Buffer.from(new Int16Array(samples).fill(loud ? 5000 : 10).buffer).toString('base64');
+
+  assert.equal((await app.inject({ method: 'POST', url: '/sight/voiceprint/check', headers: h, payload: { pcm: clip(true) } })).json().error, 'no_voiceprint');
+  assert.equal((await app.inject({ method: 'POST', url: '/sight/voiceprint/enroll', headers: h, payload: { pcm: clip(true) } })).json().percent, 50);
+  const done = (await app.inject({ method: 'POST', url: '/sight/voiceprint/enroll', headers: h, payload: { pcm: clip(true) } })).json();
+  assert.deepEqual(done, { percent: 100, saved: true });
+  assert.equal((await app.inject({ method: 'GET', url: '/sight/profile', headers: h })).json().hasVoice, true);
+
+  assert.equal((await app.inject({ method: 'POST', url: '/sight/voiceprint/check', headers: h, payload: { pcm: clip(true, 100) } })).json().error, 'bad_audio');
+  const bad = (await app.inject({ method: 'POST', url: '/sight/voiceprint/check', headers: h, payload: { pcm: clip(false) } })).json();
+  assert.equal(bad.pass, false);
+  const good = (await app.inject({ method: 'POST', url: '/sight/voiceprint/check', headers: h, payload: { pcm: clip(true) } })).json();
+  assert.equal(good.pass, true);
+  await app.close();
+});
