@@ -349,13 +349,13 @@ export async function sightRoutes(app: FastifyInstance, { config, store, fetch: 
       if (!j || j.userId !== u.id || !j.pass || Date.now() - j.at > FACE_TTL) return reply.code(403).send({ error: 'face_check_needed' });
     }
     const existing = await store.getSend(c.ref);
-    if (existing) return advance(c.ref, u.email);
+    if (existing) return { ...(await advance(c.ref, u.email)), ref: c.ref };
     const p = await profileOf(u.id);
     const payee = `${c.bankCode}:${c.account}`;
     const lim = await checkLimits(store, u.id, payee, c.amount, { daily: s.dailyLimitNgn, newPayee: s.newPayeeLimitNgn }, p.payees);
     if (!lim.ok) return reply.code(409).send({ error: lim.reason, most: lim.most });
     const send = { ref: c.ref, userId: u.id, amountNgn: c.amount, payee, payeeName: c.name, status: 'waiting' as const, detail: null, createdAt: new Date() };
-    if (!(await store.createSend(send))) return advance(c.ref, u.email);
+    if (!(await store.createSend(send))) return { ...(await advance(c.ref, u.email)), ref: c.ref };
     const fees = feesFor(c.amount);
     if (p.cardSealed) {
       let card: { code: string; email: string } | null = null;
@@ -367,9 +367,9 @@ export async function sightRoutes(app: FastifyInstance, { config, store, fetch: 
         const r = await chargeSaved(paystack!, card.email, card.code, send, fees.total);
         if (!r.ok || r.data?.status === 'failed') {
           await store.updateSend(c.ref, { status: 'failed', detail: r.data?.gateway_response ?? r.message });
-          return { status: 'failed', detail: 'card_declined' };
+          return { status: 'failed', detail: 'card_declined', ref: c.ref };
         }
-        return advance(c.ref, card.email);
+        return { ...(await advance(c.ref, card.email)), ref: c.ref };
       }
     }
     const url = await cardPage(paystack!, u.email, send, fees.total, `${config.publicUrl}/sight/money/done`);
