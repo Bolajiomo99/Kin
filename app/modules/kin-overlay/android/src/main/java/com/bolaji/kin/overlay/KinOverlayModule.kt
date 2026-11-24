@@ -53,6 +53,9 @@ class KinOverlayModule : Module() {
         ContextCompat.startForegroundService(context, Intent(context, OverlayService::class.java).setAction(OverlayService.ACTION_SAY).putExtra(OverlayService.EXTRA_TEXT, text))
       }
     }
+    Function("setPanel") { items: List<Map<String, String>>, speak: Boolean, intro: String? ->
+      HelperPanel.save(context, items, speak, intro)
+    }
     Function("hideBubble") { context.stopService(Intent(context, OverlayService::class.java)) }
     Function("isShowing") { OverlayService.running }
 
