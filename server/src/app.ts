@@ -6,6 +6,7 @@ import type { Store, User } from './store.ts';
 import { checkPassword, hashPassword, seal, signToken, unseal, verifyToken } from './crypto.ts';
 import { creditRoutes } from './billing.ts';
 import { sightRoutes } from './sight/routes.ts';
+import { hashToken, laptopRoutes } from './laptop/routes.ts';
 
 // Kin's server does four things: accounts, backing up the fox, Google sign-in for Gmail/Calendar,
 // and Kin credits (buying packs and relaying Claude answers for people without their own key).
@@ -180,7 +181,19 @@ export async function buildApp({ config, store, fetch: fetchImpl = fetch }: Deps
   });
 
   const sight = await sightRoutes(app, { config, store, fetch: fetchImpl, auth });
-  await creditRoutes(app, { config, store, fetch: fetchImpl, auth, onSightCharge: sight.onCharge });
+  await laptopRoutes(app, { store, auth });
+  // A linked laptop answers with the same Kin credits as its owner's phone (for screen tasks there).
+  const userOrLaptop = async (req: FastifyRequest, reply: FastifyReply): Promise<User | null> => {
+    const h = req.headers.authorization ?? '';
+    if (h.startsWith('Bearer kd_')) {
+      const d = await store.deviceByToken(hashToken(h.slice(7)));
+      const user = d ? await store.userById(d.userId) : null;
+      if (!user) reply.code(401).send({ error: 'unauthorized' });
+      return user;
+    }
+    return auth(req, reply);
+  };
+  await creditRoutes(app, { config, store, fetch: fetchImpl, auth: userOrLaptop, onSightCharge: sight.onCharge });
 
   return app;
 }
