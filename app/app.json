@@ -32,7 +32,11 @@
         "VIBRATE",
         "READ_CALENDAR",
         "WRITE_CALENDAR",
-        "READ_CONTACTS"
+        "READ_CONTACTS",
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "USE_BIOMETRIC"
       ],
       "predictiveBackGestureEnabled": false
     },
@@ -41,6 +45,26 @@
       "expo-secure-store",
       "expo-font",
       "expo-audio",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Kin uses the camera to read things out loud and tell you what is in front of you.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Kin uses your location for walking directions, weather and to tell your people where you are in an emergency."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Kin checks it is really you before sending money."
+        }
+      ],
+      "expo-sensors",
       [
         "expo-speech-recognition",
         {

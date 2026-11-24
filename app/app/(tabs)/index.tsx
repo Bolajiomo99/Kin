@@ -76,6 +76,7 @@ export default function Den() {
         <Chip icon="gamepad" label={t('Play')} onPress={() => router.push('/games')} />
         <Chip icon={pet.asleep ? 'sun' : 'moon'} label={pet.asleep ? t('Wake up') : t('Sleep')} onPress={() => (pet.asleep ? pet.wake() : pet.sleep())} />
         <Chip icon="chat" label={t('Talk')} onPress={() => router.push('/(tabs)/chat')} />
+        <Chip icon="laptop" label={t('Laptop')} onPress={() => router.push('/laptop')} />
       </View>
 
       <Card style={{ gap: 4 }}>

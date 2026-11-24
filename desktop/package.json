@@ -1,0 +1,35 @@
+{
+  "name": "kin-desktop",
+  "productName": "Kin",
+  "version": "1.0.0",
+  "description": "Kin on your laptop: the little fox that sits in the corner and does what your phone asks.",
+  "license": "UNLICENSED",
+  "author": "BolajiJs",
+  "private": true,
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
+    "dist:mac": "electron-builder --mac dmg --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb --x64 --publish never"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.12.0"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "me.kinmi.desktop",
+    "productName": "Kin",
+    "artifactName": "kin-${version}-${os}-${arch}.${ext}",
+    "files": ["src/**", "assets/**", "package.json"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "icons/icon.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true },
+    "mac": { "category": "public.app-category.productivity", "icon": "icons/icon.png", "target": [{ "target": "dmg", "arch": ["arm64", "x64"] }] },
+    "linux": { "category": "Utility", "icon": "icons/icon.png", "maintainer": "hello@kinmi.me" }
+  }
+}

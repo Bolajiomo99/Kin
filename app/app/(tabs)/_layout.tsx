@@ -47,7 +47,10 @@ function Bar({ state, navigateToTab }: BottomTabBarProps) {
 
 export default function TabsLayout() {
   const onboarded = useSettings((s) => s.onboarded);
+  const sight = useSettings((s) => s.mode === 'sight');
   if (!onboarded) return <Redirect href="/onboarding" />;
+  // Kin Sight has its own big, talking home.
+  if (sight) return <Redirect href="/sight" />;
   return (
     <Tabs screenOptions={{ headerShown: false }} tabBar={(p) => <Bar {...p} />}>
       {tabs.map((t) => (

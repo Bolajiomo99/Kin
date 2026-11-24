@@ -3,7 +3,7 @@ import { requireOptionalNativeModule, type EventSubscription } from 'expo-module
 // Bridge to Kin's Android side: the floating fox, the "Hey Kin" listener and phone control.
 // It is optional so the app still runs where the native code isn't built (web, Expo Go).
 
-export type OverlayEvent = { type: 'tap' | 'longPress' | 'dismiss' | 'wake' | 'wakeError' | 'notification'; text?: string | null };
+export type OverlayEvent = { type: 'tap' | 'longPress' | 'dismiss' | 'wake' | 'wakeError' | 'notification' | 'panel' | 'panelOpen'; text?: string | null };
 export type PhoneAction = 'open_app' | 'find_contact' | 'call' | 'dial' | 'sms' | 'whatsapp' | 'read_screen' | 'tap' | 'type' | 'global' | 'notifications' | 'reply';
 
 type KinOverlayModule = {
@@ -13,6 +13,8 @@ type KinOverlayModule = {
   openOverlaySettings(): void;
   showBubble(opts: { stage: string; size: string; edge: string; wander: boolean; text?: string }): boolean;
   say(text: string): void;
+  /** The fox's helper panel: button labels, and whether to read them out (Kin Sight). */
+  setPanel(items: { id: string; label: string }[], speak: boolean, intro: string | null): void;
   hideBubble(): void;
   isShowing(): boolean;
   startWakeWord(opts: { sensitivity: string; chime: boolean; pauseLowBattery: boolean; screenOff: boolean }): void;
@@ -28,6 +30,7 @@ type KinOverlayModule = {
   openAccessibilitySettings(): void;
   isNotificationAccessOn(): boolean;
   openNotificationAccessSettings(): void;
+  wakeOnLan(macs: string[], broadcast: string | null): Promise<{ ok: boolean; detail?: string | null }>;
   phone(action: PhoneAction, args: Record<string, string>): Promise<{ ok: boolean; detail?: string | null }>;
   addListener(event: 'onEvent', cb: (e: OverlayEvent) => void): EventSubscription;
 };

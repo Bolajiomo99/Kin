@@ -11,10 +11,12 @@ import { buildSystem, turnContext } from './prompt';
 import { startOrContinue, useSession } from './session';
 import { budgetState, useUsage } from './usage';
 import { recall } from './memory';
+import { useCredits } from '@/state/credits';
 import './coreTools';
 import './googleTools';
 import './socialTools';
 import './phoneTools';
+import './laptopTools';
 
 // One turn of conversation: send, run any tools (asking first when the rules say so), repeat until Kin answers.
 
@@ -71,6 +73,54 @@ async function getClient(viaCredits: boolean) {
   return client;
 }
 
+/** Whether Kin has a brain right now: the person's own key, or Kin credits. */
+export async function brainRoute(): Promise<'key' | 'credits' | null> {
+  if (await getKey()) return 'key';
+  return useCredits.getState().canAsk() ? 'credits' : null;
+}
+
+/**
+ * One quick question with no tools and no chat history: reading a photo, planning a laptop job,
+ * the helper panel. Kin Sight answers go at the cheaper Kin Sight price.
+ */
+export async function quickAsk(
+  content: Anthropic.Beta.BetaContentBlockParam[],
+  opts: { system: string; effort?: 'low' | 'medium' | 'high'; maxTokens?: number; signal?: AbortSignal } ,
+): Promise<string> {
+  const route = await brainRoute();
+  if (!route) throw new KinError('no_key');
+  const credits = route === 'credits';
+  if (!credits && budgetState() === 'over') throw new KinError('budget');
+  const api = await getClient(credits);
+  const sight = useSettings.getState().mode === 'sight';
+  let res: Anthropic.Beta.BetaMessage;
+  try {
+    res = await api.beta.messages.create(
+      {
+        model: MODEL,
+        max_tokens: opts.maxTokens ?? 8000,
+        system: opts.system,
+        messages: [{ role: 'user', content }],
+        thinking: { type: 'adaptive' },
+        output_config: { effort: opts.effort ?? 'low' },
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+      },
+      { signal: opts.signal, headers: sight ? { 'x-kin-mode': 'sight' } : undefined },
+    );
+  } catch (e) {
+    throw toKinError(e);
+  }
+  if (!credits) useUsage.getState().add(res.model ?? MODEL, res.usage);
+  else useCredits.getState().refresh();
+  if (res.stop_reason === 'refusal') throw new KinError('refused');
+  return res.content
+    .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === 'text')
+    .map((b) => b.text)
+    .join('')
+    .trim();
+}
+
 export async function runTurn(
   text: string,
   opts: { source?: 'chat' | 'voice' | 'overlay' | 'proactive'; ask: (a: Approval) => Promise<boolean>; onEvent?: (e: TurnEvent) => void; signal?: AbortSignal; viaCredits?: boolean },
@@ -112,7 +162,7 @@ export async function runTurn(
           betas: ['server-side-fallback-2026-07-01', 'thinking-binding-controls-2026-08-01'],
           fallbacks: 'default',
         },
-        { signal: opts.signal },
+        { signal: opts.signal, headers: settings.mode === 'sight' ? { 'x-kin-mode': 'sight' } : undefined },
       );
     } catch (e) {
       throw toKinError(e);

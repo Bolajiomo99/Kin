@@ -18,6 +18,27 @@ export type Config = {
     paystackCurrencies: string[];
     play: { packageName: string; serviceAccount: { client_email: string; private_key: string } } | null;
   };
+  sight: SightConfig;
+};
+
+/** Kin Sight's outside services. Each one is optional: a feature whose keys are missing says so instead of failing. */
+export type SightConfig = {
+  /** Africa's Talking: SOS texts, the USSD menu and the phone line. */
+  at: { username: string; apiKey: string; senderId: string | null; ussdCode: string | null; voiceNumber: string | null } | null;
+  /** Google Maps Platform key for walking directions, places and street addresses. */
+  mapsKey: string | null;
+  /** Smile ID face check before money. */
+  smile: { partnerId: string; apiKey: string; env: 'sandbox' | 'production' } | null;
+  picovoiceKey: string | null;
+  volunteer: { phone: string | null; link: string | null };
+  /** What a Kin Sight answer costs compared with Kin, e.g. 0.25 for a quarter of the price. */
+  priceFactor: number;
+  /** Most a person can send in a day, in naira. */
+  dailyLimitNgn: number;
+  /** Most a new person can receive on the first day, in naira. */
+  newPayeeLimitNgn: number;
+  /** When set, the USSD and voice callbacks must carry ?k=<this>, so nobody else can call them. */
+  callbackKey: string | null;
 };
 
 export function loadConfig(env = process.env): Config {
@@ -47,6 +68,24 @@ export function loadConfig(env = process.env): Config {
       paystackCurrencies: currencyList(env.PAYSTACK_CURRENCIES),
       play: playAccount(env),
     },
+    sight: sightConfig(env),
+  };
+}
+
+export function sightConfig(env: NodeJS.ProcessEnv = {}): SightConfig {
+  const smileEnv = env.SMILE_ENV === 'production' ? 'production' : 'sandbox';
+  return {
+    at: env.AT_USERNAME && env.AT_API_KEY
+      ? { username: env.AT_USERNAME, apiKey: env.AT_API_KEY, senderId: env.AT_SENDER_ID || null, ussdCode: env.AT_USSD_CODE || null, voiceNumber: env.AT_VOICE_NUMBER || null }
+      : null,
+    mapsKey: env.GOOGLE_MAPS_KEY || null,
+    smile: env.SMILE_PARTNER_ID && env.SMILE_API_KEY ? { partnerId: env.SMILE_PARTNER_ID, apiKey: env.SMILE_API_KEY, env: smileEnv } : null,
+    picovoiceKey: env.PICOVOICE_ACCESS_KEY || null,
+    volunteer: { phone: env.VOLUNTEER_PHONE || null, link: env.VOLUNTEER_LINK || null },
+    priceFactor: Math.min(1, positive(env.SIGHT_PRICE_FACTOR, 0.25)),
+    dailyLimitNgn: positive(env.SIGHT_DAILY_LIMIT_NGN, 50_000),
+    newPayeeLimitNgn: positive(env.SIGHT_NEW_PAYEE_LIMIT_NGN, 10_000),
+    callbackKey: env.SIGHT_CALLBACK_KEY || null,
   };
 }
 

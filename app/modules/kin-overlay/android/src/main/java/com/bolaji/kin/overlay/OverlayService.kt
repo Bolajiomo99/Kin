@@ -49,6 +49,10 @@ class OverlayService : Service() {
   private val main = Handler(Looper.getMainLooper())
   private val hideBubble = Runnable { bubble?.visibility = View.GONE }
   private var edge = "right"
+  private var panel: View? = null
+  private var screenText: String = ""
+  private var screenApp: String = ""
+  private var voice: PanelVoice? = null
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -124,7 +128,7 @@ class OverlayService : Service() {
         WindowManager.LayoutParams.WRAP_CONTENT,
         WindowManager.LayoutParams.WRAP_CONTENT,
         type,
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
         PixelFormat.TRANSLUCENT,
       ).apply {
         gravity = Gravity.TOP or Gravity.START
@@ -135,6 +139,10 @@ class OverlayService : Service() {
         y = prefs.getInt("y", dm.heightPixels / 3).coerceIn(0, (dm.heightPixels - px).coerceAtLeast(0))
       }
       attachTouch(f, p)
+      layout.setOnTouchListener { _, e ->
+        if (e.action == MotionEvent.ACTION_OUTSIDE && panel != null) closePanel()
+        false
+      }
       wm.addView(layout, p)
       root = layout
       fox = f
@@ -199,7 +207,7 @@ class OverlayService : Service() {
           main.removeCallbacks(longPress)
           if (!moved && System.currentTimeMillis() - downAt < 600) {
             KinBus.emit("tap")
-            KinBus.openApp(this, voice = false)
+            togglePanel()
           } else if (moved) {
             if (edge == "free") remember(p) else snapToEdge(p)
           }
@@ -232,6 +240,61 @@ class OverlayService : Service() {
     }
   }
 
+  // ---- The helper panel
+
+  private fun togglePanel() {
+    if (panel != null) closePanel() else openPanel()
+  }
+
+  private fun openPanel() {
+    val r = root ?: return
+    // What's on the screen right now (only with Kin's accessibility helper on).
+    val a11y = KinAccessibilityService.instance
+    screenText = try { a11y?.readScreen(6000).orEmpty() } catch (_: Exception) { "" }
+    screenApp = try { a11y?.currentPackage().orEmpty() } catch (_: Exception) { "" }
+    val speak = HelperPanel.speaks(this)
+    val v = HelperPanel.build(this, big = speak) { id -> pick(id) }
+    r.addView(v, 0, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) })
+    panel = v
+    bubble?.visibility = View.GONE
+    wm.updateViewLayout(r, params)
+    KinBus.emit("panelOpen")
+    if (speak) {
+      if (voice == null) voice = PanelVoice(this)
+      voice?.speak("${HelperPanel.intro(this)} ${HelperPanel.items(this).joinToString(", ") { it.second }}.")
+    }
+  }
+
+  private fun closePanel() {
+    val r = root ?: return
+    panel?.let { r.removeView(it) }
+    panel = null
+    voice?.stop()
+    wm.updateViewLayout(r, params)
+  }
+
+  private fun pick(id: String) {
+    closePanel()
+    when (id) {
+      "hide" -> {
+        stopSelf()
+        return
+      }
+      "open" -> {
+        KinBus.openApp(this, voice = false)
+        return
+      }
+    }
+    // The app works on it in the background when it's running and can see the screen;
+    // otherwise it opens on the helper page and uses what you copied.
+    if (KinBus.listener != null && screenText.isNotBlank() && id != "laptop_tell") {
+      val body = org.json.JSONObject().put("do", id).put("screen", screenText).put("app", screenApp).toString()
+      KinBus.emit("panel", body)
+    } else {
+      HelperPanel.openApp(this, id)
+    }
+  }
+
   fun say(text: String) {
     main.post {
       bubble?.text = text
@@ -243,6 +306,7 @@ class OverlayService : Service() {
 
   override fun onDestroy() {
     running = false
+    voice?.shutdown()
     bob?.cancel()
     main.removeCallbacksAndMessages(null)
     root?.let { try { wm.removeView(it) } catch (_: Exception) {} }
