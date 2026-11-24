@@ -31,7 +31,7 @@ export type SightStatus = {
   volunteer: { phone: string | null; link: string | null };
   limits: { daily: number; newPayee: number };
 };
-export type Profile = { phone: string | null; hasPin: boolean; caregivers: Caregiver[]; savedCard: boolean };
+export type Profile = { phone: string | null; hasPin: boolean; caregivers: Caregiver[]; savedCard: boolean; hasFace?: boolean; hasVoice?: boolean };
 export type Weather = { speech: string; alerts: { kind: string; text: string }[]; now?: { temperature: number | null; condition: string } };
 export type Walk = { place: { name: string; address: string | null; lat: number; lon: number }; distanceM: number; minutes: number; steps: { text: string; distanceM: number; maneuver: string | null; lat: number; lon: number }[] };
 
@@ -41,6 +41,9 @@ export function speak(text: string, onDone?: () => void) {
   if (s.mode === 'sight' && !s.sight.speakAll) return onDone?.();
   say(text, { onDone });
 }
+/** Speaks and waits until Kin has finished talking. */
+export const speakAndWait = (text: string) => new Promise<void>((done) => speak(text, done));
+
 export const quiet = () => {
   Speech.stop().catch(() => {});
 };
@@ -62,7 +65,7 @@ export const sightApi = {
   banks: () => api<{ banks: { name: string; code: string }[] }>('/sight/banks'),
   review: (b: { bankCode: string; bankName: string; account: string; amount: number }) =>
     api<{ token: string; name: string; bankName: string; account: string; amount: number; fees: { total: number }; firstTime: boolean; savedCard: boolean; speech: string }>('/sight/money/review', { body: b }),
-  send: (token: string, proof: { method: string; faceJob?: string }) => api<{ status: string; payUrl?: string; ref?: string; detail?: string | null }>('/sight/money/send', { body: { token, proof } }),
+  send: (token: string, proof: { method: string; faceJob?: string; voiceJob?: string }) => api<{ status: string; payUrl?: string; ref?: string; detail?: string | null }>('/sight/money/send', { body: { token, proof } }),
   sendStatus: (ref: string) => api<{ status: string; detail?: string | null }>(`/sight/money/status?ref=${encodeURIComponent(ref)}`),
 };
 

@@ -5,7 +5,9 @@ import * as WebBrowser from 'expo-web-browser';
 import { ApiError, hasSession } from '@/lib/api';
 import { useListen } from '@/lib/listen';
 import { useSettings } from '@/state/settings';
-import { buzz, proveItsYou, rhythmMatches, sightApi, speak, spokenAmount, spokenDigits } from '@/lib/sight';
+import { buzz, speakAndWait, proveItsYou, rhythmMatches, sightApi, speak, spokenAmount, spokenDigits, useSight } from '@/lib/sight';
+import { faceCheck } from '@/lib/faceCheck';
+import { CHECK_LINE, voiceCheck } from '@/lib/voiceprint';
 import { Button, Card, Header, Input, Row, Screen } from '@/ui/kit';
 import { RhythmPad } from '@/ui/RhythmPad';
 import { Text } from '@/ui/Text';
@@ -110,12 +112,23 @@ export default function Money() {
     tell("It's still going. I'll keep checking. You can ask me again in a few minutes.");
   };
 
-  const send = async (method: string) => {
+  const send = async (method: string, voiceJob?: string) => {
     if (!review) return;
+    // When the face check is switched on, Kin also checks your face before money moves.
+    let faceJob: string | undefined;
+    if (useSight.getState().status?.face) {
+      setStep('prove');
+      const job = await faceCheck(`send ${naira(review.amount)} to ${review.name}`);
+      if (!job) {
+        setStep('review');
+        return tell("The face check didn't pass, so nothing was sent. You can try again.");
+      }
+      faceJob = job;
+    }
     setStep('sending');
     tell('Sending now. Please wait.');
     try {
-      const r = await sightApi.send(review.token, { method });
+      const r = await sightApi.send(review.token, { method, faceJob, voiceJob });
       if (r.ref) refRef.current = r.ref;
       if (r.status === 'waiting' && r.payUrl) {
         speak('A card page will open. Ask someone you trust if you need help with it the first time.');
@@ -130,6 +143,21 @@ export default function Money() {
       const code = e instanceof ApiError ? e.message : '';
       setStep('review');
       tell(code === 'expired' ? 'That took too long, so I stopped it to keep you safe. Please check it again.' : code === 'face_check_needed' ? 'Kin needs a face check first.' : "I couldn't send it. Nothing was taken.");
+    }
+  };
+
+  const byVoice = async () => {
+    setStep('prove');
+    await speakAndWait(`${CHECK_LINE} Start after the beep.`);
+    buzz('tap');
+    try {
+      const r = await voiceCheck();
+      if (r.pass && r.job) return send('voice', r.job);
+      setStep('review');
+      tell("That didn't sound like you, so nothing was sent. Try again somewhere quiet, or use your fingerprint.");
+    } catch {
+      setStep('review');
+      tell("I couldn't hear you. Please try again.");
     }
   };
 
@@ -163,6 +191,7 @@ export default function Money() {
     } else if (step === 'review') {
       if (/\b(yes|send|correct|right|oui|ja|sí)\b/i.test(said)) prove();
       else if (/\b(no|stop|cancel|wrong)\b/i.test(said)) router.back();
+      else if (/\bvoice\b/i.test(said) && useSight.getState().profile?.hasVoice) byVoice();
     }
   });
 
@@ -228,6 +257,7 @@ export default function Money() {
             ) : (
               <>
                 <Button icon="check" label={t('Yes, send')} onPress={prove} />
+                {useSight.getState().profile?.hasVoice ? <Button v="secondary" icon="mic" label={t('Yes, prove it with my voice')} onPress={byVoice} /> : null}
                 <Button v="secondary" label={t('No, stop')} onPress={() => router.back()} />
               </>
             )}
