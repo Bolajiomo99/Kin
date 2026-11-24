@@ -2,7 +2,10 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useSettings, type SightPrefs } from '@/state/settings';
-import { rhythmMatches, speak } from '@/lib/sight';
+import { KinOverlay } from '../../modules/kin-overlay';
+import { buzz, rhythmMatches, speak, speakAndWait, useSight } from '@/lib/sight';
+import { faceCheck } from '@/lib/faceCheck';
+import { canRecord, enrolClip, ENROL_LINES, finishEnrol, forgetVoice } from '@/lib/voiceprint';
 import { Button, Card, Header, Label, Row, Screen, Seg } from '@/ui/kit';
 import { RhythmPad } from '@/ui/RhythmPad';
 import { Text } from '@/ui/Text';
@@ -22,6 +25,38 @@ export default function SightSettings() {
   const first = useRef<number[]>([]);
   const put = (p: Partial<SightPrefs>) => set({ sight: { ...useSettings.getState().sight, ...p } });
   const say = (on: boolean, what: string) => speak(`${what} ${on ? 'on' : 'off'}.`);
+  const status = useSight((x) => x.status);
+  const profile = useSight((x) => x.profile);
+  const userName = useSettings((x) => x.userName);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceMsg, setVoiceMsg] = useState('');
+
+  const learnVoice = async () => {
+    setVoiceBusy(true);
+    try {
+      await speakAndWait("I'll learn your voice. Say each sentence after the beep, in your normal voice, somewhere quiet.");
+      let saved = false;
+      for (let i = 0; i < ENROL_LINES.length && !saved; i++) {
+        const line = ENROL_LINES[i].replace('{name}', userName || 'me');
+        setVoiceMsg(line);
+        await speakAndWait(`Say: ${line}`);
+        buzz('tap');
+        const r = await enrolClip(5, i === 0);
+        setVoiceMsg(`${Math.round(r.percent)}%`);
+        saved = r.saved;
+      }
+      if (!saved) saved = (await finishEnrol()).saved;
+      await useSight.getState().load();
+      const end = saved ? 'Done. I know your voice now. You can use it to send money.' : "I need a little more. Let's try again later, somewhere quiet.";
+      setVoiceMsg(end);
+      speak(end);
+    } catch {
+      setVoiceMsg("I couldn't use the microphone. Please allow it and try again.");
+      speak("I couldn't use the microphone. Please allow it and try again.");
+    } finally {
+      setVoiceBusy(false);
+    }
+  };
 
   return (
     <Screen>
@@ -32,6 +67,20 @@ export default function SightSettings() {
       <Label>{t('Safety')}</Label>
       <Row icon="alert" title={t('Watch for a fall')} sub={t('If you fall and do not answer, Kin tells your people')} value={sight.fallDetect} onToggle={(v) => (put({ fallDetect: v }), say(v, 'Fall alert'))} />
       <Row icon="sos" iconColor="danger" title={t('Shake three times for SOS')} value={sight.shakeSos} onToggle={(v) => (put({ shakeSos: v }), say(v, 'Shake for SOS'))} />
+      {KinOverlay?.isFullBuild() ? (
+        <Row
+          icon="volume"
+          iconColor="danger"
+          title={t('Volume down five times for SOS')}
+          sub={KinOverlay.isAccessibilityOn() ? t('Works even with the screen locked') : t("Turn on Kin's helper in Accessibility settings first")}
+          value={sight.volumeSos}
+          onToggle={(v) => {
+            put({ volumeSos: v });
+            say(v, 'Volume SOS');
+            if (v && !KinOverlay?.isAccessibilityOn()) KinOverlay?.openAccessibilitySettings();
+          }}
+        />
+      ) : null}
       <Text color="textSecondary" style={{ marginTop: 8 }}>
         {t('Seconds Kin waits before sending help')}
       </Text>
@@ -77,6 +126,37 @@ export default function SightSettings() {
           />
         )}
       </View>
+
+      {status?.voiceprint && canRecord() ? (
+        <>
+          <Label>{t('My voice')}</Label>
+          <Text color="textSecondary">{t('Kin learns your voice so you can prove it is you by talking. Only a voice pattern is kept, never the recordings.')}</Text>
+          {voiceMsg ? <Text v="titleM">{voiceMsg}</Text> : null}
+          <View style={{ gap: 10, marginTop: 10 }}>
+            <Button v="secondary" icon="mic" disabled={voiceBusy} label={profile?.hasVoice ? t('Learn my voice again') : t('Learn my voice')} onPress={learnVoice} />
+            {profile?.hasVoice ? <Button v="ghost" label={t('Forget my voice')} onPress={() => forgetVoice().then(() => useSight.getState().load()).then(() => speak('Your voice is forgotten.'))} /> : null}
+          </View>
+        </>
+      ) : null}
+
+      {status?.face ? (
+        <>
+          <Label>{t('My face')}</Label>
+          <Text color="textSecondary">{t('Before money moves, Kin checks your face with Smile ID. Set it up now so sending is quick later.')}</Text>
+          <View style={{ marginTop: 10 }}>
+            <Button
+              v="secondary"
+              icon="eye"
+              label={profile?.hasFace ? t('Test my face check') : t('Set up my face check')}
+              onPress={async () => {
+                const job = await faceCheck(profile?.hasFace ? 'test it' : 'set it up');
+                await useSight.getState().load();
+                speak(job ? 'Your face check works.' : "The face check didn't finish. You can try again any time.");
+              }}
+            />
+          </View>
+        </>
+      ) : null}
 
       <View style={{ height: 24 }} />
       {mode === 'sight' ? (
