@@ -23,6 +23,10 @@ export type SightProfile = {
   cardSealed: string | null;
   /** Bank accounts already paid, so first-time payees get the safer limit. */
   payees: string[];
+  /** Smile ID's user id from the face enrolment, so later checks match the same face. */
+  faceUserId: string | null;
+  /** The voiceprint from Picovoice Eagle, sealed. */
+  voiceSealed: string | null;
 };
 
 /** One money send. `ref` is unique, so the same send can never go out twice. */
@@ -69,7 +73,7 @@ export type LinkItem = {
   expiresAt: Date;
 };
 
-export const emptySight = (): SightProfile => ({ phone: null, pinHash: null, caregivers: [], lastLat: null, lastLon: null, lastAt: null, cardSealed: null, payees: [] });
+export const emptySight = (): SightProfile => ({ phone: null, pinHash: null, caregivers: [], lastLat: null, lastLon: null, lastAt: null, cardSealed: null, payees: [], faceUserId: null, voiceSealed: null });
 
 export interface Store {
   createUser(u: { email: string; name: string; password: string }): Promise<User | null>; // null = email taken

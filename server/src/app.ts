@@ -1,3 +1,4 @@
+import type { VoiceEngine } from './sight/voiceid.ts';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
@@ -24,9 +25,9 @@ const MAX_SNAPSHOT = 256 * 1024;
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 
-type Deps = { config: Config; store: Store; fetch?: typeof fetch };
+type Deps = { config: Config; store: Store; fetch?: typeof fetch; voiceEngine?: VoiceEngine };
 
-export async function buildApp({ config, store, fetch: fetchImpl = fetch }: Deps) {
+export async function buildApp({ config, store, fetch: fetchImpl = fetch, voiceEngine }: Deps) {
   const app = Fastify({ logger: process.env.NODE_ENV === 'test' ? false : { level: 'info' }, bodyLimit: MAX_SNAPSHOT + 4096, trustProxy: true });
   // The app sends Content-Type: application/json even on bodyless POSTs; treat an empty body as {}.
   app.removeContentTypeParser('application/json');
@@ -180,7 +181,7 @@ export async function buildApp({ config, store, fetch: fetchImpl = fetch }: Deps
     return reply.code(204).send();
   });
 
-  const sight = await sightRoutes(app, { config, store, fetch: fetchImpl, auth });
+  const sight = await sightRoutes(app, { config, store, fetch: fetchImpl, auth, voiceEngine });
   await laptopRoutes(app, { store, auth });
   // A linked laptop answers with the same Kin credits as its owner's phone (for screen tasks there).
   const userOrLaptop = async (req: FastifyRequest, reply: FastifyReply): Promise<User | null> => {
