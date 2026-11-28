@@ -38,18 +38,18 @@ export function Text({ v = 'body', color, center, style, ...rest }: TextProps & 
 // ---------- Kin
 
 const ART = {
-  happy: { night: require('../../../assets/pet/happy-night.webp'), day: require('../../../assets/pet/happy.webp') },
-  idle: { night: require('../../../assets/pet/idle-night.webp'), day: require('../../../assets/pet/idle.webp') },
-  listening: { night: require('../../../assets/pet/listening-night.webp'), day: require('../../../assets/pet/listening.webp') },
-  thinking: { night: require('../../../assets/pet/thinking-night.webp'), day: require('../../../assets/pet/thinking.webp') },
-  alert: { night: require('../../../assets/pet/alert-night.webp'), day: require('../../../assets/pet/alert.webp') },
-  sleepy: { night: require('../../../assets/pet/sleepy-night.webp'), day: require('../../../assets/pet/sleepy.webp') },
-  flying: { night: require('../../../assets/pet/flying-night.webp'), day: require('../../../assets/pet/flying.webp') },
+  happy: require('../../../assets/pet/happy.webp'),
+  idle: require('../../../assets/pet/idle.webp'),
+  listening: require('../../../assets/pet/listening.webp'),
+  thinking: require('../../../assets/pet/thinking.webp'),
+  alert: require('../../../assets/pet/alert.webp'),
+  sleepy: require('../../../assets/pet/sleepy.webp'),
+  flying: require('../../../assets/pet/flying.webp'),
 } as const;
 export type KinMood = keyof typeof ART;
 
 /** Kin's round face. Decorative: screen readers skip it, Kin's words carry the meaning. */
-export function Kin({ mood = 'happy', size = 58, ring = 'mint', glow }: { mood?: KinMood; size?: number; ring?: Tint; glow?: boolean }) {
+export function Kin({ mood = 'happy', size = 58, ring = 'mint' }: { mood?: KinMood; size?: number; ring?: Tint }) {
   const g = useGarden();
   return (
     <View
@@ -57,10 +57,9 @@ export function Kin({ mood = 'happy', size = 58, ring = 'mint', glow }: { mood?:
       importantForAccessibility="no-hide-descendants"
       style={[
         { width: size, height: size, borderRadius: size / 2, borderWidth: size > 100 ? 6 : 3, borderColor: g[ring], backgroundColor: '#FFE3B0', overflow: 'hidden' },
-        glow && { shadowColor: g.gold, shadowOpacity: 0.5, shadowRadius: 40, elevation: 12 },
       ]}
     >
-      <Image source={ART[mood][g.day ? 'day' : 'night']} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+      <Image source={ART[mood]} style={{ width: '100%', height: '100%' }} contentFit="cover" />
     </View>
   );
 }
@@ -68,7 +67,7 @@ export function Kin({ mood = 'happy', size = 58, ring = 'mint', glow }: { mood?:
 export function KinBig({ mood = 'happy', size = 170, ring = 'gold' }: { mood?: KinMood; size?: number; ring?: Tint }) {
   return (
     <View style={{ alignItems: 'center', paddingVertical: 6 }}>
-      <Kin mood={mood} size={size} ring={ring} glow />
+      <Kin mood={mood} size={size} ring={ring} />
     </View>
   );
 }

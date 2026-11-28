@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { Redirect, Stack, router, usePathname } from 'expo-router';
 import { Accelerometer } from 'expo-sensors';
+import { useFonts } from 'expo-font';
+import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
+import { Manrope_600SemiBold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
 import { useSightColors } from '@/ui/sight/garden';
 import { useSettings } from '@/state/settings';
 import { fallDetector, shakeDetector, useSight } from '@/lib/sight';
@@ -13,6 +16,8 @@ export default function SightLayout() {
   const onboarded = useSettings((s) => s.onboarded);
   const prefs = useSettings((s) => s.sight);
   const path = usePathname();
+  // The garden's rounder title font and heavier body font (the rest are loaded by the app).
+  const [fontsReady, fontError] = useFonts({ Fredoka_600SemiBold, Fredoka_700Bold, Manrope_600SemiBold, Manrope_800ExtraBold });
   const pathRef = useRef(path);
   pathRef.current = path;
 
@@ -37,6 +42,7 @@ export default function SightLayout() {
   }, [prefs.fallDetect, prefs.shakeSos]);
 
   if (!onboarded) return <Redirect href="/onboarding" />;
+  if (!fontsReady && !fontError) return null;
   return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bgBase }, animation: 'fade' }} />;
 }
 
