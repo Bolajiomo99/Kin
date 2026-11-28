@@ -34,3 +34,24 @@ export function stopTones() {
   player?.remove();
   player = null;
 }
+
+let rain: AudioPlayer | null = null;
+
+/** Soft rain for sleep (a treat from the star shop). Loops until stopped. */
+export async function playRain(on: boolean) {
+  if (!on) {
+    rain?.remove();
+    rain = null;
+    return;
+  }
+  const { rainWav } = await import('./surprisesPure');
+  const f = new File(Paths.cache, 'kin-rain.wav');
+  if (!f.exists) {
+    f.create({ overwrite: true });
+    f.write(rainWav());
+  }
+  await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true }).catch(() => {});
+  rain = rain ?? createAudioPlayer({ uri: f.uri });
+  rain.loop = true;
+  rain.play();
+}

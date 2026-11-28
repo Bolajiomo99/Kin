@@ -102,11 +102,11 @@ export const pickForDay = <T,>(list: readonly T[], day = dayKey(), salt = '') =>
 
 // ---- The moon star shop
 
-export type ShopItem = { id: string; title: string; sub: string; price: number; kind: 'stories' | 'voice' | 'sounds' | 'riddles' };
+export type ShopItem = { id: string; title: string; sub: string; price: number; kind: 'stories' | 'jokes' | 'sounds' | 'riddles' };
 
 export const SHOP: ShopItem[] = [
   { id: 'stories-1', title: 'New story pack', sub: 'Five more folk tales', price: 40, kind: 'stories' },
-  { id: 'party-voice', title: 'Kin’s party voice', sub: 'Kin sounds extra happy', price: 25, kind: 'voice' },
+  { id: 'jokes-1', title: 'Joke pack', sub: 'Five silly jokes for your day', price: 25, kind: 'jokes' },
   { id: 'rain', title: 'Rain sounds for sleep', sub: 'Soft rain at bedtime', price: 15, kind: 'sounds' },
   { id: 'riddles-2', title: 'Riddle pack two', sub: 'Twenty harder riddles', price: 30, kind: 'riddles' },
 ];

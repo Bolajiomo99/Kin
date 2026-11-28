@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { buzz, speak, speakAndWait } from '@/lib/sight';
 import { givesUp, isRight, pickRound, pointsFor, wantsHint, type Ask, type AskKind } from '@/lib/kinAsksPure';
 import { useListen } from '@/lib/listen';
-import { addStars } from '@/lib/sightStars';
+import { addStars, ownedTreats } from '@/lib/sightStars';
 import { useEveryday } from '@/state/everyday';
 import { Button, Dots, Header, Input, KinSays, Pill, Screen } from '@/ui/sight/kit';
 import { useT } from '@/i18n';
@@ -31,7 +31,7 @@ export default function KinAsks() {
 
   const begin = async () => {
     const recent: string[] = JSON.parse((await AsyncStorage.getItem(RECENT_KEY).catch(() => null)) ?? '[]');
-    const r = pickRound(kind, recent, ROUND);
+    const r = pickRound(kind, recent, ROUND, Math.random, ownedTreats());
     setRound(r);
     setI(0);
     setScore(0);

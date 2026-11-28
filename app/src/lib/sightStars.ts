@@ -36,3 +36,6 @@ export function buyTreat(item: ShopItem) {
   useSightShop.getState().setOwned(r.owned);
   return r;
 }
+
+/** The treats bought so far (outside React). */
+export const ownedTreats = () => useSightShop.getState().owned;
