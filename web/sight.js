@@ -40,4 +40,12 @@
     });
   });
   window.addEventListener('pagehide', stop);
+
+  // "Watch 1 minute" scrolls to the video and starts it.
+  document.querySelectorAll('a[href="#video"]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      var v = document.querySelector('#video video');
+      if (v) setTimeout(function () { v.play().catch(function () {}); }, 400);
+    });
+  });
 })();

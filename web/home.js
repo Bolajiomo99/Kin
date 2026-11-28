@@ -39,8 +39,23 @@
         t.kind = 'captions'; t.srclang = 'en'; t.label = 'English'; t.src = track; t.default = true;
         v.appendChild(t);
       }
-      btn.replaceWith(v);
+      // Keep the 16:9 frame so the picture stays inside its card.
+      var frame = document.createElement('div');
+      frame.className = 'poster playing';
+      frame.appendChild(v);
+      btn.replaceWith(frame);
+      v.addEventListener('play', function () {
+        document.querySelectorAll('video').forEach(function (o) { if (o !== v) o.pause(); });
+      });
       v.play().catch(function () {});
+    });
+  });
+
+  // "Watch 1 minute" scrolls to the videos and starts the Kin one.
+  document.querySelectorAll('a[href="#videos"]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      var first = document.querySelector('#videos [data-video]');
+      if (first) setTimeout(function () { first.click(); }, 400);
     });
   });
 
