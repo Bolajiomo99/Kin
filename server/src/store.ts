@@ -91,6 +91,9 @@ export interface Store {
   addCredits(userId: string, ref: string, milli: number, kind: string): Promise<boolean>;
   /** Takes credits for an answer. Returns the new balance. */
   spendCredits(userId: string, milli: number): Promise<number>;
+  /** Small per-user JSON records by kind (jobs, money care, approvals…). */
+  getDoc<T = unknown>(userId: string, kind: string): Promise<T | null>;
+  putDoc(userId: string, kind: string, data: unknown): Promise<void>;
   getSight(userId: string): Promise<SightProfile | null>;
   /** Merges the change in and returns the whole record. Fails with 'phone_taken' if another user has that phone. */
   putSight(userId: string, patch: Partial<SightProfile>): Promise<SightProfile>;
@@ -165,6 +168,13 @@ const MIGRATIONS = [
      created_at timestamptz not null default now()
    )`,
   `create index if not exists sight_sends_user on sight_sends (user_id, created_at)`,
+  `create table if not exists user_docs (
+     user_id uuid not null references users(id) on delete cascade,
+     kind text not null,
+     data jsonb not null,
+     updated_at timestamptz not null default now(),
+     primary key (user_id, kind)
+   )`,
   `create table if not exists devices (
      id uuid primary key,
      user_id uuid not null references users(id) on delete cascade,
@@ -260,6 +270,9 @@ export async function pgStore(url: string): Promise<Store> {
       const r = await pool.query('insert into credit_balances (user_id, milli) values ($1, $2) on conflict (user_id) do update set milli = credit_balances.milli + excluded.milli returning milli', [id, -milli]);
       return Number(r.rows[0].milli);
     },
+    getDoc: async (id, kind) => (await pool.query('select data from user_docs where user_id = $1 and kind = $2', [id, kind])).rows[0]?.data ?? null,
+    putDoc: async (id, kind, data) =>
+      void (await pool.query('insert into user_docs (user_id, kind, data) values ($1, $2, $3) on conflict (user_id, kind) do update set data = excluded.data, updated_at = now()', [id, kind, JSON.stringify(data)])),
     getSight,
     async putSight(id, patch) {
       const cur = (await getSight(id)) ?? emptySight();
@@ -343,7 +356,13 @@ export function memoryStore(): Store {
   const devices = new Map<string, Device>();
   const items = new Map<string, LinkItem>();
   const files = new Map<string, Buffer>();
+  const docs = new Map<string, string>();
   return {
+    getDoc: async (id, kind) => {
+      const v = docs.get(`${id}:${kind}`);
+      return v ? JSON.parse(v) : null;
+    },
+    putDoc: async (id, kind, data) => void docs.set(`${id}:${kind}`, JSON.stringify(data)),
     async createUser(u) {
       if ([...users.values()].some((x) => x.email === u.email)) return null;
       const user = { ...u, id: randomUUID(), createdAt: new Date() };

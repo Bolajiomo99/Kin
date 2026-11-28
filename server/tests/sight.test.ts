@@ -252,3 +252,43 @@ test('voiceprint: learn the voice, then money by voice needs a check that passed
   assert.equal(good.pass, true);
   await app.close();
 });
+
+test('safety lock: a big send waits for the trusted person, and loosening the lock waits a day', async () => {
+  const { app, world, h } = await setup(makeConfig(AT, 'sk_test_x'));
+  const lock = await app.inject({ method: 'PUT', url: '/care/lock', headers: h, payload: { on: true, above: 3000, trusted: { name: 'Tunde', phone: '08035550000' } } });
+  assert.equal(lock.json().lock.on, true);
+  const rev = (await app.inject({ method: 'POST', url: '/sight/money/review', headers: h, payload: { bankCode: '044', bankName: 'Access Bank', account: '0123456789', amount: 5000 } })).json();
+  const blocked = await app.inject({ method: 'POST', url: '/sight/money/send', headers: h, payload: { token: rev.token, proof: { method: 'fingerprint' } } });
+  assert.equal(blocked.statusCode, 403);
+  assert.equal(blocked.json().error, 'second_yes_needed');
+  const ask = (await app.inject({ method: 'POST', url: '/care/approval', headers: h, payload: { token: rev.token } })).json();
+  assert.equal(ask.needed, true);
+  const sms = world.calls.find((c) => c.url.includes('/version1/messaging') && c.body.includes('care%2Fyes'))!;
+  const link = new URL(decodeURIComponent(/https%3A%2F%2F[^&]+/.exec(sms.body)![0]).split(' ')[0]);
+  assert.equal(new URLSearchParams(sms.body).get('to'), '+2348035550000');
+  const pageRes = await app.inject({ method: 'GET', url: `${link.pathname}${link.search}` });
+  assert.match(pageRes.body, /second yes/);
+  assert.equal((await app.inject({ method: 'GET', url: `/care/approval/${encodeURIComponent(ask.id)}`, headers: h })).json().status, 'waiting');
+  assert.equal((await app.inject({ method: 'POST', url: `${link.pathname}?c=wrong`, payload: { yes: true } })).statusCode, 404);
+  assert.equal((await app.inject({ method: 'POST', url: `${link.pathname}${link.search}`, payload: { yes: true } })).statusCode, 200);
+  assert.equal((await app.inject({ method: 'GET', url: `/care/approval/${encodeURIComponent(ask.id)}`, headers: h })).json().status, 'yes');
+  const sent = await app.inject({ method: 'POST', url: '/sight/money/send', headers: h, payload: { token: rev.token, proof: { method: 'fingerprint' } } });
+  assert.equal(sent.statusCode, 200);
+  // Turning the lock off doesn't happen at once.
+  const off = (await app.inject({ method: 'PUT', url: '/care/lock', headers: h, payload: { on: false } })).json();
+  assert.equal(off.lock.on, true);
+  assert.ok(off.waitsUntil);
+});
+
+test('money care reads a bank alert and warns about a night-time charge', async () => {
+  const { app, h } = await setup(makeConfig());
+  const night = new Date(Date.now() - 86_400_000);
+  night.setUTCHours(1, 14, 0, 0);
+  const r = (await app.inject({ method: 'POST', url: '/care/alert', headers: h, payload: { text: 'Debit Alert! Amt: NGN25,000.00 Desc: QUICKPAY 0098 Bal: NGN54,750.00', at: night.toISOString() } })).json();
+  assert.equal(r.ok, true);
+  assert.equal(r.txn.amount, 25000);
+  assert.match(r.speech, /Was that you/);
+  const sum = (await app.inject({ method: 'GET', url: '/care/summary', headers: h })).json();
+  assert.equal(sum.balance, 54750);
+  assert.equal(sum.linked, false);
+});

@@ -22,6 +22,8 @@ type Deps = {
   auth: (req: FastifyRequest, reply: FastifyReply) => Promise<User | null>;
   /** For tests: a stand-in for Picovoice Eagle. */
   voiceEngine?: VoiceEngine;
+  /** Money care's safety lock: whether this send has the trusted person's yes, when it needs one. */
+  secondYes?: (userId: string, token: string, amount: number) => Promise<'not_needed' | 'yes' | 'waiting' | 'no' | 'missing'>;
 };
 
 const LAGOS = { lat: 6.5244, lon: 3.3792 };
@@ -471,6 +473,11 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
     }
     const existing = await store.getSend(c.ref);
     if (existing) return { ...(await advance(c.ref, u.email)), ref: c.ref };
+    // The safety lock: a big send waits for the trusted person's yes.
+    if (deps.secondYes) {
+      const yes = await deps.secondYes(u.id, String(req.body?.token ?? ''), c.amount);
+      if (yes !== 'not_needed' && yes !== 'yes') return reply.code(403).send({ error: 'second_yes_needed', status: yes });
+    }
     const p = await profileOf(u.id);
     const payee = `${c.bankCode}:${c.account}`;
     const lim = await checkLimits(store, u.id, payee, c.amount, { daily: s.dailyLimitNgn, newPayee: s.newPayeeLimitNgn }, p.payees);

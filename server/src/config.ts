@@ -39,6 +39,10 @@ export type SightConfig = {
   newPayeeLimitNgn: number;
   /** When set, the USSD and voice callbacks must carry ?k=<this>, so nobody else can call them. */
   callbackKey: string | null;
+  /** Mono: read-only view of the person's own bank account for money care (never moves money). */
+  mono: { secret: string; publicKey: string | null } | null;
+  /** Jooble job search API key, for the job helper. */
+  joobleKey: string | null;
 };
 
 export function loadConfig(env = process.env): Config {
@@ -86,6 +90,8 @@ export function sightConfig(env: NodeJS.ProcessEnv = {}): SightConfig {
     dailyLimitNgn: positive(env.SIGHT_DAILY_LIMIT_NGN, 50_000),
     newPayeeLimitNgn: positive(env.SIGHT_NEW_PAYEE_LIMIT_NGN, 10_000),
     callbackKey: env.SIGHT_CALLBACK_KEY || null,
+    mono: env.MONO_SECRET_KEY ? { secret: env.MONO_SECRET_KEY, publicKey: env.MONO_PUBLIC_KEY || null } : null,
+    joobleKey: env.JOOBLE_API_KEY || null,
   };
 }
 

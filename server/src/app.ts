@@ -7,6 +7,8 @@ import type { Store, User } from './store.ts';
 import { checkPassword, hashPassword, seal, signToken, unseal, verifyToken } from './crypto.ts';
 import { creditRoutes } from './billing.ts';
 import { sightRoutes } from './sight/routes.ts';
+import { careRoutes } from './care/routes.ts';
+import { jobRoutes } from './jobs/routes.ts';
 import { hashToken, laptopRoutes } from './laptop/routes.ts';
 
 // Kin's server does four things: accounts, backing up the fox, Google sign-in for Gmail/Calendar,
@@ -181,7 +183,9 @@ export async function buildApp({ config, store, fetch: fetchImpl = fetch, voiceE
     return reply.code(204).send();
   });
 
-  const sight = await sightRoutes(app, { config, store, fetch: fetchImpl, auth, voiceEngine });
+  const care = await careRoutes(app, { config, store, fetch: fetchImpl, auth });
+  await jobRoutes(app, { config, store, fetch: fetchImpl, auth });
+  const sight = await sightRoutes(app, { config, store, fetch: fetchImpl, auth, voiceEngine, secondYes: care.secondYes });
   await laptopRoutes(app, { store, auth });
   // A linked laptop answers with the same Kin credits as its owner's phone (for screen tasks there).
   const userOrLaptop = async (req: FastifyRequest, reply: FastifyReply): Promise<User | null> => {
