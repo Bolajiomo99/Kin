@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { kinStorage } from '@/lib/persist';
 import * as E from '@/pet/engine';
+import { recordGarden } from './garden';
 
 type PetStore = E.PetState & {
   /** Set for one render cycle after a level up, so the Den can celebrate. */
@@ -14,7 +15,8 @@ type PetStore = E.PetState & {
   play: (score: number) => void;
   sleep: () => void;
   wake: () => void;
-  helped: (amount?: number) => void;
+  /** Kin helped you. `event` says what kind of help, for quests and the diary (talk or task). */
+  helped: (amount?: number, event?: 'talk' | 'task') => void;
   clearLevelUp: () => void;
   hatch: () => void;
 };
@@ -39,14 +41,26 @@ export const usePet = create<PetStore>()(
         },
         feed: (f) => {
           const r = E.feed(E.tick(get(), Date.now()), f, Date.now());
-          if (!r.full) apply(r.state);
+          if (!r.full) {
+            apply(r.state);
+            recordGarden('feed');
+          }
           return !r.full;
         },
-        pat: () => apply(E.pat(get(), Date.now())),
+        pat: () => {
+          apply(E.pat(get(), Date.now()));
+          recordGarden('pat');
+        },
         play: (score) => apply(E.play(E.tick(get(), Date.now()), score, Date.now())),
-        sleep: () => set(E.sleep(E.tick(get(), Date.now()))),
+        sleep: () => {
+          set(E.sleep(E.tick(get(), Date.now())));
+          recordGarden('nap');
+        },
         wake: () => set(E.wake(E.tick(get(), Date.now()), Date.now())),
-        helped: (amount) => apply(E.helped(get(), amount, Date.now())),
+        helped: (amount, event = 'task') => {
+          apply(E.helped(get(), amount, Date.now()));
+          recordGarden(event);
+        },
         clearLevelUp: () => set({ justLeveled: null, missed: false }),
         // The egg hatches at the end of onboarding: jump straight to level 2.
         hatch: () => apply({ ...get(), xp: Math.max(get().xp, E.xpForLevel(2)), lastSeen: Date.now() }),

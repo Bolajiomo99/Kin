@@ -59,7 +59,7 @@ export const useChat = create<ChatStore>()(
               if (source !== 'chat') say(free.text);
               overlaySay(free.text);
               if (free.openUrl) Linking.openURL(free.openUrl).catch(() => {});
-              usePet.getState().helped(1);
+              usePet.getState().helped(1, 'talk');
               return free.text;
             }
             const reply = await runTurn(text.trim(), {
@@ -90,7 +90,7 @@ export const useChat = create<ChatStore>()(
               if (source !== 'chat') say(reply);
               overlaySay(reply);
             }
-            usePet.getState().helped(1);
+            usePet.getState().helped(1, 'talk');
             if (viaCredits) useCredits.getState().refresh();
             return reply;
           } catch (e) {
