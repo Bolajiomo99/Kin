@@ -9,10 +9,13 @@ import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 import { useT } from '@/i18n';
 
-export function Screen({ children, scroll = true, footer, style, padTop = true, bg }: { children: ReactNode; scroll?: boolean; footer?: ReactNode; style?: StyleProp<ViewStyle>; padTop?: boolean; bg?: ReactNode }) {
+/** Space a tab screen leaves at the bottom so nothing hides behind the floating tab bar. */
+export const TAB_SPACE = 120;
+
+export function Screen({ children, scroll = true, footer, style, padTop = true, bg, tabs }: { children: ReactNode; scroll?: boolean; footer?: ReactNode; style?: StyleProp<ViewStyle>; padTop?: boolean; bg?: ReactNode; tabs?: boolean }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  const body = <View style={[{ paddingHorizontal: 20, paddingTop: padTop ? insets.top + 8 : 8, paddingBottom: 28, gap: 14 }, style]}>{children}</View>;
+  const body = <View style={[{ paddingHorizontal: 20, paddingTop: padTop ? insets.top + 8 : 8, paddingBottom: tabs ? TAB_SPACE : 28, gap: 14 }, style]}>{children}</View>;
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.bg }}>
       {bg ?? <Backdrop />}
