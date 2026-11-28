@@ -197,10 +197,9 @@ export function Bubble({ text, maxWidth = 300, tail = 'left' }: { text: string; 
 
 /** A small section heading. Normal case, never shouting. */
 export function Label({ children }: { children: string }) {
-  const s = children === children.toUpperCase() ? children.charAt(0) + children.slice(1).toLowerCase() : children;
   return (
     <Text v="label" color="soft" style={{ marginTop: 4 }}>
-      {s}
+      {children}
     </Text>
   );
 }
