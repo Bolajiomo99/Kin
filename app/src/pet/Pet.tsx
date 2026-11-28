@@ -3,8 +3,6 @@ import { View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, cancelAnimation } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
-import { useTheme } from '@/theme/ThemeProvider';
-import { alpha } from '@/theme/tokens';
 
 export type Stage = 'egg' | 'hatchling' | 'young' | 'grown';
 export type PetMood = 'idle' | 'happy' | 'sleepy' | 'listening' | 'thinking' | 'alert' | 'flying';
@@ -21,19 +19,6 @@ const day: Record<Pic, number> = {
   thinking: require('../../assets/pet/thinking.webp'),
   alert: require('../../assets/pet/alert.webp'),
   flying: require('../../assets/pet/flying.webp'),
-};
-
-// Night pictures carry Kin's own golden glow, for the dark theme.
-const night: Record<Pic, number> = {
-  idle: require('../../assets/pet/idle-night.webp'),
-  sit: require('../../assets/pet/sit-night.webp'),
-  stand: require('../../assets/pet/stand-night.webp'),
-  happy: require('../../assets/pet/happy-night.webp'),
-  sleepy: require('../../assets/pet/sleepy-night.webp'),
-  listening: require('../../assets/pet/listening-night.webp'),
-  thinking: require('../../assets/pet/thinking-night.webp'),
-  alert: require('../../assets/pet/alert-night.webp'),
-  flying: require('../../assets/pet/flying-night.webp'),
 };
 
 // How Kin sits at each stage when nothing special is going on.
@@ -80,16 +65,14 @@ export function Pet({
   sleepy?: boolean;
   still?: boolean;
 }) {
-  const { c, scheme } = useTheme();
   const m: PetMood = sleepy ? 'sleepy' : mood;
   const pic = petPicture(stage, m);
   const y = useSharedValue(0);
   const tilt = useSharedValue(0);
   const scale = useSharedValue(1);
-  const glow = useSharedValue(0.5);
 
   useEffect(() => {
-    [y, tilt, scale, glow].forEach((v) => cancelAnimation(v));
+    [y, tilt, scale].forEach((v) => cancelAnimation(v));
     y.value = 0;
     tilt.value = 0;
     scale.value = 1;
@@ -121,20 +104,17 @@ export function Pet({
       default:
         loop(y, -8, 0, 1600);
     }
-    glow.value = withRepeat(withTiming(1, { duration: m === 'sleepy' ? 3900 : 2400 }), -1, true);
-  }, [m, still, y, tilt, scale, glow]);
+  }, [m, still, y, tilt, scale]);
 
   const move = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }, { rotate: `${tilt.value}deg` }, { scale: scale.value }] }));
-  const halo = useAnimatedStyle(() => ({ opacity: (scheme === 'dark' ? 0.18 : 0.12) + glow.value * 0.2 }));
 
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="image" accessibilityLabel={m === 'sleepy' ? 'Kin is asleep' : `Kin, your fox, ${m === 'idle' ? 'here with you' : m}`}>
-      <Animated.View style={[{ position: 'absolute', width: size * 0.8, height: size * 0.8, borderRadius: size, backgroundColor: alpha(c.glow, 0.3), shadowColor: c.gold, shadowOpacity: 0.8, shadowRadius: size / 5 }, halo]} />
       <Animated.View style={move}>
         {pic === 'egg' ? (
           <Egg size={size * 0.55} />
         ) : (
-          <Image source={(scheme === 'dark' ? night : day)[pic]} style={{ width: size, height: size }} contentFit="contain" transition={180} />
+          <Image source={day[pic]} style={{ width: size, height: size }} contentFit="contain" transition={180} />
         )}
       </Animated.View>
     </View>

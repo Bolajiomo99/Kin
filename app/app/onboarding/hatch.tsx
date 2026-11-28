@@ -6,10 +6,12 @@ import * as Haptics from 'expo-haptics';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useT } from '@/i18n';
 import { Pet } from '@/pet/Pet';
+import { GardenScene } from '@/pet/art';
+import { useGarden } from '@/state/garden';
 import { usePet } from '@/state/pet';
 import { useSettings } from '@/state/settings';
 import { say } from '@/lib/voice';
-import { Bubble, Button, Dots, Screen } from '@/ui/kit';
+import { Bubble, Button, Dots, Note, Screen } from '@/ui/kit';
 import { Text } from '@/ui/Text';
 import { ONBOARD_STEPS } from '@/ui/Onboard';
 
@@ -19,6 +21,7 @@ export default function Hatch() {
   const t = useT();
   const { userName, kinName, set } = useSettings();
   const hatch = usePet((s) => s.hatch);
+  const stars = useGarden((s) => s.stars);
   const [taps, setTaps] = useState(0);
   const wobble = useSharedValue(0);
   const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${wobble.value}deg` }] }));
@@ -39,6 +42,7 @@ export default function Hatch() {
 
   return (
     <Screen
+      bg={<GardenScene sky={done ? 'dawn' : 'night'} />}
       footer={
         <>
           <Dots count={ONBOARD_STEPS} active={5} />
@@ -59,14 +63,15 @@ export default function Hatch() {
         <Text v="display" center>
           {done ? line : t('hatchTitle')}
         </Text>
-        {done ? <Bubble text={t('hatchedSub')} /> : null}
+        {done ? <Bubble text={t('hatchedSub')} tail="none" /> : null}
         <Pressable onPress={tap} accessibilityLabel={t('hatchTap')}>
           <Animated.View style={style}>
             <Pet stage={done ? 'hatchling' : 'egg'} size={260} mood={done ? 'happy' : 'idle'} />
           </Animated.View>
         </Pressable>
+        {done ? <Note icon="star" color="gold" text={t('A welcome gift: {n} moon stars to make our garden cosy!', { n: stars })} /> : null}
         {!done ? (
-          <Text v="label" color="textSecondary">
+          <Text v="label" color="soft">
             {t('hatchTap')} · {TAPS - taps}
           </Text>
         ) : null}

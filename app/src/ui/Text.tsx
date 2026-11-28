@@ -5,7 +5,18 @@ import type { ColorName } from '@/theme/tokens';
 
 type Props = TextProps & { v?: TypeVariant; color?: ColorName; center?: boolean };
 
-export function Text({ v = 'body', color = 'textPrimary', center, style, ...rest }: Props) {
+/** Old shouty labels ("TO DO") read as friendly sentence case ("To do"), in any language. */
+export function sentence(s: string): string {
+  if (s !== s.toUpperCase() || s === s.toLowerCase()) return s;
+  return (s.charAt(0) + s.slice(1).toLowerCase()).replace(/\bkin\b/g, 'Kin');
+}
+
+export function Text({ v = 'body', color = 'textPrimary', center, style, children, ...rest }: Props) {
   const { c } = useTheme();
-  return <RNText {...rest} style={[typeScale[v], { color: c[color] }, center && { textAlign: 'center' }, style]} />;
+  const body = v === 'label' && typeof children === 'string' ? sentence(children) : children;
+  return (
+    <RNText {...rest} style={[typeScale[v], { color: c[color] }, center && { textAlign: 'center' }, style]}>
+      {body}
+    </RNText>
+  );
 }

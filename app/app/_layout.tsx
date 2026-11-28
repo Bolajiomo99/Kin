@@ -4,10 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import { useFonts } from 'expo-font';
-import { Sora_600SemiBold } from '@expo-google-fonts/sora';
-import { Manrope_500Medium, Manrope_700Bold } from '@expo-google-fonts/manrope';
-import { SpaceGrotesk_500Medium } from '@expo-google-fonts/space-grotesk';
-import { Fredoka_500Medium } from '@expo-google-fonts/fredoka';
+import { Manrope_500Medium, Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
+import { Fredoka_500Medium, Fredoka_600SemiBold } from '@expo-google-fonts/fredoka';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { useAppReady } from '@/state/ready';
@@ -41,7 +39,7 @@ function Shell() {
 
 export default function RootLayout() {
   const ready = useAppReady();
-  const [loaded, error] = useFonts({ Sora_600SemiBold, Manrope_500Medium, Manrope_700Bold, SpaceGrotesk_500Medium, Fredoka_500Medium });
+  const [loaded, error] = useFonts({ Fredoka_500Medium, Fredoka_600SemiBold, Manrope_500Medium, Manrope_700Bold, Manrope_800ExtraBold });
   useEffect(() => {
     if (ready && (loaded || error)) SplashScreen.hideAsync().catch(() => {});
   }, [ready, loaded, error]);

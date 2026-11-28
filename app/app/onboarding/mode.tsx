@@ -8,6 +8,8 @@ import { alpha } from '@/theme/tokens';
 import { say } from '@/lib/voice';
 import { Button } from '@/ui/kit';
 import { Icon } from '@/ui/Icon';
+import { Pet } from '@/pet/Pet';
+import { shadow } from '@/theme/tokens';
 import { Onboard } from '@/ui/Onboard';
 import { Text } from '@/ui/Text';
 
@@ -19,7 +21,7 @@ const INTRO =
 
 export default function ModePick() {
   const t = useT();
-  const { c } = useTheme();
+  const { c, scheme } = useTheme();
   const set = useSettings((s) => s.set);
   const [mode, setMode] = useState<Mode>(useSettings.getState().mode);
 
@@ -41,13 +43,16 @@ export default function ModePick() {
         accessibilityState={{ selected: on }}
         accessibilityLabel={`${title}. ${body}`}
         onPress={() => (on && m === 'sight' ? next() : pick(m))}
-        style={{ flex: 1, minHeight: 160, borderRadius: 24, padding: 20, gap: 10, backgroundColor: on ? alpha(c.gold, 0.16) : c.bgSurface, borderWidth: 2, borderColor: on ? c.gold : c.borderSubtle }}
+        style={{ flex: 1, minHeight: 160, borderRadius: 26, padding: 20, gap: 10, backgroundColor: on ? alpha(c.gold, 0.16) : c.surface, borderWidth: 2.5, borderColor: on ? c.gold : 'transparent', ...shadow(scheme) }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Icon name={icon} size={30} color={on ? c.gold : c.textSecondary} />
-          <Text v="titleL">{title}</Text>
+          <View style={{ width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: alpha(m === 'sight' ? c.sky : c.gold, 0.2) }}>
+            <Icon name={icon} size={28} color={m === 'sight' ? c.sky : c.gold} />
+          </View>
+          <Text v="titleL" style={{ flex: 1 }}>{title}</Text>
+          <Pet stage="hatchling" size={56} mood={m === 'sight' ? 'listening' : 'happy'} still />
         </View>
-        <Text color="textSecondary">{body}</Text>
+        <Text color="soft">{body}</Text>
       </Pressable>
     );
   };

@@ -28,7 +28,7 @@
   read.addEventListener('click', function () {
     if (reading) return stop();
     var parts = [];
-    document.querySelectorAll('main h1, main h2, main h3, main .lead, main .feature p, main .sight-steps p, main .checks span, main .faq summary, main .faq p').forEach(function (el) {
+    document.querySelectorAll('main h1, main h2, main h3, main .lead, main .sub, main .how div, main .tile p, main .steps span, main .list span, main .game p, main .anyphone p, main .faq summary, main .faq p').forEach(function (el) {
       if (el.offsetParent !== null || el.closest('details')) parts.push(el.textContent.trim());
     });
     reading = true; read.setAttribute('aria-pressed', 'true'); label.textContent = 'Stop reading';
@@ -40,4 +40,12 @@
     });
   });
   window.addEventListener('pagehide', stop);
+
+  // "Watch 1 minute" scrolls to the video and starts it.
+  document.querySelectorAll('a[href="#video"]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      var v = document.querySelector('#video video');
+      if (v) setTimeout(function () { v.play().catch(function () {}); }, 400);
+    });
+  });
 })();

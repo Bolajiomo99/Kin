@@ -6,13 +6,16 @@ import { isPlayBuild } from '@/lib/flavor';
 import { currencies, formatMoney, priceCurrency } from '@/lib/money';
 import { useCredits, type Pack } from '@/state/credits';
 import { useSettings } from '@/state/settings';
-import { Button, Card, Chip, Header, Label, Row, Screen } from '@/ui/kit';
+import { Button, Card, Chip, Header, Label, Pill, Row, Screen } from '@/ui/kit';
+import { Icon } from '@/ui/Icon';
+import { useTheme } from '@/theme/ThemeProvider';
 import { Text } from '@/ui/Text';
 import { formatLocale, useT } from '@/i18n';
 
 export default function Credits() {
   const t = useT();
   const c = useCredits();
+  const { c: col } = useTheme();
   const { language, priceCurrency: picked, set } = useSettings();
   const [note, setNote] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
@@ -39,11 +42,12 @@ export default function Credits() {
   return (
     <Screen>
       <Header title={t('Kin credits')} />
-      <Text color="textSecondary">
+      <Text color="soft">
         {t('Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.')}
       </Text>
 
-      <Card style={{ gap: 6 }}>
+      <Card tint="lav" style={{ gap: 6, alignItems: 'center', paddingVertical: 22 }}>
+        <Icon name="sparkles" size={28} color="lav" />
         <Text v="display">{num(c.balance)}</Text>
         <Text v="bodyS" color="textSecondary">
           {t('credits left · a normal question uses about 40 to 100')}
@@ -62,13 +66,15 @@ export default function Credits() {
       ) : (
         <>
           <Label>{t('BUY CREDITS')}</Label>
-          {c.packs.map((p) => {
+          {c.packs.map((p, i) => {
+            const best = i === c.packs.length - 1 && c.packs.length > 1;
             const bonus = p.credits > p.naira ? t('{pct}% bonus', { pct: Math.round((p.credits / p.naira - 1) * 100) }) : null;
             // Play shows its own price in the person's currency. Paystack shows what is charged,
             // plus the same amount in their currency when it's charged in another one.
             const priceLine = play ? p.playPrice ?? 'Google Play' : p.local ? t('about {local} · you pay {pay}', { local: formatMoney(p.local), pay: pay(p) }) : pay(p);
             return (
-              <Card key={p.id} style={{ gap: 10 }}>
+              <Card key={p.id} style={[{ gap: 10 }, best && { borderWidth: 2, borderColor: col.gold }]}>
+                {best ? <Pill icon="star" label={t('Best value')} /> : null}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <View style={{ flex: 1 }}>
                     <Text v="titleM">{t('{n} credits', { n: num(p.credits) })}</Text>

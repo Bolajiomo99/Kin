@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { usePet } from '@/state/pet';
+import { useFinishGame, type GameResult } from '@/games/finish';
 import { useTheme } from '@/theme/ThemeProvider';
 import { GameOver } from '@/pet/GameOver';
 import { Header, Screen } from '@/ui/kit';
@@ -20,7 +20,8 @@ const deal = (): Card[] =>
 export default function Match() {
   const t = useT();
   const { c } = useTheme();
-  const play = usePet((s) => s.play);
+  const finish = useFinishGame();
+  const [result, setResult] = useState<GameResult | null>(null);
   const [cards, setCards] = useState(deal);
   const [picked, setPicked] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
@@ -30,11 +31,13 @@ export default function Match() {
     setCards(deal());
     setPicked([]);
     setMoves(0);
+    setResult(null);
   }, []);
 
+  // Fewer moves is better, so points count down from 32. Every win still gives a few stars.
   useEffect(() => {
-    if (won) play(Math.max(0, Math.min(1, (24 - moves) / 16)));
-  }, [won, moves, play]);
+    if (won) setResult(finish('match', Math.max(4, 32 - moves)));
+  }, [won, moves, finish]);
 
   const flip = (i: number) => {
     if (picked.length === 2 || cards[i].open || cards[i].done) return;
@@ -55,13 +58,13 @@ export default function Match() {
 
   return (
     <Screen>
-      <Header title={t('Star match')} right={<Text color="textSecondary">{t('{n} moves', { n: moves })}</Text>} />
+      <Header title={t('Star match')} right={<Text color="soft">{t('{n} moves', { n: moves })}</Text>} />
       {won ? (
-        <GameOver score={t('{n} moves', { n: moves })} again={again} />
+        <GameOver score={t('{n} moves', { n: moves })} best={result ? t('{n} moves', { n: 32 - result.best }) : undefined} stars={result?.stars} newBest={result?.newBest} again={again} />
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
           {cards.map((card, i) => (
-            <Pressable key={card.id} onPress={() => flip(i)} style={{ width: '30%', aspectRatio: 0.8, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: card.open || card.done ? c.bgRaised : c.gold, opacity: card.done ? 0.5 : 1, borderWidth: 1, borderColor: c.borderSubtle }}>
+            <Pressable key={card.id} onPress={() => flip(i)} style={{ width: '30%', aspectRatio: 0.8, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: card.open || card.done ? c.surface : c.gold, opacity: card.done ? 0.5 : 1, borderBottomWidth: card.open || card.done ? 0 : 4, borderBottomColor: c.goldDeep }}>
               <Text style={{ fontSize: 34 }}>{card.open || card.done ? card.face : ''}</Text>
             </Pressable>
           ))}
