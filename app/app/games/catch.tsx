@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { usePet } from '@/state/pet';
+import { useFinishGame, type GameResult } from '@/games/finish';
 import { useTheme } from '@/theme/ThemeProvider';
 import { alpha } from '@/theme/tokens';
 import { GameOver } from '@/pet/GameOver';
@@ -17,7 +17,8 @@ export default function Catch() {
   const t = useT();
   const { c } = useTheme();
   const { width } = useWindowDimensions();
-  const play = usePet((s) => s.play);
+  const finish = useFinishGame();
+  const [result, setResult] = useState<GameResult | null>(null);
   const area = { w: width - 40, h: 420 };
   const [state, setState] = useState<'ready' | 'on' | 'over'>('ready');
   const [score, setScore] = useState(0);
@@ -48,15 +49,15 @@ export default function Catch() {
   useEffect(() => {
     if (state === 'on' && left <= 0) {
       setState('over');
-      play(Math.min(1, score / 30));
+      setResult(finish('catch', score));
     }
-  }, [left, state, score, play]);
+  }, [left, state, score, finish]);
 
   if (state === 'over')
     return (
       <Screen>
         <Header title={t('Catch the moons')} />
-        <GameOver score={t('{n} moons', { n: score })} again={start} />
+        <GameOver score={t('{n} moons', { n: score })} best={t('{n} moons', { n: result?.best ?? score })} stars={result?.stars} newBest={result?.newBest} again={start} />
       </Screen>
     );
 
@@ -66,10 +67,10 @@ export default function Catch() {
       <Text v="titleL" center>
         {score}
       </Text>
-      <View style={{ width: area.w, height: area.h, borderRadius: 24, backgroundColor: c.bgSurface, borderWidth: 1, borderColor: c.borderSubtle, overflow: 'hidden' }}>
+      <View style={{ width: area.w, height: area.h, borderRadius: 24, backgroundColor: c.surface, overflow: 'hidden' }}>
         {state === 'ready' ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
-            <Text center color="textSecondary">
+            <Text center color="soft">
               {t('Tap as many moons as you can in {n} seconds.', { n: ROUND })}
             </Text>
             <Button label={t('Start')} onPress={start} />
@@ -83,9 +84,9 @@ export default function Catch() {
                 setScore((s) => s + 1);
                 setMoons((ms) => ms.filter((x) => x.id !== m.id));
               }}
-              style={{ position: 'absolute', left: m.x, top: m.y, width: 56, height: 56, borderRadius: 28, backgroundColor: alpha(c.moon, 0.25), alignItems: 'center', justifyContent: 'center' }}
+              style={{ position: 'absolute', left: m.x, top: m.y, width: 56, height: 56, borderRadius: 28, backgroundColor: alpha(c.gold, 0.22), alignItems: 'center', justifyContent: 'center' }}
             >
-              <Icon name="moon" size={30} color="moon" />
+              <Icon name="moon" size={30} color="gold" />
             </Pressable>
           ))
         )}

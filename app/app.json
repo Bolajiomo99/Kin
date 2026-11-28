@@ -11,12 +11,12 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0B0F1E"
+      "backgroundColor": "#120F2A"
     },
     "android": {
       "package": "com.bolaji.kin",
       "adaptiveIcon": {
-        "backgroundColor": "#0B0F1E",
+        "backgroundColor": "#120F2A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

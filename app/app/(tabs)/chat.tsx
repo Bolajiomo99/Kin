@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { FlatList, KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
-import { alpha } from '@/theme/tokens';
+import { alpha, shadow } from '@/theme/tokens';
 import { useChat } from '@/state/chat';
 import { useSettings } from '@/state/settings';
 import { useStage } from '@/state/pet';
@@ -20,7 +20,7 @@ const starters = ['What can you do?', 'Remind me to drink water at 3pm', "What's
 
 export default function Chat() {
   const t = useT();
-  const { c } = useTheme();
+  const { c, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const { items, busy, send, stop } = useChat();
   const kinName = useSettings((s) => s.kinName) || 'Kin';
@@ -49,12 +49,12 @@ export default function Chat() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bgBase }} behavior="padding">
-      <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, borderBottomColor: c.borderSubtle }}>
+      <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Pet stage={stage} size={44} still />
         <View style={{ flex: 1 }}>
           <Text v="titleM">{kinName}</Text>
           <Text v="bodyS" color={busy ? 'moon' : 'textSecondary'}>
-            {busy ? t('thinking…') : voice.listening ? t('listening…') : t('here for you')}
+            {busy ? t('thinking…') : voice.listening ? t('listening…') : t('Here for you')}
           </Text>
         </View>
       </View>
@@ -94,7 +94,7 @@ export default function Chat() {
         </Text>
       ) : null}
 
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 10, borderTopWidth: 1, borderTopColor: c.borderSubtle, backgroundColor: c.bgSurface }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginHorizontal: 12, marginBottom: insets.bottom + 92, padding: 6, borderRadius: 28, backgroundColor: c.surface, ...shadow(scheme) }}>
         <TextInput
           value={text}
           onChangeText={setText}
