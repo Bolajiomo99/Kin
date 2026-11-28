@@ -6,9 +6,12 @@ import { useSettings } from '@/state/settings';
 import { useVoices } from '@/state/voice';
 import { usePet } from '@/state/pet';
 import { stageOf } from '@/pet/engine';
+import * as Speech from 'expo-speech';
+import { pumpBankAlerts } from './care';
 
 /** Keeps the floating fox and the "Hey Kin" listener in step with settings and the app being open. */
 export function useOverlaySync() {
+  useBankAlerts();
   const overlay = useSettings((s) => s.overlay);
   const wake = useSettings((s) => s.wake);
   const voiceCount = useVoices((s) => s.voices.length);
@@ -45,6 +48,39 @@ export function useOverlaySync() {
       cancelled = true;
     };
   }, [wake.enabled, wake.sensitivity, wake.chime, wake.pauseLowBattery, wake.onlyMyVoice, voiceCount]);
+}
+
+/**
+ * Money care: bank alerts the phone hears go to Kin. A strange charge is said out loud straight away
+ * (and shown in the bubble); ordinary ones are only kept for "my week".
+ */
+export function useBankAlerts() {
+  useEffect(() => {
+    if (!KinOverlay?.takeBankAlerts) return;
+    let busy = false;
+    const pump = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        for (const a of await pumpBankAlerts()) {
+          if (!a.danger) continue;
+          overlaySay(a.speech);
+          Speech.speak(a.speech);
+        }
+      } finally {
+        busy = false;
+      }
+    };
+    pump();
+    const ev = KinOverlay.addListener('onEvent', (e) => {
+      if (e.type === 'bankAlert') pump();
+    });
+    const app = AppState.addEventListener('change', (s) => s === 'active' && pump());
+    return () => {
+      ev.remove();
+      app.remove();
+    };
+  }, []);
 }
 
 /** Show a line in the floating bubble (when the fox is out). */

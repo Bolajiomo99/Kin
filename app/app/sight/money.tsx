@@ -8,6 +8,9 @@ import { useSettings } from '@/state/settings';
 import { buzz, speakAndWait, proveItsYou, rhythmMatches, sightApi, speak, spokenAmount, spokenDigits, useSight } from '@/lib/sight';
 import { faceCheck } from '@/lib/faceCheck';
 import { CHECK_LINE, voiceCheck } from '@/lib/voiceprint';
+import { careApi, waitForSecondYes } from '@/lib/care';
+import { speakerRole } from '@/state/voice';
+import { mayDo } from '@/lib/voiceIdPure';
 import { Button, Card, Header, Input, Row, Screen } from '@/ui/sight/kit';
 import { RhythmPad } from '@/ui/RhythmPad';
 import { Text } from '@/ui/sight/kit';
@@ -16,7 +19,7 @@ import { useT } from '@/i18n';
 // Send money by voice or touch. Kin finds the account name, reads everything back, and
 // only sends after you prove it's you. Nothing goes without your yes.
 
-type Step = 'bank' | 'account' | 'amount' | 'review' | 'prove' | 'sending' | 'done';
+type Step = 'bank' | 'account' | 'amount' | 'review' | 'prove' | 'secondYes' | 'sending' | 'done';
 type Review = Awaited<ReturnType<typeof sightApi.review>>;
 
 const naira = (n: number) => `₦${n.toLocaleString('en-NG')}`;
@@ -125,6 +128,30 @@ export default function Money() {
       }
       faceJob = job;
     }
+    // A family voice that woke Kin can chat and play, but never send money.
+    if (speakerRole() === 'family' && !mayDo('family', 'money')) {
+      setStep('review');
+      return tell('Only the owner of this phone can send money. Nothing was sent.');
+    }
+    // Safety lock: a big send waits for the trusted person's yes, by text message.
+    const ask = await careApi.askSecondYes(review.token).catch((e) => (e instanceof ApiError && e.message === 'sms_not_ready' ? { needed: true, id: undefined } : null));
+    if (ask?.needed) {
+      if (!ask.id) {
+        setStep('review');
+        return tell('Your safety lock needs a yes from your trusted person, but texting is not switched on yet. Nothing was sent.');
+      }
+      if (ask.status !== 'yes') {
+        setStep('secondYes');
+        tell(`This is above your safety lock, so I sent a text to ${ask.trusted ?? 'your trusted person'}. I will send the money when they say yes.`);
+        const res = await waitForSecondYes(ask.id, 15, (i) => i > 0 && i % 24 === 0 && speak('Still waiting for their yes.'));
+        if (res !== 'yes') {
+          setStep('done');
+          return tell(res === 'no' ? 'They said no, so nothing was sent. You can call them to talk about it.' : 'They did not answer in time, so nothing was sent. You can try again later.');
+        }
+        buzz('ok');
+        await speakAndWait('They said yes.');
+      }
+    }
     setStep('sending');
     tell('Sending now. Please wait.');
     try {
@@ -142,7 +169,7 @@ export default function Money() {
     } catch (e) {
       const code = e instanceof ApiError ? e.message : '';
       setStep('review');
-      tell(code === 'expired' ? 'That took too long, so I stopped it to keep you safe. Please check it again.' : code === 'face_check_needed' ? 'Kin needs a face check first.' : "I couldn't send it. Nothing was taken.");
+      tell(code === 'second_yes_needed' ? 'Your safety lock needs your trusted person to say yes first. Nothing was sent.' : code === 'expired' ? 'That took too long, so I stopped it to keep you safe. Please check it again.' : code === 'face_check_needed' ? 'Kin needs a face check first.' : "I couldn't send it. Nothing was taken.");
     }
   };
 
@@ -264,6 +291,13 @@ export default function Money() {
           </>
         ) : null}
         {step === 'sending' ? <ActivityIndicator size="large" /> : null}
+        {step === 'secondYes' ? (
+          <Card tint="lav">
+            <Text v="titleS">{t('Waiting for a second yes')}</Text>
+            <Text v="bodyS">{t('Your trusted person got a text. Nothing moves until they say yes.')}</Text>
+            <ActivityIndicator style={{ marginTop: 12 }} />
+          </Card>
+        ) : null}
         {step === 'done' ? <Button label={t('Back to Kin Sight')} onPress={() => router.replace('/sight')} /> : null}
       </View>
     </Screen>
