@@ -1,30 +1,38 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { kinStorage } from './persist';
+import { useGarden, addStars as gardenStars } from '@/state/garden';
+import { buy, type ShopItem } from './everydayPure';
 
-// Moon stars earned in Kin Sight (games, little wins, daily surprise). Kin's garden keeps its own
-// stars in the Moon Garden; when that lands, addStars moves there and this file only forwards.
+// Moon stars are one purse for Kin and Kin Sight: they live in the Moon Garden. Kin Sight only keeps
+// which of its own treats (story packs, sounds) were bought with them.
 
-type Stars = { stars: number; log: { at: number; n: number; reason: string }[]; owned: string[]; add: (n: number, reason: string) => void; spend: (n: number, item: string) => boolean };
+type SightShop = { owned: string[]; setOwned: (o: string[]) => void };
 
-export const useStars = create<Stars>()(
-  persist(
-    (set, get) => ({
-      stars: 0,
-      log: [],
-      owned: [],
-      add: (n, reason) => {
-        if (!Number.isFinite(n) || n <= 0) return;
-        set({ stars: get().stars + Math.round(n), log: [{ at: Date.now(), n: Math.round(n), reason }, ...get().log].slice(0, 100) });
-      },
-      spend: (n, item) => {
-        if (get().stars < n || get().owned.includes(item)) return false;
-        set({ stars: get().stars - n, owned: [...get().owned, item], log: [{ at: Date.now(), n: -n, reason: item }, ...get().log].slice(0, 100) });
-        return true;
-      },
-    }),
-    { name: 'kin.sight.stars', storage: kinStorage, partialize: (s) => ({ stars: s.stars, log: s.log, owned: s.owned }) as unknown as Stars },
-  ),
+const useSightShop = create<SightShop>()(
+  persist((set) => ({ owned: [], setOwned: (owned) => set({ owned }) }), {
+    name: 'kin.sight.stars',
+    storage: kinStorage,
+    partialize: (s) => ({ owned: s.owned }) as unknown as SightShop,
+  }),
 );
 
-export const addStars = (n: number, reason: string) => useStars.getState().add(n, reason);
+export const addStars = (n: number, reason: string) => {
+  if (Number.isFinite(n) && n > 0) gardenStars(n, reason);
+};
+
+/** Stars and treats, for screens. */
+export function useStars() {
+  const stars = useGarden((s) => s.stars);
+  const owned = useSightShop((s) => s.owned);
+  return { stars, owned };
+}
+
+/** Buys a Kin Sight treat with moon stars. */
+export function buyTreat(item: ShopItem) {
+  const r = buy(useGarden.getState().stars, useSightShop.getState().owned, item);
+  if (!r.ok) return r;
+  useGarden.setState({ stars: r.stars });
+  useSightShop.getState().setOwned(r.owned);
+  return r;
+}

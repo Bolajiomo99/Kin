@@ -31,6 +31,8 @@ const HELPERS: { icon: IconName; color: ColorName; name: string; to: string }[] 
   { icon: 'apps', color: 'gold', name: 'Phone helper', to: '/helper' },
   { icon: 'sparkles', color: 'sky', name: 'Credits', to: '/credits' },
   { icon: 'laptop', color: 'lav', name: 'Laptop', to: '/laptop' },
+  { icon: 'wallet', color: 'gold', name: 'Money', to: '/money' },
+  { icon: 'file', color: 'sky', name: 'Jobs', to: '/jobs' },
   { icon: 'book', color: 'peach', name: 'Saved', to: '/assistant/saved' },
 ];
 
