@@ -6,9 +6,9 @@ import { KinOverlay } from '../../modules/kin-overlay';
 import { buzz, rhythmMatches, speak, speakAndWait, useSight } from '@/lib/sight';
 import { faceCheck } from '@/lib/faceCheck';
 import { canRecord, enrolClip, ENROL_LINES, finishEnrol, forgetVoice } from '@/lib/voiceprint';
-import { Button, Card, Header, Label, Row, Screen, Seg } from '@/ui/kit';
+import { Button, Card, Header, Label, Row, Screen, Seg } from '@/ui/sight/kit';
 import { RhythmPad } from '@/ui/RhythmPad';
-import { Text } from '@/ui/Text';
+import { Text } from '@/ui/sight/kit';
 import { useT } from '@/i18n';
 
 // Kin Sight settings: talking, fall and shake alerts, the secret tap rhythm, and switching

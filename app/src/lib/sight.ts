@@ -36,13 +36,23 @@ export type Weather = { speech: string; alerts: { kind: string; text: string }[]
 export type Walk = { place: { name: string; address: string | null; lat: number; lon: number }; distanceM: number; minutes: number; steps: { text: string; distanceM: number; maneuver: string | null; lat: number; lon: number }[] };
 
 /** Speaks in Kin Sight (always), and in Kin only when asked to. */
+let lastSaid = '';
 export function speak(text: string, onDone?: () => void) {
+  if (text) lastSaid = text;
   const s = useSettings.getState();
   if (s.mode === 'sight' && !s.sight.speakAll) return onDone?.();
   say(text, { onDone });
 }
 /** Speaks and waits until Kin has finished talking. */
 export const speakAndWait = (text: string) => new Promise<void>((done) => speak(text, done));
+
+/** "Say again": repeats what Kin last said, or else reads the screen's title. */
+export function sayAgain(fallback?: string) {
+  const line = lastSaid || fallback || '';
+  if (!line) return;
+  Speech.stop().catch(() => {});
+  say(line);
+}
 
 export const quiet = () => {
   Speech.stop().catch(() => {});
@@ -161,7 +171,7 @@ export async function look(mode: LookMode, jpegBase64: string, extra?: string): 
 }
 
 /** Words for each tile, and a sentence Kin says when the home screen opens. */
-export const SIGHT_OPTIONS = ['read', 'money notes', "what's around me", 'medicine', 'send money', 'walk somewhere', 'weather', 'check a message', 'my laptop', 'SOS'] as const;
+export const SIGHT_OPTIONS = ['read', 'money notes', "what's around me", 'send money', 'my money', 'find me a job', 'play a game', 'surprise me', 'walk somewhere', 'medicine', 'weather', 'check a message', 'SOS'] as const;
 export const greeting = (name: string) =>
   `Hi${name ? ` ${name}` : ''}, it's Kin. What do you need? You can say: ${SIGHT_OPTIONS.join(', ')}. Hold the big button at the bottom and talk to me, or touch the screen to hear each choice.`;
 

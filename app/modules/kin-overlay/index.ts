@@ -3,7 +3,7 @@ import { requireOptionalNativeModule, type EventSubscription } from 'expo-module
 // Bridge to Kin's Android side: the floating fox, the "Hey Kin" listener and phone control.
 // It is optional so the app still runs where the native code isn't built (web, Expo Go).
 
-export type OverlayEvent = { type: 'tap' | 'longPress' | 'dismiss' | 'wake' | 'wakeError' | 'notification' | 'panel' | 'panelOpen' | 'sos'; text?: string | null };
+export type OverlayEvent = { type: 'tap' | 'longPress' | 'dismiss' | 'wake' | 'wakeError' | 'notification' | 'panel' | 'panelOpen' | 'sos' | 'wakeStranger' | 'bankAlert'; text?: string | null };
 export type PhoneAction = 'open_app' | 'find_contact' | 'call' | 'dial' | 'sms' | 'whatsapp' | 'read_screen' | 'tap' | 'type' | 'global' | 'notifications' | 'reply';
 
 type KinOverlayModule = {
@@ -19,7 +19,7 @@ type KinOverlayModule = {
   setVolumeSos(on: boolean): void;
   hideBubble(): void;
   isShowing(): boolean;
-  startWakeWord(opts: { sensitivity: string; chime: boolean; pauseLowBattery: boolean; screenOff: boolean }): void;
+  startWakeWord(opts: { sensitivity: string; chime: boolean; pauseLowBattery: boolean; screenOff: boolean; onlyMyVoice?: boolean }): void;
   pauseWakeWord(ms: number): void;
   stopWakeWord(): void;
   wakeStatus(): 'off' | 'loading' | 'downloading' | 'listening' | 'paused' | 'error';
@@ -34,6 +34,15 @@ type KinOverlayModule = {
   openNotificationAccessSettings(): void;
   /** Records plain 16 kHz mono sound for the voiceprint check (base64). */
   recordPcm(seconds: number): Promise<string>;
+  /** A few seconds of talking turned into a voice fingerprint on the phone (null if too little speech). Newer builds only. */
+  voiceSample?(seconds: number): Promise<number[] | null>;
+  /** The voices "Hey Kin" answers: { threshold, voices: [{ name, role, vec }] } as JSON. Newer builds only. */
+  setVoices?(json: string): void;
+  clearVoices?(): void;
+  /** Who woke Kin last and when (ms). `who` is null when the voice check was off. */
+  lastWake?(): { who: string | null; at: number };
+  /** Bank alerts seen while Kin was closed (taken once). Newer builds only. */
+  takeBankAlerts?(): { text: string; at: number }[];
   wakeOnLan(macs: string[], broadcast: string | null): Promise<{ ok: boolean; detail?: string | null }>;
   phone(action: PhoneAction, args: Record<string, string>): Promise<{ ok: boolean; detail?: string | null }>;
   addListener(event: 'onEvent', cb: (e: OverlayEvent) => void): EventSubscription;

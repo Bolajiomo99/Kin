@@ -31,6 +31,27 @@ class KinNotificationListener : NotificationListenerService() {
     }
 
     @Synchronized fun replyAction(key: String): Notification.Action? = replies[key]
+
+    // ---- Bank alerts for money care (from bank apps, or bank SMS in the messages app)
+    private val alerts = ArrayDeque<Pair<String, Long>>()
+    private val banks = setOf(
+      "com.gtbank.gtworldv1", "com.gtbank.gtworld", "com.accessbank.accessmore", "com.access.mobile", "com.zenithBank.eazymoney", "com.zenith.mobile",
+      "com.firstbanknigeria.firstmobile", "com.fbn.firstmobile", "com.ubagroup.leo", "com.uba.mobile", "com.fidelity.mobile", "com.fcmb.mobile",
+      "com.sterling.onebank", "com.wemabank.alat", "com.stanbic.ibtc", "com.unionbank.mobile", "com.polaris.vulte", "com.ecobank.xpress",
+      "team.opay.pay", "com.opay.business", "com.kuda.android", "com.palmpay.mobile", "com.moniepoint.personal", "com.chippercash",
+    )
+    private val sms = setOf("com.google.android.apps.messaging", "com.samsung.android.messaging", "com.android.mms", "com.transsion.message")
+    private val alertWords = Regex("(?i)(\\b(amt|amount|debit|credit|dr|cr|txn)\\b).*(ngn|₦|\\bn\\d|bal)|(ngn|₦)\\s?[0-9].*\\b(debit|credit|dr|cr|received|sent)\\b")
+
+    fun isBankAlert(pkg: String, text: String) = (pkg in banks || pkg in sms) && alertWords.containsMatchIn(text)
+
+    @Synchronized fun addAlert(text: String, time: Long) {
+      if (alerts.any { it.first == text }) return
+      alerts.addLast(text to time)
+      while (alerts.size > 40) alerts.removeFirst()
+    }
+
+    @Synchronized fun takeAlerts(): List<Pair<String, Long>> = alerts.toList().also { alerts.clear() }
   }
 
   override fun onListenerConnected() {
@@ -42,8 +63,13 @@ class KinNotificationListener : NotificationListenerService() {
   }
 
   override fun onNotificationPosted(sbn: StatusBarNotification) {
-    if (sbn.packageName !in watched) return
     val n = sbn.notification ?: return
+    val full = "${n.extras.getCharSequence(Notification.EXTRA_TITLE) ?: ""} ${n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: n.extras.getCharSequence(Notification.EXTRA_TEXT) ?: ""}".trim()
+    if (isBankAlert(sbn.packageName, full)) {
+      addAlert(full.take(600), sbn.postTime)
+      KinBus.emit("bankAlert", full.take(600))
+    }
+    if (sbn.packageName !in watched) return
     if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
     val extras = n.extras
     val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: return

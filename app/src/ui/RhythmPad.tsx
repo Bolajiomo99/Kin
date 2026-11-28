@@ -1,17 +1,17 @@
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { useTheme } from '@/theme/ThemeProvider';
+import { useSightColors } from '@/ui/sight/garden';
 import { alpha } from '@/theme/tokens';
 import { buzz } from '@/lib/sight';
-import { Button } from './kit';
-import { Text } from './Text';
+import { Button } from './sight/kit';
+import { Text } from './sight/kit';
 
 /**
  * A big pad for a secret tap rhythm (like knocking a tune). Nobody nearby can hear or
  * see a PIN this way. Gives back the gaps between taps in milliseconds.
  */
 export function RhythmPad({ label, onDone }: { label: string; onDone: (gaps: number[]) => void }) {
-  const { c } = useTheme();
+  const c = useSightColors();
   const taps = useRef<number[]>([]);
   const [count, setCount] = useState(0);
   return (

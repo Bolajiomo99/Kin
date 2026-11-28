@@ -34,6 +34,7 @@ class WakeWordService : Service(), RecognitionListener {
     const val EXTRA_CHIME = "chime"
     const val EXTRA_LOW_BATTERY = "pauseLowBattery"
     const val EXTRA_SCREEN_OFF = "screenOff"
+    const val EXTRA_ONLY_MY_VOICE = "onlyMyVoice"
     const val ACTION_PAUSE = "com.bolaji.kin.WAKE_PAUSE"
     private const val MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
     private const val MODEL_DIR = "vosk-model-small-en-us-0.15"
@@ -47,6 +48,9 @@ class WakeWordService : Service(), RecognitionListener {
   private var pauseLowBattery = false
   private var lastWake = 0L
   private var screenOff = true
+  /** Only wake for voices taught in "Your voice and Hey Kin" (checked on the phone). */
+  private var onlyMyVoice = false
+  private var speakerReady = false
   private var screenReceiver: android.content.BroadcastReceiver? = null
 
   override fun onBind(intent: Intent?): IBinder? = null
@@ -66,9 +70,21 @@ class WakeWordService : Service(), RecognitionListener {
     chime = intent?.getBooleanExtra(EXTRA_CHIME, true) ?: chime
     pauseLowBattery = intent?.getBooleanExtra(EXTRA_LOW_BATTERY, false) ?: pauseLowBattery
     screenOff = intent?.getBooleanExtra(EXTRA_SCREEN_OFF, true) ?: screenOff
+    onlyMyVoice = intent?.getBooleanExtra(EXTRA_ONLY_MY_VOICE, false) ?: onlyMyVoice
     running = true
     watchScreen()
-    if (model == null) loadModel() else listen()
+    if (model == null) loadModel()
+    else if (onlyMyVoice && !speakerReady && SpeakerId.load(this).second.isNotEmpty()) {
+      Thread {
+        try {
+          SpeakerId.speakerModel(this)
+          speakerReady = true
+        } catch (e: Exception) {
+          KinBus.emit("wakeError", "speaker model: ${e.message}")
+        }
+        main.post { listen() }
+      }.start()
+    } else listen()
     return START_STICKY
   }
 
@@ -79,6 +95,14 @@ class WakeWordService : Service(), RecognitionListener {
         val dir = File(filesDir, MODEL_DIR)
         if (!File(dir, "am").exists()) download(dir.parentFile!!)
         val m = Model(dir.absolutePath)
+        if (onlyMyVoice && SpeakerId.load(this).second.isNotEmpty()) {
+          try {
+            SpeakerId.speakerModel(this)
+            speakerReady = true
+          } catch (e: Exception) {
+            KinBus.emit("wakeError", "speaker model: ${e.message}")
+          }
+        }
         main.post {
           model = m
           listen()
@@ -154,6 +178,7 @@ class WakeWordService : Service(), RecognitionListener {
     try {
       val grammar = "[\"hey kin\", \"hey ken\", \"hey kim\", \"hi kin\", \"okay kin\", \"[unk]\"]"
       val rec = Recognizer(m, 16000.0f, grammar)
+      if (checkVoice()) rec.setSpkModel(SpeakerId.speakerModel(this))
       speech = SpeechService(rec, 16000.0f).also { it.startListening(this) }
       status = "listening"
     } catch (e: Exception) {
@@ -184,11 +209,26 @@ class WakeWordService : Service(), RecognitionListener {
       else -> Regex("\\b(hey|hi|okay) (kin|ken)\\b").containsMatchIn(text)
     }
     if (!ok || System.currentTimeMillis() - lastWake < 4000) return
+    if (checkVoice()) {
+      // The voice fingerprint only comes with the final result.
+      if (!final) return
+      val vec = SpeakerId.vectorOf(json)
+      lastWake = System.currentTimeMillis()
+      val match = vec?.let { SpeakerId.who(this, it) }
+      if (match == null) {
+        KinBus.emit("wakeStranger", if (vec == null) "short" else "unknown")
+        return
+      }
+      wake(match.name)
+      return
+    }
     lastWake = System.currentTimeMillis()
-    wake()
+    wake(null)
   }
 
-  private fun wake() {
+  private fun checkVoice() = onlyMyVoice && speakerReady && SpeakerId.load(this).second.isNotEmpty()
+
+  private fun wake(who: String?) {
     // Free the microphone so the app can hear what comes next.
     pause(25_000)
     if (chime) {
@@ -205,7 +245,8 @@ class WakeWordService : Service(), RecognitionListener {
       val wl = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "kin:wake")
       wl.acquire(5_000)
     }
-    KinBus.emit("wake")
+    SpeakerId.noteWake(this, who)
+    KinBus.emit("wake", who)
     KinBus.wakeApp(this)
   }
 

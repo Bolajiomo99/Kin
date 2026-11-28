@@ -16,7 +16,7 @@ object VoiceClip {
   private const val RATE = 16_000
 
   @SuppressLint("MissingPermission")
-  fun record(seconds: Double): String {
+  fun samples(seconds: Double): ShortArray {
     val secs = seconds.coerceIn(1.0, 15.0)
     val total = (RATE * secs).toInt()
     val minBuf = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
@@ -38,8 +38,13 @@ object VoiceClip {
       try { rec.stop() } catch (_: Exception) {}
       rec.release()
     }
-    val bytes = ByteBuffer.allocate(read * 2).order(ByteOrder.LITTLE_ENDIAN)
-    for (i in 0 until read) bytes.putShort(samples[i])
+    return if (read == total) samples else samples.copyOf(read)
+  }
+
+  fun record(seconds: Double): String {
+    val samples = samples(seconds)
+    val bytes = ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+    for (s in samples) bytes.putShort(s)
     return Base64.encodeToString(bytes.array(), Base64.NO_WRAP)
   }
 }

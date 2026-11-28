@@ -3,8 +3,8 @@ import { ActivityIndicator, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { sightApi, speak } from '@/lib/sight';
 import { useListen } from '@/lib/listen';
-import { Button, Header, Input, Screen } from '@/ui/kit';
-import { SightAnswer } from '@/ui/SightTile';
+import { Button, Header, Input, Screen } from '@/ui/sight/kit';
+import { SightAnswer } from '@/ui/sight/kit';
 import { useT } from '@/i18n';
 
 // Is this message a scam? Paste it, read it out, or copy it from WhatsApp or SMS first.

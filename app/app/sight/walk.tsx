@@ -5,9 +5,9 @@ import * as Location from 'expo-location';
 import { ApiError } from '@/lib/api';
 import { useListen } from '@/lib/listen';
 import { here, metres, sightApi, speak, type Walk } from '@/lib/sight';
-import { Button, Card, Header, Input, Screen } from '@/ui/kit';
-import { SightAnswer } from '@/ui/SightTile';
-import { Text } from '@/ui/Text';
+import { Button, Card, Header, Input, Screen } from '@/ui/sight/kit';
+import { SightAnswer } from '@/ui/sight/kit';
+import { Text } from '@/ui/sight/kit';
 import { useT } from '@/i18n';
 
 // Walking help: Kin finds the place and says each turn as you reach it.

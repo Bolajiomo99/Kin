@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { here, sightApi, speak } from '@/lib/sight';
-import { Button, Header, Screen } from '@/ui/kit';
-import { SightAnswer } from '@/ui/SightTile';
+import { Button, Header, Screen } from '@/ui/sight/kit';
+import { SightAnswer } from '@/ui/sight/kit';
 import { useT } from '@/i18n';
 
 // Today's weather, said out loud, with warnings for heavy rain, floods or great heat.

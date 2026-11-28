@@ -6,8 +6,8 @@ import { api, ApiError } from '@/lib/api';
 import { faceAnalyzer } from '@/lib/smileFace';
 import { speak } from '@/lib/sight';
 import { setFaceResult } from '@/lib/faceCheck';
-import { Button, Header, Screen } from '@/ui/kit';
-import { Text } from '@/ui/Text';
+import { Button, Header, Screen } from '@/ui/sight/kit';
+import { Text } from '@/ui/sight/kit';
 import { useT } from '@/i18n';
 
 // Face check with Smile ID: the first time it learns your face, after that it checks it's

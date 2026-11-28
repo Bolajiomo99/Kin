@@ -49,6 +49,12 @@ export function routeWish(said: string): SightRoute {
   if (has(t, ['sos', 'help me', 'emergency', 'danger', 'i fell', 'call for help', 'egbami', 'taimake', 'nyere m aka'])) return { pathname: '/sight/sos', params: { kind: 'sos' } };
   if (has(t, ['laptop', 'computer', ' pc '])) return { laptop: said };
   if (has(t, ['send money', 'transfer', 'pay ', 'send ₦', 'send n'])) return { pathname: '/sight/money' };
+  if (has(t, ['job', 'work for me', 'apply', ' cv ', 'interview', 'employ'])) return { pathname: '/sight/jobs' };
+  if (has(t, ['balance', 'my money', 'my account', 'savings', 'save money', 'goal', 'bills', 'my week', 'safety lock', 'spent'])) return { pathname: '/sight/money-care' };
+  if (has(t, [' play', 'game', 'echo trail', 'kin asks', 'quiz'])) return { pathname: '/sight/games' };
+  if (has(t, ['surprise', 'story', 'riddle', 'proverb', 'good news'])) return { pathname: '/sight/today' };
+  if (has(t, ['diary', 'days together', 'what did we do'])) return { pathname: '/sight/diary' };
+  if (has(t, ['my voice', 'hey kin', 'learn my voice', 'family voice'])) return { pathname: '/voice/setup' };
   if (has(t, ['note', 'naira', 'money is this', 'how much money', 'count money', 'cash'])) return { pathname: '/sight/look', params: { mode: 'money' } };
   if (has(t, ['medicine', 'drug', 'tablet', 'pill', 'expiry', 'expire'])) return { pathname: '/sight/look', params: { mode: 'medicine' } };
   if (has(t, ['form', 'fill'])) return { pathname: '/sight/look', params: { mode: 'form' } };

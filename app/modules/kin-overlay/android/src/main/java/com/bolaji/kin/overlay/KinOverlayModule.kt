@@ -69,6 +69,7 @@ class KinOverlayModule : Module() {
         .putExtra(WakeWordService.EXTRA_CHIME, opts["chime"] as? Boolean ?: true)
         .putExtra(WakeWordService.EXTRA_LOW_BATTERY, opts["pauseLowBattery"] as? Boolean ?: false)
         .putExtra(WakeWordService.EXTRA_SCREEN_OFF, opts["screenOff"] as? Boolean ?: true)
+        .putExtra(WakeWordService.EXTRA_ONLY_MY_VOICE, opts["onlyMyVoice"] as? Boolean ?: false)
       ContextCompat.startForegroundService(context, i)
     }
     Function("pauseWakeWord") { ms: Double ->
@@ -127,6 +128,22 @@ class KinOverlayModule : Module() {
         }
       }.start()
     }
+    // ---- "Hey Kin" only for your voice: fingerprints made and kept on the phone
+    AsyncFunction("voiceSample") { seconds: Double, promise: Promise ->
+      Thread {
+        try {
+          val vec = SpeakerId.sample(context, seconds)
+          promise.resolve(vec?.map { it.toDouble() })
+        } catch (e: Exception) {
+          promise.reject("ERR_VOICE", e.message ?: "voice sample failed", e)
+        }
+      }.start()
+    }
+    Function("setVoices") { json: String -> SpeakerId.save(context, json) }
+    Function("clearVoices") { SpeakerId.clear(context) }
+    Function("lastWake") { SpeakerId.lastWake(context) }
+    // ---- money care: bank alerts the phone saw while Kin was closed
+    Function("takeBankAlerts") { KinNotificationListener.takeAlerts().map { mapOf("text" to it.first, "at" to it.second.toDouble()) } }
     // ---- laptop: wake it from sleep on the same Wi-Fi (Wake-on-LAN "magic packet")
     AsyncFunction("wakeOnLan") { macs: List<String>, broadcast: String?, promise: Promise ->
       Thread {
