@@ -8,9 +8,9 @@ import { useSettings } from '@/state/settings';
 import { buzz, speakAndWait, proveItsYou, rhythmMatches, sightApi, speak, spokenAmount, spokenDigits, useSight } from '@/lib/sight';
 import { faceCheck } from '@/lib/faceCheck';
 import { CHECK_LINE, voiceCheck } from '@/lib/voiceprint';
-import { Button, Card, Header, Input, Row, Screen } from '@/ui/kit';
+import { Button, Card, Header, Input, Row, Screen } from '@/ui/sight/kit';
 import { RhythmPad } from '@/ui/RhythmPad';
-import { Text } from '@/ui/Text';
+import { Text } from '@/ui/sight/kit';
 import { useT } from '@/i18n';
 
 // Send money by voice or touch. Kin finds the account name, reads everything back, and

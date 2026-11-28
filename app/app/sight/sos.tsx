@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, Vibration, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useTheme } from '@/theme/ThemeProvider';
+import { useSightColors } from '@/ui/sight/garden';
 import { api } from '@/lib/api';
 import { useSettings } from '@/state/settings';
 import { buzz, quiet, sendSos, speak, useSight } from '@/lib/sight';
-import { Button, Screen } from '@/ui/kit';
+import { Button, Screen } from '@/ui/sight/kit';
 import { Icon } from '@/ui/Icon';
-import { Text } from '@/ui/Text';
+import { Text } from '@/ui/sight/kit';
 import { useT } from '@/i18n';
 
 // SOS: a short countdown you can stop with one tap anywhere, then Kin tells your people
@@ -17,7 +17,7 @@ type Stage = 'counting' | 'sending' | 'sent' | 'cancelled' | 'nobody';
 
 export default function Sos() {
   const t = useT();
-  const { c } = useTheme();
+  const c = useSightColors();
   const { kind = 'sos', auto } = useLocalSearchParams<{ kind?: 'sos' | 'fall'; auto?: string }>();
   const wait = useSettings((s) => (auto ? s.sight.sosCountdown : Math.min(5, s.sight.sosCountdown)));
   const caregivers = useSight((s) => s.caregivers);

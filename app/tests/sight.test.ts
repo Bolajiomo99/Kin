@@ -10,7 +10,11 @@ test('spoken wishes open the right Kin Sight screen', () => {
   assert.deepEqual(routeWish('send money to my sister'), { pathname: '/sight/money' });
   assert.deepEqual(routeWish('open youtube on my laptop'), { laptop: 'open youtube on my laptop' });
   assert.equal((routeWish('take me to the nearest pharmacy') as { pathname: string }).pathname, '/sight/walk');
-  assert.equal(routeWish('tell me a story'), null);
+  assert.deepEqual(routeWish('tell me a story'), { pathname: '/sight/today' });
+  assert.deepEqual(routeWish('find me a job please'), { pathname: '/sight/jobs' });
+  assert.deepEqual(routeWish("what's my balance"), { pathname: '/sight/money-care' });
+  assert.deepEqual(routeWish("let's play a game"), { pathname: '/sight/games' });
+  assert.equal(routeWish('what is the capital of France'), null);
 });
 
 test('numbers said out loud', () => {

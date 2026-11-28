@@ -3,15 +3,15 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import { useTheme } from '@/theme/ThemeProvider';
+import { useSightColors } from '@/ui/sight/garden';
 import { alpha } from '@/theme/tokens';
 import { brainRoute } from '@/brain/agent';
 import { useListen } from '@/lib/listen';
 import { buzz, look, quiet, speak, type LookMode } from '@/lib/sight';
-import { Button, Chip, Header, Screen } from '@/ui/kit';
+import { Button, Chip, Header, Screen } from '@/ui/sight/kit';
 import { Icon } from '@/ui/Icon';
-import { SightAnswer } from '@/ui/SightTile';
-import { Text } from '@/ui/Text';
+import { SightAnswer } from '@/ui/sight/kit';
+import { Text } from '@/ui/sight/kit';
 import { useT } from '@/i18n';
 
 // The camera helper: read text, name naira notes, read medicine labels, describe the room,
@@ -28,7 +28,7 @@ const MODES: { mode: LookMode; label: string; tip: string }[] = [
 
 export default function Look() {
   const t = useT();
-  const { c } = useTheme();
+  const c = useSightColors();
   const params = useLocalSearchParams<{ mode?: LookMode }>();
   const [mode, setMode] = useState<LookMode>(MODES.some((m) => m.mode === params.mode) ? (params.mode as LookMode) : 'read');
   const [perm, ask] = useCameraPermissions();

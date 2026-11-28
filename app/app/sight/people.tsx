@@ -3,8 +3,8 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { ApiError, hasSession } from '@/lib/api';
 import { sightApi, speak, useSight, type Caregiver } from '@/lib/sight';
-import { Button, Card, Header, Input, Label, Row, Screen } from '@/ui/kit';
-import { Text } from '@/ui/Text';
+import { Button, Card, Header, Input, Label, Row, Screen } from '@/ui/sight/kit';
+import { Text } from '@/ui/sight/kit';
 import { useT } from '@/i18n';
 
 // My people: up to five trusted people Kin texts in an SOS or after a fall, and the

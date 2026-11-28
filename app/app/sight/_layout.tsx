@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Redirect, Stack, router, usePathname } from 'expo-router';
 import { Accelerometer } from 'expo-sensors';
-import { useTheme } from '@/theme/ThemeProvider';
+import { useSightColors } from '@/ui/sight/garden';
 import { useSettings } from '@/state/settings';
 import { fallDetector, shakeDetector, useSight } from '@/lib/sight';
 
@@ -9,7 +9,7 @@ import { fallDetector, shakeDetector, useSight } from '@/lib/sight';
 
 
 export default function SightLayout() {
-  const { c } = useTheme();
+  const c = useSightColors();
   const onboarded = useSettings((s) => s.onboarded);
   const prefs = useSettings((s) => s.sight);
   const path = usePathname();
