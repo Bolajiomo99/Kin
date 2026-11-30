@@ -29,6 +29,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22.18
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      # eas reads app.config, which loads the Expo plugins from node_modules.
+      - run: npm ci --ignore-scripts
 
       - name: Find the newest builds
         id: builds
