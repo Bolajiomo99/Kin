@@ -198,7 +198,7 @@ export async function buildApp({ config, store, fetch: fetchImpl = fetch, voiceE
     }
     return auth(req, reply);
   };
-  await creditRoutes(app, { config, store, fetch: fetchImpl, auth: userOrLaptop, onSightCharge: sight.onCharge });
+  await creditRoutes(app, { config, store, fetch: fetchImpl, auth: userOrLaptop, onSightCharge: sight.onCharge, onSightTransfer: sight.onTransfer });
 
   return app;
 }
