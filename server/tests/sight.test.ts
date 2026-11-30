@@ -22,7 +22,7 @@ function makeConfig(env: Record<string, string> = {}, paystack: string | null = 
     databaseUrl: null,
     google: { clientId: 'cid', clientSecret: 'csec' },
     appScheme: 'kin',
-    credits: { anthropicKey: null, model: 'claude-sonnet-5-5', markup: 3, ngnPerUsd: 1600, paystackSecret: paystack, paystackCurrencies: ['NGN'], play: null },
+    credits: { anthropicKey: null, model: 'claude-sonnet-5-5', markup: 3, ngnPerUsd: 1600, paystackSecret: paystack, paystackCurrencies: ['NGN'], flutterwave: null, play: null },
     sight: sightConfig(env),
   };
 }

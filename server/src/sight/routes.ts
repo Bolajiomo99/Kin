@@ -8,7 +8,8 @@ import { checkScam } from './scam.ts';
 import { weatherSource } from './weather.ts';
 import { ussd, voice, type CallState, type LineDeps } from './phoneline.ts';
 import { eagleEngine, MAX_SAMPLES, MIN_SAMPLES, pcmFrom, VOICE_PASS, type VoiceEngine } from './voiceid.ts';
-import { cardPage, chargeSaved, checkLimits, feesFor, listBanks, newRef, resolveAccount, transfer, verifyCharge, type Paystack } from './money.ts';
+import { checkLimits, paystackRail, type Rail } from './money.ts';
+import { flutterwaveRail } from './flutterwave.ts';
 
 // Kin Sight's server side: caregivers and SOS, the phone line (USSD and voice), weather and
 // scam checks, walking directions, the face check and sending money. Every outside service is
@@ -34,7 +35,13 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
   const { config, store, fetch: f, auth } = deps;
   const s = config.sight;
   const weather = weatherSource(f);
-  const paystack: Paystack | null = config.credits.paystackSecret ? { secret: config.credits.paystackSecret, f } : null;
+  // Money moves through Flutterwave or Paystack. Old sends keep the service they started with.
+  const rails = {
+    paystack: config.credits.paystackSecret ? paystackRail({ secret: config.credits.paystackSecret, f }) : null,
+    flutterwave: config.credits.flutterwave ? flutterwaveRail({ secret: config.credits.flutterwave.secret, f }) : null,
+  };
+  const rail: Rail | null = (s.moneyProvider && rails[s.moneyProvider]) || rails.flutterwave || rails.paystack;
+  const railFor = (ref: string): Rail | null => (ref.startsWith('sight_fw_') ? rails.flutterwave : ref.startsWith('sight_') ? rails.paystack : null);
   const faces = new Map<string, { userId: string; pass: boolean; at: number; enrol?: boolean; expect?: string | null }>();
   const calls: CallState = new Map();
 
@@ -63,7 +70,8 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
       maps: !!s.mapsKey,
       face: !!s.smile,
       voiceprint: !!s.picovoiceKey,
-      money: !!paystack,
+      money: !!rail,
+      moneyBy: rail?.name ?? null,
       volunteer: s.volunteer,
       priceFactor: s.priceFactor,
       limits: { daily: s.dailyLimitNgn, newPayee: s.newPayeeLimitNgn },
@@ -379,17 +387,17 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
 
   // ---- Money
 
-  const needPaystack = (reply: FastifyReply) => {
-    if (paystack) return false;
+  const needMoney = (reply: FastifyReply) => {
+    if (rail) return false;
     reply.code(503).send({ error: 'money_not_ready' });
     return true;
   };
 
   app.get('/sight/banks', async (req, reply) => {
     const u = await auth(req, reply);
-    if (!u || needPaystack(reply)) return;
+    if (!u || needMoney(reply)) return;
     try {
-      return { banks: await listBanks(paystack!) };
+      return { banks: await rail!.listBanks() };
     } catch {
       return reply.code(502).send({ error: 'banks_unavailable' });
     }
@@ -399,20 +407,20 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
 
   app.post<{ Body: { bankCode?: string; bankName?: string; account?: string; amount?: number } }>('/sight/money/review', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
     const u = await auth(req, reply);
-    if (!u || needPaystack(reply)) return;
+    if (!u || needMoney(reply)) return;
     const bankCode = String(req.body?.bankCode ?? '');
     const account = String(req.body?.account ?? '').replace(/\D/g, '');
     const amount = Math.round(Number(req.body?.amount));
     if (!Number.isFinite(amount) || amount < 100 || amount > 5_000_000) return reply.code(400).send({ error: 'bad_amount' });
-    const name = await resolveAccount(paystack!, bankCode, account);
+    const name = await rail!.resolveAccount(bankCode, account);
     if (!name) return reply.code(404).send({ error: 'account_not_found' });
     const p = await profileOf(u.id);
     const payee = `${bankCode}:${account}`;
     const lim = await checkLimits(store, u.id, payee, amount, { daily: s.dailyLimitNgn, newPayee: s.newPayeeLimitNgn }, p.payees);
     if (!lim.ok) return reply.code(409).send({ error: lim.reason, most: lim.most, name });
-    const fees = feesFor(amount);
+    const fees = rail!.fees(amount);
     const bankName = String(req.body?.bankName ?? '').slice(0, 60);
-    const claim: SendClaim = { kind: 'sight-send', sub: u.id, ref: newRef(), bankCode, bankName, account, name, amount };
+    const claim: SendClaim = { kind: 'sight-send', sub: u.id, ref: `${rail!.prefix}${randomUUID()}`, bankCode, bankName, account, name, amount };
     const masked = `${account.slice(0, 3)}…${account.slice(-3)}`;
     return {
       token: signToken(claim, config.jwtSecret, SEND_TTL),
@@ -432,18 +440,20 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
     const send = await store.getSend(ref);
     if (!send) return { status: 'unknown' };
     if (send.status === 'sent' || send.status === 'failed') return { status: send.status, detail: send.detail };
-    const fees = feesFor(send.amountNgn);
+    const r = railFor(ref);
+    if (!r) return { status: send.status, detail: 'money_not_ready' };
+    const fees = r.fees(send.amountNgn);
     if (send.status === 'waiting' || send.status === 'charging') {
-      const v = await verifyCharge(paystack!, ref);
+      const v = await r.verifyCharge(ref);
       if (!v.paid) return { status: send.status, detail: v.pending ? 'waiting_for_payment' : send.detail };
-      if (v.amountKobo !== fees.total * 100) {
+      if (Math.round(v.amountNgn * 100) !== fees.total * 100) {
         await store.updateSend(ref, { status: 'failed', detail: 'amount_mismatch' });
         return { status: 'failed', detail: 'amount_mismatch' };
       }
-      if (v.authorization && v.reusable) await store.putSight(send.userId, { cardSealed: seal(JSON.stringify({ code: v.authorization, email }), config.encryptionKey) });
+      if (v.token) await store.putSight(send.userId, { cardSealed: seal(JSON.stringify({ code: v.token, email, rail: r.name }), config.encryptionKey) });
       await store.updateSend(ref, { status: 'sending' });
     }
-    const t = await transfer(paystack!, send);
+    const t = await r.transfer(send);
     if (t.ok) {
       const p = await profileOf(send.userId);
       await store.updateSend(ref, { status: 'sent', detail: t.status });
@@ -457,7 +467,7 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
 
   app.post<{ Body: { token?: string; proof?: { method?: string; faceJob?: string; voiceJob?: string } } }>('/sight/money/send', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
     const u = await auth(req, reply);
-    if (!u || needPaystack(reply)) return;
+    if (!u || needMoney(reply)) return;
     const c = verifyToken<SendClaim>(String(req.body?.token ?? ''), config.jwtSecret);
     if (!c || c.kind !== 'sight-send' || c.sub !== u.id) return reply.code(400).send({ error: 'expired' });
     const method = String(req.body?.proof?.method ?? '');
@@ -484,42 +494,47 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
     if (!lim.ok) return reply.code(409).send({ error: lim.reason, most: lim.most });
     const send = { ref: c.ref, userId: u.id, amountNgn: c.amount, payee, payeeName: c.name, status: 'waiting' as const, detail: null, createdAt: new Date() };
     if (!(await store.createSend(send))) return { ...(await advance(c.ref, u.email)), ref: c.ref };
-    const fees = feesFor(c.amount);
+    // The review token was made for one service; finish on that one even if the default changed since.
+    const r = railFor(c.ref);
+    if (!r) return reply.code(503).send({ error: 'money_not_ready' });
+    const fees = r.fees(c.amount);
     if (p.cardSealed) {
-      let card: { code: string; email: string } | null = null;
+      let card: { code: string; email: string; rail?: string } | null = null;
       try {
         card = JSON.parse(unseal(p.cardSealed, config.encryptionKey));
       } catch {}
-      if (card) {
+      // A saved card only works with the service that saved it (older cards are Paystack's).
+      if (card && (card.rail ?? 'paystack') === r.name) {
         await store.updateSend(c.ref, { status: 'charging' });
-        const r = await chargeSaved(paystack!, card.email, card.code, send, fees.total);
-        if (!r.ok || r.data?.status === 'failed') {
-          await store.updateSend(c.ref, { status: 'failed', detail: r.data?.gateway_response ?? r.message });
+        const res = await r.chargeSaved(card.email, card.code, send, fees.total);
+        if (res.declined) {
+          await store.updateSend(c.ref, { status: 'failed', detail: res.detail });
           return { status: 'failed', detail: 'card_declined', ref: c.ref };
         }
         return { ...(await advance(c.ref, card.email)), ref: c.ref };
       }
     }
-    const url = await cardPage(paystack!, u.email, send, fees.total, `${config.publicUrl}/sight/money/done`);
+    const url = await r.cardPage(u.email, send, fees.total, `${config.publicUrl}/sight/money/done`);
     if (!url) {
-      await store.updateSend(c.ref, { status: 'failed', detail: 'paystack_error' });
-      return reply.code(502).send({ error: 'paystack_error' });
+      await store.updateSend(c.ref, { status: 'failed', detail: `${r.name}_error` });
+      return reply.code(502).send({ error: `${r.name}_error` });
     }
     return { status: 'waiting', payUrl: url, ref: c.ref };
   });
 
   app.get<{ Querystring: { ref?: string } }>('/sight/money/status', async (req, reply) => {
     const u = await auth(req, reply);
-    if (!u || needPaystack(reply)) return;
+    if (!u || needMoney(reply)) return;
     const send = await store.getSend(String(req.query.ref ?? ''));
     if (!send || send.userId !== u.id) return reply.code(404).send({ error: 'unknown_send' });
     return advance(send.ref, u.email);
   });
 
-  app.get<{ Querystring: { reference?: string; trxref?: string } }>('/sight/money/done', async (req, reply) => {
-    const ref = String(req.query.reference ?? req.query.trxref ?? '');
+  // Paystack comes back with ?reference=, Flutterwave with ?tx_ref=.
+  app.get<{ Querystring: { reference?: string; trxref?: string; tx_ref?: string } }>('/sight/money/done', async (req, reply) => {
+    const ref = String(req.query.reference ?? req.query.trxref ?? req.query.tx_ref ?? '');
     const send = ref.startsWith('sight_') ? await store.getSend(ref) : null;
-    if (send && paystack) {
+    if (send && railFor(ref)) {
       const user = await store.userById(send.userId);
       if (user) await advance(ref, user.email).catch(() => {});
     }
@@ -572,12 +587,21 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
     });
   });
 
-  /** For the Paystack webhook: a Kin Sight charge just succeeded. */
+  /** For the payment webhooks. */
   return {
+    /** A Kin Sight charge just succeeded. */
     async onCharge(ref: string) {
       const send = await store.getSend(ref);
       const user = send && (await store.userById(send.userId));
-      if (send && user && paystack) await advance(ref, user.email);
+      if (send && user && railFor(ref)) await advance(ref, user.email);
+    },
+    /** Flutterwave says how a transfer ended. A failed one after the person paid is kept for a person to sort out. */
+    async onTransfer(ref: string, status: string) {
+      const send = await store.getSend(ref);
+      if (!send) return;
+      const st = status.toUpperCase();
+      if (st === 'SUCCESSFUL') await store.updateSend(ref, { status: 'sent', detail: 'successful' });
+      else if (st === 'FAILED') await store.updateSend(ref, { status: 'failed', detail: 'transfer_failed_after_payment' });
     },
   };
 }
