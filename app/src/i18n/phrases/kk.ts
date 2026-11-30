@@ -120,7 +120,7 @@ export const kk: Record<string, string> = {
   'Create account': 'Аккаунт жасау',
   'Create an account': 'Аккаунт жасау',
   'Credits are almost ready. Check back soon!': 'Кредиттер дайын болуға жақын. Жақында қайта кір!',
-  "Credits don't expire.": 'Кредиттердің мерзімі бітпейді.',
+  "Credits never expire and can't be refunded, so anything you don't use stays for later.": "Кредиттердің мерзімі ешқашан бітпейді және олар қайтарылмайды, сондықтан пайдаланбағаныңыз кейінге қалады.",
   'Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.':
     'Кредиттер болса, өз Claude кілтіңсіз толық әрі ақылды жауап беремін. Оларсыз да қарапайым сұрақтарға Уикипедия мен интернеттен тегін жауап беремін.',
   DAILY: 'КҮН САЙЫН',

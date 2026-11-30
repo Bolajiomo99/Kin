@@ -71,7 +71,7 @@ export const ar: Record<string, string> = {
   'Create account': 'إنشاء حساب',
   'Create an account': 'أنشئ حسابًا',
   'Credits are almost ready. Check back soon!': 'الرصيد سيكون جاهزًا قريبًا. عد لاحقًا!',
-  "Credits don't expire.": 'الرصيد لا تنتهي صلاحيته.',
+  "Credits never expire and can't be refunded, so anything you don't use stays for later.": "الرصيد لا تنتهي صلاحيته أبدًا ولا يمكن استرداده، فما لا تستخدمه يبقى لك لاحقًا.",
   'Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.':
     'الرصيد يتيح لي أن أعطيك إجابات ذكية كاملة دون مفتاح Claude خاص بك. وبدونه ما زلت أجيب عن الأسئلة السريعة مجانًا من ويكيبيديا والويب.',
   DAILY: 'يوميًا',

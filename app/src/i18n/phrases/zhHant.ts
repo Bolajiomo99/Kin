@@ -118,7 +118,7 @@ export const zhHant: Record<string, string> = {
   "Create account": "創建帳戶",
   "Create an account": "創建帳戶",
   "Credits are almost ready. Check back soon!": "點數功能馬上就好，稍後再來看看！",
-  "Credits don't expire.": "點數永不過期。",
+  "Credits never expire and can't be refunded, so anything you don't use stays for later.": "點數永不過期，也不能退款，沒用完的會一直留著以後用。",
   "Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.": "有了點數，不用你自己的 Claude 金鑰我也能給出完整聰明的回答。沒有點數時，我仍會用維基百科和網路免費回答簡單問題。",
   "DAILY": "每天",
   "DAYS": "天數",

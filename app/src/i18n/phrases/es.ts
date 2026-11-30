@@ -71,7 +71,7 @@ export const es: Record<string, string> = {
   'Create account': 'Crear cuenta',
   'Create an account': 'Crear una cuenta',
   'Credits are almost ready. Check back soon!': 'Los créditos están casi listos. ¡Vuelve pronto!',
-  "Credits don't expire.": 'Los créditos no caducan.',
+  "Credits never expire and can't be refunded, so anything you don't use stays for later.": "Los créditos nunca caducan y no se reembolsan, así que lo que no uses se queda para después.",
   'Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.':
     'Con créditos te doy respuestas completas e inteligentes sin tu propia clave de Claude. Sin ellos, igual respondo gratis preguntas rápidas con Wikipedia y la web.',
   DAILY: 'CADA DÍA',

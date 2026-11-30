@@ -120,7 +120,7 @@ export const uz: Record<string, string> = {
   'Create account': 'Hisob yaratish',
   'Create an account': 'Hisob yaratish',
   'Credits are almost ready. Check back soon!': 'Kreditlar deyarli tayyor. Tez orada qayta kiring!',
-  "Credits don't expire.": 'Kreditlar muddati tugamaydi.',
+  "Credits never expire and can't be refunded, so anything you don't use stays for later.": "Kreditlar muddati hech qachon tugamaydi va ular qaytarilmaydi, ishlatmaganingiz keyinga qoladi.",
   'Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.':
     'Kreditlar bilan oʻz Claude kalitingizsiz toʻliq va aqlli javob beraman. Ularsiz ham oddiy savollarga Vikipediya va internetdan bepul javob beraman.',
   DAILY: 'HAR KUNI',

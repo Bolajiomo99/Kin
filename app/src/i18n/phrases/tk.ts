@@ -120,7 +120,7 @@ export const tk: Record<string, string> = {
   'Create account': 'Hasap döret',
   'Create an account': 'Hasap döret',
   'Credits are almost ready. Check back soon!': 'Kreditler taýýar diýen ýaly. Ýakynda ýene gir!',
-  "Credits don't expire.": 'Kreditleriň möhleti gutarmaýar.',
+  "Credits never expire and can't be refunded, so anything you don't use stays for later.": "Kreditleriň möhleti hiç haçan gutarmaýar we olar yzyna gaýtarylmaýar, ulanmadyklaryňyz soňa galýar.",
   'Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.':
     'Kreditler bilen öz Claude açaryň bolmasa-da doly we akylly jogap berýärin. Olarsyz hem ýönekeý soraglara Wikipediýadan we internetden mugt jogap berýärin.',
   DAILY: 'HER GÜN',

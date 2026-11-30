@@ -120,7 +120,7 @@ export const tt: Record<string, string> = {
   'Create account': 'Хисап булдыру',
   'Create an account': 'Хисап булдыру',
   'Credits are almost ready. Check back soon!': 'Кредитлар әзер диярлек. Тиздән кабат кер!',
-  "Credits don't expire.": 'Кредитларның вакыты чыкмый.',
+  "Credits never expire and can't be refunded, so anything you don't use stays for later.": "Кредитларның вакыты беркайчан да чыкмый һәм алар кайтарылмый, кулланмаганыгыз соңга кала.",
   'Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.':
     'Кредитлар белән үз Claude ачкычың булмаса да тулы һәм акыллы җавап бирәм. Алардан башка да гади сорауларга Википедиядән һәм интернеттан бушлай җавап бирәм.',
   DAILY: 'КӨН САЕН',
