@@ -71,7 +71,7 @@ export const fr: Record<string, string> = {
   'Create account': 'Créer un compte',
   'Create an account': 'Créer un compte',
   'Credits are almost ready. Check back soon!': 'Les crédits sont presque prêts. Reviens bientôt !',
-  "Credits don't expire.": 'Les crédits n’expirent pas.',
+  "Credits never expire and can't be refunded, so anything you don't use stays for later.": "Les crédits n’expirent jamais et ne sont pas remboursables : ce que tu n’utilises pas reste pour plus tard.",
   'Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.':
     'Les crédits me permettent de te donner des réponses complètes et intelligentes sans ta propre clé Claude. Sans eux, je réponds quand même gratuitement aux questions simples grâce à Wikipédia et au web.',
   DAILY: 'CHAQUE JOUR',

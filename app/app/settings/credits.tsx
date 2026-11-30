@@ -91,7 +91,7 @@ export default function Credits() {
           })}
           {note ? <Text center>{note}</Text> : null}
           <Text v="bodyS" color="textSecondary">
-            {play ? t('Paid securely through Google Play, in your own currency.') : t('Paid securely with Paystack: card, bank transfer or USSD.')} {t("Credits don't expire.")}
+            {play ? t('Paid securely through Google Play, in your own currency.') : t('Paid securely with Paystack: card, bank transfer or USSD.')} {t("Credits never expire and can't be refunded, so anything you don't use stays for later.")}
           </Text>
           {!play && converted ? (
             <Text v="bodyS" color="textSecondary">
