@@ -541,4 +541,8 @@ export const uz: Record<string, string> = {
   "Listening for \"Hey Kin\"": "“Hey Kin” deyishingizni kutyapman",
   "I'm listening…": "Tinglayapman…",
   "Kin is here": "Kin shu yerda",
+  'Paid securely with Flutterwave: card, bank transfer or USSD.': 'Flutterwave orqali xavfsiz toʻlov: karta, bank oʻtkazmasi yoki USSD.',
+  'Prices in your currency are a guide, using today’s exchange rate. Flutterwave charges the amount after "you pay", and your bank changes it into your money, so your statement can differ a little.':
+    'Valyutangizdagi narxlar bugungi kurs boʻyicha taxminiy. Flutterwave “toʻlaysiz” soʻzidan keyingi summani yechadi, bankingiz uni valyutangizga aylantiradi, shuning uchun koʻchirmada biroz farq boʻlishi mumkin.',
+  'Pay with': 'To‘lov usuli',
 };

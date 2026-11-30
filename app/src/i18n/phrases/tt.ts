@@ -541,4 +541,8 @@ export const tt: Record<string, string> = {
   "Listening for \"Hey Kin\"": "“Hey Kin” дигәнне көтәм",
   "I'm listening…": "Тыңлыйм…",
   "Kin is here": "Kin монда",
+  'Paid securely with Flutterwave: card, bank transfer or USSD.': 'Flutterwave аша куркынычсыз түләү: карта, банк күчерүе яки USSD.',
+  'Prices in your currency are a guide, using today’s exchange rate. Flutterwave charges the amount after "you pay", and your bank changes it into your money, so your statement can differ a little.':
+    'Валютаңдагы бәяләр бүгенге курс буенча якынча. Flutterwave “түлисең” сүзеннән соңгы сумманы ала, банкың аны үз валютаңа алыштыра, шуңа өземтәдә бераз аерма булырга мөмкин.',
+  'Pay with': 'Түләү ысулы',
 };

@@ -526,4 +526,8 @@ export const zhHant: Record<string, string> = {
   "Listening for \"Hey Kin\"": "正在聽「Hey Kin」",
   "I'm listening…": "我在聽…",
   "Kin is here": "Kin 在這裡",
+  'Paid securely with Flutterwave: card, bank transfer or USSD.': '透過 Flutterwave 安全付款：金融卡、轉帳或 USSD。',
+  'Prices in your currency are a guide, using today’s exchange rate. Flutterwave charges the amount after "you pay", and your bank changes it into your money, so your statement can differ a little.':
+    '按你的貨幣顯示的價格只是參考，用的是今天的匯率。Flutterwave 按「需支付」後面的金額收費，再由你的銀行換算成你的貨幣，所以帳單金額可能略有不同。',
+  'Pay with': '付款方式',
 };
