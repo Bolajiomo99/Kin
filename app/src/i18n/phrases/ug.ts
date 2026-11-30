@@ -120,7 +120,7 @@ export const ug: Record<string, string> = {
   'Create account': 'ھېسابات قۇرۇش',
   'Create an account': 'ھېسابات قۇرۇش',
   'Credits are almost ready. Check back soon!': 'كرېدىتلار تەييار بولاي دەپ قالدى. يېقىندا قايتا كىرىڭ!',
-  "Credits don't expire.": 'كرېدىتلارنىڭ ۋاقتى توشمايدۇ.',
+  "Credits never expire and can't be refunded, so anything you don't use stays for later.": "كرېدىتلارنىڭ ۋاقتى ھەرگىز توشمايدۇ ۋە قايتۇرۇلمايدۇ، ئىشلەتمىگىنىڭىز كېيىنگە قالىدۇ.",
   'Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.':
     'كرېدىت بولسا، ئۆز Claude ئاچقۇچىڭىز بولمىسىمۇ تولۇق ۋە ئەقىللىق جاۋاب بېرىمەن. ئۇلارسىزمۇ ئاددىي سوئاللارغا ۋىكىپېدىيە ۋە توردىن ھەقسىز جاۋاب بېرىمەن.',
   DAILY: 'ھەر كۈنى',

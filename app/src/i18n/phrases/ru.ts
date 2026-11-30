@@ -120,7 +120,7 @@ export const ru: Record<string, string> = {
   'Create account': 'Создать аккаунт',
   'Create an account': 'Создать аккаунт',
   'Credits are almost ready. Check back soon!': 'Кредиты почти готовы. Загляни чуть позже!',
-  "Credits don't expire.": 'Кредиты не сгорают.',
+  "Credits never expire and can't be refunded, so anything you don't use stays for later.": "Кредиты никогда не сгорают и не возвращаются, так что всё неиспользованное остаётся на потом.",
   'Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.':
     'С кредитами я даю полные, умные ответы без твоего ключа Claude. Без них я всё равно бесплатно отвечаю на короткие вопросы с помощью Википедии и интернета.',
   DAILY: 'КАЖДЫЙ ДЕНЬ',

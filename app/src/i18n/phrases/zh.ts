@@ -71,7 +71,7 @@ export const zh: Record<string, string> = {
   'Create account': '创建账户',
   'Create an account': '创建账户',
   'Credits are almost ready. Check back soon!': '点数功能马上就好，稍后再来看看！',
-  "Credits don't expire.": '点数永不过期。',
+  "Credits never expire and can't be refunded, so anything you don't use stays for later.": "点数永不过期，也不能退款，没用完的会一直留着以后用。",
   'Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.':
     '有了点数，不用你自己的 Claude 密钥我也能给出完整聪明的回答。没有点数时，我仍会用维基百科和网络免费回答简单问题。',
   DAILY: '每天',

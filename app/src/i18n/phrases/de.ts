@@ -71,7 +71,7 @@ export const de: Record<string, string> = {
   'Create account': 'Konto erstellen',
   'Create an account': 'Konto erstellen',
   'Credits are almost ready. Check back soon!': 'Guthaben ist fast bereit. Schau bald wieder vorbei!',
-  "Credits don't expire.": 'Guthaben verfällt nicht.',
+  "Credits never expire and can't be refunded, so anything you don't use stays for later.": "Guthaben verfällt nie und wird nicht erstattet. Was du nicht nutzt, bleibt für später.",
   'Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.':
     'Mit Guthaben gebe ich dir ausführliche, kluge Antworten, auch ohne eigenen Claude-Schlüssel. Ohne Guthaben beantworte ich kurze Fragen trotzdem gratis mit Wikipedia und dem Web.',
   DAILY: 'TÄGLICH',

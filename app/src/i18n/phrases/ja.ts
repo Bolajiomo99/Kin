@@ -120,7 +120,7 @@ export const ja: Record<string, string> = {
   'Create account': 'アカウントを作成',
   'Create an account': 'アカウントを作成',
   'Credits are almost ready. Check back soon!': 'クレジットはもうすぐ使えるよ。また見に来てね！',
-  "Credits don't expire.": 'クレジットに有効期限はありません。',
+  "Credits never expire and can't be refunded, so anything you don't use stays for later.": "クレジットに有効期限はなく、返金もできません。使わなかった分はあとで使えます。",
   'Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.':
     'クレジットがあれば、自分の Claude キーがなくても、くわしくて賢い答えを出せるよ。なくても、ちょっとした質問なら Wikipedia や Web で無料で答えるね。',
   DAILY: '毎日',

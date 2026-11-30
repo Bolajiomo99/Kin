@@ -120,7 +120,7 @@ export const vi: Record<string, string> = {
   'Create account': 'Tạo tài khoản',
   'Create an account': 'Tạo tài khoản',
   'Credits are almost ready. Check back soon!': 'Tín dụng sắp có rồi. Quay lại sau nhé!',
-  "Credits don't expire.": 'Tín dụng không hết hạn.',
+  "Credits never expire and can't be refunded, so anything you don't use stays for later.": "Tín dụng không bao giờ hết hạn và không được hoàn tiền, nên phần bạn chưa dùng vẫn còn để dùng sau.",
   'Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.':
     'Có tín dụng, mình trả lời đầy đủ và thông minh mà không cần khóa Claude riêng. Không có, mình vẫn trả lời nhanh miễn phí từ Wikipedia và web.',
   DAILY: 'HẰNG NGÀY',

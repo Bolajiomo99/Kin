@@ -120,7 +120,7 @@ export const ko: Record<string, string> = {
   'Create account': '계정 만들기',
   'Create an account': '계정 만들기',
   'Credits are almost ready. Check back soon!': '크레딧이 거의 준비됐어요. 곧 다시 확인해 주세요!',
-  "Credits don't expire.": '크레딧은 만료되지 않아요.',
+  "Credits never expire and can't be refunded, so anything you don't use stays for later.": "크레딧은 만료되지 않고 환불되지 않아요. 쓰지 않은 크레딧은 나중에 쓸 수 있어요.",
   'Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.':
     '크레딧이 있으면 내 Claude 키 없이도 자세하고 똑똑하게 대답할 수 있어요. 크레딧이 없어도 간단한 질문은 위키백과와 웹으로 무료로 대답해요.',
   DAILY: '매일',

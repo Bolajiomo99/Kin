@@ -71,7 +71,7 @@ export const pcm: Record<string, string> = {
   'Create account': 'Create account',
   'Create an account': 'Create account',
   'Credits are almost ready. Check back soon!': 'Credits never ready finish. Check back soon!',
-  "Credits don't expire.": 'Credits no dey expire.',
+  "Credits never expire and can't be refunded, so anything you don't use stays for later.": "Credits no dey expire and we no dey refund dem, so anyhow wey you no use, e go still dey for later.",
   'Credits let me give you full, smart answers without your own Claude key. Without them I still answer quick questions for free from Wikipedia and the web.':
     'Credits dey make me give you full, sharp answer even if you no get your own Claude key. If you no get am, I go still answer quick question free from Wikipedia and the web.',
   DAILY: 'EVERY DAY',
