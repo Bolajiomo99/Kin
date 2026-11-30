@@ -9,16 +9,20 @@ import { priceCurrency } from '@/lib/money';
 
 export type Money = { currency: string; amount: number };
 /**
- * `price` is what the person actually pays (Paystack charges in naira unless the owner has
+ * `price` is what the person actually pays (Paystack or Flutterwave charges in naira unless the owner has
  * switched on their currency). `local` is the same price in their own currency, for reference,
  * when the two differ. `playPrice` is Google Play's own price text, already in their currency.
  */
 export type Pack = { id: string; naira: number; credits: number; playProduct: string; price?: Money; local?: Money | null; playPrice?: string };
-type Info = { balance: number; packs: Pack[]; ready: boolean; paystack: boolean; play: boolean; currency?: string };
+export type Via = 'paystack' | 'flutterwave';
+type Info = { balance: number; packs: Pack[]; ready: boolean; paystack: boolean; flutterwave: boolean; via?: Via; play: boolean; currency?: string };
 
 type Credits = Info & {
   loaded: boolean;
   buying: string | null;
+  /** Which payment service the person picked on the website builds (Flutterwave or Paystack). */
+  payWith: Via | null;
+  setPayWith: (v: Via) => void;
   refresh: () => Promise<void>;
   setBalance: (n: number) => void;
   /** Resolves true when credits were added. */
@@ -33,24 +37,31 @@ export const useCredits = create<Credits>()((set, get) => ({
   packs: [],
   ready: false,
   paystack: false,
+  flutterwave: false,
+  payWith: null,
   play: false,
   loaded: false,
   buying: null,
   refresh: async () => {
     if (!hasSession()) return set({ loaded: true, balance: 0 });
     try {
-      const info = await api<Info>(`/credits?currency=${encodeURIComponent(priceCurrency())}`);
+      const want = get().payWith;
+      const info = await api<Info>(`/credits?currency=${encodeURIComponent(priceCurrency())}${want ? `&via=${want}` : ''}`);
       // On the Play build, Google shows the price in the person's own currency; ask it for the text.
       if (isPlayBuild()) {
         const prices = await playPrices(info.packs.map((p) => p.playProduct)).catch(() => ({}) as Record<string, string>);
         info.packs = info.packs.map((p) => ({ ...p, playPrice: prices[p.playProduct] }));
       }
-      set({ ...info, loaded: true });
+      set({ ...info, payWith: info.via ?? want, loaded: true });
     } catch {
       set({ loaded: true });
     }
   },
   setBalance: (balance) => set({ balance }),
+  setPayWith: (payWith) => {
+    set({ payWith });
+    get().refresh();
+  },
   buy: async (pack) => {
     if (get().buying) return false;
     set({ buying: pack.id });
@@ -61,10 +72,11 @@ export const useCredits = create<Credits>()((set, get) => ({
         set({ balance });
         return true;
       }
-      const { url, reference } = await api<{ url: string; reference: string }>('/credits/paystack/start', { body: { pack: pack.id, currency: priceCurrency() } });
+      const via: Via = get().payWith ?? (get().paystack ? 'paystack' : 'flutterwave');
+      const { url, reference } = await api<{ url: string; reference: string }>(`/credits/${via}/start`, { body: { pack: pack.id, currency: priceCurrency() } });
       await WebBrowser.openAuthSessionAsync(url, 'kin://credits');
-      // Whatever happened in the browser, ask the server what Paystack says.
-      const r = await api<{ result: string; balance: number }>(`/credits/paystack/check?reference=${encodeURIComponent(reference)}`);
+      // Whatever happened in the browser, ask the server what Paystack or Flutterwave says.
+      const r = await api<{ result: string; balance: number }>(`/credits/${via}/check?reference=${encodeURIComponent(reference)}`);
       set({ balance: r.balance });
       return r.result === 'ok';
     } catch {

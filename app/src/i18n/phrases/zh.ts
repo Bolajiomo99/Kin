@@ -492,4 +492,8 @@ export const zh: Record<string, string> = {
   "Listening for \"Hey Kin\"": "正在听“Hey Kin”",
   "I'm listening…": "我在听…",
   "Kin is here": "Kin 在这里",
+  'Paid securely with Flutterwave: card, bank transfer or USSD.': '通过 Flutterwave 安全付款：银行卡、转账或 USSD。',
+  'Prices in your currency are a guide, using today’s exchange rate. Flutterwave charges the amount after "you pay", and your bank changes it into your money, so your statement can differ a little.':
+    '按你的货币显示的价格只是参考，用的是今天的汇率。Flutterwave 按“需支付”后面的金额收费，再由你的银行换算成你的货币，所以账单金额可能略有不同。',
+  'Pay with': '支付方式',
 };

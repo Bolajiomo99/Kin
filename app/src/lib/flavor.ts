@@ -6,7 +6,7 @@ export function hasPhoneHelper(): boolean {
   return Constants.expoConfig?.extra?.helper === true;
 }
 
-/** The Play Store build has to sell credits through Google Play Billing; the website builds use Paystack. */
+/** The Play Store build has to sell credits through Google Play Billing; the website builds use Paystack or Flutterwave. */
 export function isPlayBuild(): boolean {
   return Constants.expoConfig?.extra?.flavor !== 'full';
 }

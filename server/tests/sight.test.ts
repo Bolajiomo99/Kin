@@ -8,12 +8,13 @@ import { checkScam } from '../src/sight/scam.ts';
 import { alertsFor, shape, type Hour } from '../src/sight/weather.ts';
 import { normalPhone } from '../src/sight/at.ts';
 import { feesFor } from '../src/sight/money.ts';
+import { flutterwaveFees } from '../src/sight/flutterwave.ts';
 
 process.env.NODE_ENV = 'test';
 
 const json = (b: object, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
 
-function makeConfig(env: Record<string, string> = {}, paystack: string | null = null): Config {
+function makeConfig(env: Record<string, string> = {}, paystack: string | null = null, flutterwave: string | null = null): Config {
   return {
     port: 0,
     publicUrl: 'https://api.test',
@@ -22,7 +23,7 @@ function makeConfig(env: Record<string, string> = {}, paystack: string | null = 
     databaseUrl: null,
     google: { clientId: 'cid', clientSecret: 'csec' },
     appScheme: 'kin',
-    credits: { anthropicKey: null, model: 'claude-sonnet-5-5', markup: 3, ngnPerUsd: 1600, paystackSecret: paystack, paystackCurrencies: ['NGN'], play: null },
+    credits: { anthropicKey: null, model: 'claude-sonnet-5-5', markup: 3, ngnPerUsd: 1600, paystackSecret: paystack, paystackCurrencies: ['NGN'], flutterwave: flutterwave ? { secret: flutterwave, secretHash: 'kin-hash', currencies: ['NGN'] } : null, play: null },
     sight: sightConfig(env),
   };
 }
@@ -40,6 +41,23 @@ function fakeWorld() {
     if (u.includes('/version1/messaging')) {
       const to = new URLSearchParams(body).get('to')!.split(',');
       return json({ SMSMessageData: { Recipients: to.map((n) => ({ number: n, status: 'Success', statusCode: 101 })) } });
+    }
+    if (u.startsWith('https://api.flutterwave.com/v3/')) {
+      const path = u.slice('https://api.flutterwave.com/v3'.length);
+      if (path === '/banks/NG') return json({ status: 'success', data: [{ id: 1, code: '044', name: 'Access Bank' }] });
+      if (path === '/accounts/resolve') return JSON.parse(body).account_number === '0123456789' ? json({ status: 'success', data: { account_name: 'NGOZI OKAFOR' } }) : json({ status: 'error', message: 'Sorry, recipient account could not be validated' }, 400);
+      if (path === '/payments') return json({ status: 'success', data: { link: 'https://checkout.flutterwave.com/pay/abc' } });
+      if (path.startsWith('/transactions/verify_by_reference')) {
+        const ref = new URL(u).searchParams.get('tx_ref');
+        return json({ status: 'success', data: { status: 'successful', tx_ref: ref, currency: 'NGN', amount: flutterwaveFees(5000).total, card: { token: 'flw-t-1' } } });
+      }
+      if (path === '/tokenized-charges') return json({ status: 'success', data: { status: 'successful' } });
+      if (path === '/transfers') {
+        const ref = JSON.parse(body).reference;
+        if (transfers.has(ref)) return json({ status: 'error', message: 'Transfer reference already exists' }, 400);
+        transfers.add(ref);
+        return json({ status: 'success', data: { id: 7, status: 'NEW' } });
+      }
     }
     if (u.includes('/bank/resolve')) return u.includes('0123456789') ? json({ status: true, data: { account_name: 'NGOZI OKAFOR' } }) : json({ status: false, message: 'Could not resolve' }, 422);
     if (u.includes('/transaction/initialize')) return json({ status: true, data: { authorization_url: 'https://checkout.paystack.com/abc' } });
@@ -162,6 +180,54 @@ test('money: read back the name, prove it, pay once, send once', async () => {
 
   const prof = (await app.inject({ method: 'GET', url: '/sight/profile', headers: h })).json();
   assert.equal(prof.savedCard, true);
+});
+
+test('money through Flutterwave: same steps, and the saved card pays next time with no screen', async () => {
+  const { createHmac } = await import('node:crypto');
+  const { app, world, h } = await setup(makeConfig(AT, 'sk_test_x', 'FLWSECK_TEST-x'));
+  assert.equal((await app.inject({ method: 'GET', url: '/sight/status', headers: h })).json().moneyBy, 'flutterwave');
+  assert.deepEqual((await app.inject({ method: 'GET', url: '/sight/banks', headers: h })).json().banks, [{ name: 'Access Bank', code: '044' }]);
+  const review = async () => (await app.inject({ method: 'POST', url: '/sight/money/review', headers: h, payload: { bankCode: '044', bankName: 'Access Bank', account: '0123456789', amount: 5000 } })).json();
+  const rev = await review();
+  assert.equal(rev.name, 'NGOZI OKAFOR');
+  assert.equal(rev.fees.total, flutterwaveFees(5000).total);
+
+  const first = (await app.inject({ method: 'POST', url: '/sight/money/send', headers: h, payload: { token: rev.token, proof: { method: 'fingerprint' } } })).json();
+  assert.equal(first.status, 'waiting');
+  assert.match(first.payUrl, /flutterwave/);
+  assert.match(first.ref, /^sight_fw_/);
+  // Flutterwave brings the person back with ?tx_ref=, and the money goes on exactly once.
+  const back = await app.inject({ method: 'GET', url: `/sight/money/done?status=successful&tx_ref=${first.ref}` });
+  assert.equal(back.headers.location, `kin://sight/money?ref=${encodeURIComponent(first.ref)}`);
+  assert.equal((await app.inject({ method: 'GET', url: `/sight/money/status?ref=${first.ref}`, headers: h })).json().status, 'sent');
+  assert.equal(world.calls.filter((c) => c.url.endsWith('/v3/transfers')).length, 1);
+  const t = JSON.parse(world.calls.find((c) => c.url.endsWith('/v3/transfers'))!.body);
+  assert.deepEqual([t.account_bank, t.account_number, t.amount, t.reference], ['044', '0123456789', 5000, first.ref]);
+
+  // Second time: the saved Flutterwave card is charged, no card page.
+  const second = (await app.inject({ method: 'POST', url: '/sight/money/send', headers: h, payload: { token: (await review()).token, proof: { method: 'fingerprint' } } })).json();
+  assert.equal(second.status, 'sent');
+  assert.equal(second.payUrl, undefined);
+  assert.equal(JSON.parse(world.calls.find((c) => c.url.endsWith('/tokenized-charges'))!.body).token, 'flw-t-1');
+
+  // Flutterwave's transfer webhook can say a transfer failed after all.
+  const raw = JSON.stringify({ event: 'transfer.completed', data: { reference: second.ref, status: 'FAILED' } });
+  const sig = createHmac('sha256', 'kin-hash').update(raw).digest('base64');
+  assert.equal((await app.inject({ method: 'POST', url: '/credits/flutterwave/webhook', headers: { 'content-type': 'application/json', 'flutterwave-signature': sig }, payload: raw })).statusCode, 200);
+  const after = (await app.inject({ method: 'GET', url: `/sight/money/status?ref=${second.ref}`, headers: h })).json();
+  assert.deepEqual(after, { status: 'failed', detail: 'transfer_failed_after_payment' });
+});
+
+test('SIGHT_MONEY_PROVIDER keeps Paystack when asked', async () => {
+  const { app, h } = await setup(makeConfig({ ...AT, SIGHT_MONEY_PROVIDER: 'paystack' }, 'sk_test_x', 'FLWSECK_TEST-x'));
+  assert.equal((await app.inject({ method: 'GET', url: '/sight/status', headers: h })).json().moneyBy, 'paystack');
+});
+
+test('Flutterwave fees cover its card and transfer costs', () => {
+  const f = flutterwaveFees(5000);
+  assert.equal(f.transfer, 11);
+  assert.ok(f.card >= Math.ceil(f.total * 0.014) - 1);
+  assert.equal(flutterwaveFees(1_000_000).card, 2000);
 });
 
 test('Kin Sight answers cost less than Kin answers', async () => {
