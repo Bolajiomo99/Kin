@@ -15,7 +15,7 @@ const config: Config = {
   databaseUrl: null,
   google: { clientId: 'cid', clientSecret: 'csec' },
   appScheme: 'kin',
-  credits: { anthropicKey: null, model: 'claude-sonnet-5-5', markup: 3, ngnPerUsd: 1600, paystackSecret: null, paystackCurrencies: ['NGN'], play: null },
+  credits: { anthropicKey: null, model: 'claude-sonnet-5-5', markup: 3, ngnPerUsd: 1600, paystackSecret: null, paystackCurrencies: ['NGN'], flutterwave: null, play: null },
   sight: sightConfig(),
 };
 

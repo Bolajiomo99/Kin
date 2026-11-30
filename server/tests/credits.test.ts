@@ -27,6 +27,7 @@ const config: Config = {
     ngnPerUsd: 1600,
     paystackSecret: 'sk_test_paystack',
     paystackCurrencies: ['NGN'],
+    flutterwave: null,
     play: { packageName: 'com.bolaji.kin', serviceAccount: { client_email: 'kin@play.iam', private_key: privateKey } },
   },
   sight: sightConfig(),
