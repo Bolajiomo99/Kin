@@ -1,0 +1,72 @@
+name: apk-release
+
+# Copies the newest finished Kin Full and Kin Full+ builds from Expo into a
+# release on the public kin-releases repo, so kinmi.me/kin-full.apk and
+# /kin-full-plus.apk always point at the latest build and never expire.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 * * * *"
+
+concurrency:
+  group: apk-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: app
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+      RELEASES_REPO: Bolajiomo99/kin-releases
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18
+
+      - name: Find the newest builds
+        id: builds
+        run: |
+          latest() {
+            npx --yes eas-cli@latest build:list --platform android --status finished \
+              --build-profile "$1" --limit 1 --json --non-interactive
+          }
+          latest full > full.json
+          latest fullplus > plus.json
+          for f in full plus; do
+            id=$(jq -r '.[0].id // empty' $f.json)
+            url=$(jq -r '.[0].artifacts.buildUrl // .[0].artifacts.applicationArchiveUrl // empty' $f.json)
+            ver=$(jq -r '"\(.[0].appVersion) (\(.[0].appBuildVersion))"' $f.json)
+            if [ -z "$id" ] || [ -z "$url" ]; then echo "No finished $f build found"; exit 1; fi
+            echo "${f}_id=$id" >> "$GITHUB_OUTPUT"
+            echo "${f}_url=$url" >> "$GITHUB_OUTPUT"
+            echo "${f}_ver=$ver" >> "$GITHUB_OUTPUT"
+          done
+          tag="build-$(jq -r '.[0].id' full.json | cut -c1-8)-$(jq -r '.[0].id' plus.json | cut -c1-8)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" --repo "$RELEASES_REPO" >/dev/null 2>&1; then
+            echo "Already published $tag"
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish the release
+        if: steps.builds.outputs.new == 'true'
+        run: |
+          curl -fsSL -o kin-full.apk "${{ steps.builds.outputs.full_url }}"
+          curl -fsSL -o kin-full-plus.apk "${{ steps.builds.outputs.plus_url }}"
+          cat > notes.md <<NOTES
+          Kin Full ${{ steps.builds.outputs.full_ver }} and Kin Full+ ${{ steps.builds.outputs.plus_ver }}.
+
+          Download from https://kinmi.me/download
+          NOTES
+          gh release create "${{ steps.builds.outputs.tag }}" kin-full.apk kin-full-plus.apk \
+            --repo "$RELEASES_REPO" --latest \
+            --title "Kin Full ${{ steps.builds.outputs.full_ver }}" --notes-file notes.md
