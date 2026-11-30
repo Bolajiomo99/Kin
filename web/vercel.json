@@ -9,12 +9,12 @@
     },
     {
       "source": "/kin-full.apk",
-      "destination": "https://expo.dev/artifacts/eas/4jjeIf1c2LC4jgJ85PSiel_4HNW_WvUO4GI6nsmHmOk.apk",
+      "destination": "https://github.com/Bolajiomo99/kin-releases/releases/latest/download/kin-full.apk",
       "permanent": false
     },
     {
       "source": "/kin-full-plus.apk",
-      "destination": "https://expo.dev/artifacts/eas/HEm7o8X8qbaIhOYFOhzYiY_oJDBRbJutwYAhiD1Zg9c.apk",
+      "destination": "https://github.com/Bolajiomo99/kin-releases/releases/latest/download/kin-full-plus.apk",
       "permanent": false
     }
   ],
