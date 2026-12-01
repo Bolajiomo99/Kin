@@ -178,7 +178,7 @@ class WakeWordService : Service(), RecognitionListener {
     try {
       val grammar = "[\"hey kin\", \"hey ken\", \"hey kim\", \"hi kin\", \"okay kin\", \"[unk]\"]"
       val rec = Recognizer(m, 16000.0f, grammar)
-      if (checkVoice()) rec.setSpkModel(SpeakerId.speakerModel(this))
+      if (checkVoice()) rec.setSpeakerModel(SpeakerId.speakerModel(this))
       speech = SpeechService(rec, 16000.0f).also { it.startListening(this) }
       status = "listening"
     } catch (e: Exception) {

@@ -13,7 +13,7 @@ module.exports = ({ config }) => {
       ...config.android,
       package: flavor === 'full' ? 'com.bolaji.kin.full' : config.android.package,
     },
-    plugins: [...config.plugins, ['./plugins/withKinAndroid', { flavor, helper, scheme: config.scheme }]],
+    plugins: [...config.plugins, ['./plugins/withKinAndroid', { flavor, helper, scheme: config.scheme }], './plugins/withKotlinClasspath'],
     extra: { ...config.extra, apiUrl, flavor, helper },
   };
 };
