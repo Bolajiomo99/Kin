@@ -7,16 +7,26 @@
 //    @smileid/kamera only applies the kotlin-android plugin on AGP 8, so on AGP 9
 //    with built-in Kotlin off it has no Kotlin at all and its kotlin {} block fails.
 //    Give it the plugin as soon as it becomes an Android library.
+// 3. @smileid/usesmileid_bridge uses the namespace com.usesmileid.bridge, and so
+//    does the com.usesmileid:bridge library it pulls in, which stops the manifest
+//    merge. It has no resources or manifest of its own, so give it its own name.
 const { withProjectBuildGradle } = require('expo/config-plugins');
 
 const CONDITIONAL = /classpath\(\s*kotlinVersion\s*\?[^\n]*kotlin-gradle-plugin[^\n]*\)/;
-const MARK = '// kin: kotlin for smileid_kamera';
+const MARK = '// kin: smileid build fixes';
 const KAMERA_KOTLIN = `
 ${MARK}
 subprojects { p ->
   if (p.name == 'smileid_kamera' && findProperty('android.builtInKotlin') != 'true') {
     p.plugins.withId('com.android.library') {
       p.apply plugin: 'org.jetbrains.kotlin.android'
+    }
+  }
+  if (p.name == 'smileid-usesmileid_bridge') {
+    p.plugins.withId('com.android.library') {
+      p.extensions.getByName('androidComponents').finalizeDsl { ext ->
+        ext.namespace = 'com.usesmileid.bridge.rn'
+      }
     }
   }
 }
