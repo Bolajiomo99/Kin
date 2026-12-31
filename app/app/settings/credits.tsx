@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { hasSession } from '@/lib/api';
-import { isPlayBuild } from '@/lib/flavor';
+import { creditStore } from '@/lib/flavor';
 import { currencies, formatMoney, priceCurrency } from '@/lib/money';
 import { useCredits, type Pack } from '@/state/credits';
 import { useSettings } from '@/state/settings';
@@ -20,7 +20,9 @@ export default function Credits() {
   const [note, setNote] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const signedIn = hasSession();
-  const play = isPlayBuild();
+  const kind = creditStore();
+  const inStore = kind !== 'paystack';
+  const ios = kind === 'apple';
   const num = (n: number) => n.toLocaleString(formatLocale[language]);
 
   useEffect(() => {
@@ -36,8 +38,10 @@ export default function Credits() {
 
   // What you pay, in the currency it is charged in (naira unless the owner has switched yours on).
   const pay = (p: Pack) => formatMoney(p.price ?? { currency: 'NGN', amount: p.naira });
+  const packs = ios ? c.packs.filter((p) => p.storePrice) : c.packs;
   const converted = c.packs.some((p) => p.local);
-  const store = play ? c.play : c.paystack;
+  // The App Store only sells packs once Apple has approved them, so wait until it knows their price.
+  const store = ios ? !!c.apple && c.packs.some((p) => p.storePrice) : c[kind];
 
   return (
     <Screen>
@@ -66,12 +70,12 @@ export default function Credits() {
       ) : (
         <>
           <Label>{t('BUY CREDITS')}</Label>
-          {c.packs.map((p, i) => {
-            const best = i === c.packs.length - 1 && c.packs.length > 1;
+          {packs.map((p, i) => {
+            const best = i === packs.length - 1 && packs.length > 1;
             const bonus = p.credits > p.naira ? t('{pct}% bonus', { pct: Math.round((p.credits / p.naira - 1) * 100) }) : null;
-            // Play shows its own price in the person's currency. Paystack shows what is charged,
+            // The phone's store shows its own price in the person's currency. Paystack shows what is charged,
             // plus the same amount in their currency when it's charged in another one.
-            const priceLine = play ? p.playPrice ?? 'Google Play' : p.local ? t('about {local} · you pay {pay}', { local: formatMoney(p.local), pay: pay(p) }) : pay(p);
+            const priceLine = inStore ? p.storePrice ?? 'Google Play' : p.local ? t('about {local} · you pay {pay}', { local: formatMoney(p.local), pay: pay(p) }) : pay(p);
             return (
               <Card key={p.id} style={[{ gap: 10 }, best && { borderWidth: 2, borderColor: col.gold }]}>
                 {best ? <Pill icon="star" label={t('Best value')} /> : null}
@@ -83,7 +87,7 @@ export default function Credits() {
                     </Text>
                   </View>
                   <View style={{ minWidth: 120 }}>
-                    <Button label={c.buying === p.id ? t('Opening…') : play ? (p.playPrice ?? t('Buy')) : t('Pay {price}', { price: pay(p) })} disabled={!!c.buying} onPress={() => buy(p)} />
+                    <Button label={c.buying === p.id ? t('Opening…') : inStore ? (p.storePrice ?? t('Buy')) : t('Pay {price}', { price: pay(p) })} disabled={!!c.buying} onPress={() => buy(p)} />
                   </View>
                 </View>
               </Card>
@@ -91,14 +95,14 @@ export default function Credits() {
           })}
           {note ? <Text center>{note}</Text> : null}
           <Text v="bodyS" color="textSecondary">
-            {play ? t('Paid securely through Google Play, in your own currency.') : t('Paid securely with Paystack: card, bank transfer or USSD.')} {t("Credits never expire and can't be refunded, so anything you don't use stays for later.")}
+            {ios ? t('Paid securely through the App Store, in your own currency.') : inStore ? t('Paid securely through Google Play, in your own currency.') : t('Paid securely with Paystack: card, bank transfer or USSD.')} {t("Credits never expire and can't be refunded, so anything you don't use stays for later.")}
           </Text>
-          {!play && converted ? (
+          {!inStore && converted ? (
             <Text v="bodyS" color="textSecondary">
               {t('Prices in your currency are a guide, using today’s exchange rate. Paystack charges the amount after "you pay", and your bank changes it into your money, so your statement can differ a little.')}
             </Text>
           ) : null}
-          {!play ? (
+          {!inStore ? (
             <Card style={{ gap: 8 }}>
               <Row icon="globe" title={t('Show prices in')} sub={picked ? picked : t('My phone’s currency ({cur})', { cur: priceCurrency() })} right="chev" onPress={() => setChoosing(!choosing)} />
               {choosing ? (
@@ -115,7 +119,7 @@ export default function Credits() {
       )}
 
       <Card>
-        <Row icon="key" title={t('Use my own Claude key instead')} sub={t('No credits needed, you pay Anthropic directly')} right="chev" onPress={() => router.push('/settings/key')} />
+        <Row icon="key" title={t('Use my own Claude key instead')} sub={ios ? t('For people who already have one') : t('No credits needed, you pay Anthropic directly')} right="chev" onPress={() => router.push('/settings/key')} />
       </Card>
     </Screen>
   );

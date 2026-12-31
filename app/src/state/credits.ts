@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import * as WebBrowser from 'expo-web-browser';
 import { api, hasSession } from '@/lib/api';
-import { isPlayBuild } from '@/lib/flavor';
-import { buyWithPlay, playPrices } from '@/lib/playBilling';
+import { creditStore } from '@/lib/flavor';
+import { buyFromStore, redeemWaiting, storePrices } from '@/lib/storeBilling';
 import { priceCurrency } from '@/lib/money';
 
 // Kin credits: bought from us, spent on Claude answers for people without their own key.
@@ -11,10 +11,11 @@ export type Money = { currency: string; amount: number };
 /**
  * `price` is what the person actually pays (Paystack charges in naira unless the owner has
  * switched on their currency). `local` is the same price in their own currency, for reference,
- * when the two differ. `playPrice` is Google Play's own price text, already in their currency.
+ * when the two differ. `storePrice` is Google Play's or the App Store's own price text, already in
+ * their currency.
  */
-export type Pack = { id: string; naira: number; credits: number; playProduct: string; price?: Money; local?: Money | null; playPrice?: string };
-type Info = { balance: number; packs: Pack[]; ready: boolean; paystack: boolean; play: boolean; currency?: string };
+export type Pack = { id: string; naira: number; credits: number; playProduct: string; price?: Money; local?: Money | null; storePrice?: string };
+type Info = { balance: number; packs: Pack[]; ready: boolean; paystack: boolean; play: boolean; apple?: boolean; currency?: string };
 
 type Credits = Info & {
   loaded: boolean;
@@ -34,16 +35,19 @@ export const useCredits = create<Credits>()((set, get) => ({
   ready: false,
   paystack: false,
   play: false,
+  apple: false,
   loaded: false,
   buying: null,
   refresh: async () => {
     if (!hasSession()) return set({ loaded: true, balance: 0 });
     try {
       const info = await api<Info>(`/credits?currency=${encodeURIComponent(priceCurrency())}`);
-      // On the Play build, Google shows the price in the person's own currency; ask it for the text.
-      if (isPlayBuild()) {
-        const prices = await playPrices(info.packs.map((p) => p.playProduct)).catch(() => ({}) as Record<string, string>);
-        info.packs = info.packs.map((p) => ({ ...p, playPrice: prices[p.playProduct] }));
+      // Google Play and the App Store show the price in the person's own currency; ask for the text.
+      if (creditStore() !== 'paystack') {
+        const waiting = await redeemWaiting().catch(() => null);
+        if (waiting !== null) info.balance = waiting;
+        const prices = await storePrices(info.packs.map((p) => p.playProduct)).catch(() => ({}) as Record<string, string>);
+        info.packs = info.packs.map((p) => ({ ...p, storePrice: prices[p.playProduct] }));
       }
       set({ ...info, loaded: true });
     } catch {
@@ -55,8 +59,8 @@ export const useCredits = create<Credits>()((set, get) => ({
     if (get().buying) return false;
     set({ buying: pack.id });
     try {
-      if (isPlayBuild()) {
-        const balance = await buyWithPlay(pack.playProduct);
+      if (creditStore() !== 'paystack') {
+        const balance = await buyFromStore(pack.playProduct);
         if (balance === null) return false;
         set({ balance });
         return true;
