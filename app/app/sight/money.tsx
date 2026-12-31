@@ -5,7 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { ApiError, hasSession } from '@/lib/api';
 import { useListen } from '@/lib/listen';
 import { useSettings } from '@/state/settings';
-import { buzz, speakAndWait, proveItsYou, rhythmMatches, sightApi, speak, spokenAmount, spokenDigits, useSight } from '@/lib/sight';
+import { buzz, speakAndWait, proveItsYou, rhythmMatches, sightApi, speak, spokenAmount, spokenDigits, useSight, lockWords } from '@/lib/sight';
 import { faceCheck } from '@/lib/faceCheck';
 import { CHECK_LINE, voiceCheck } from '@/lib/voiceprint';
 import { careApi, waitForSecondYes } from '@/lib/care';
@@ -181,7 +181,7 @@ export default function Money() {
       const r = await voiceCheck();
       if (r.pass && r.job) return send('voice', r.job);
       setStep('review');
-      tell("That didn't sound like you, so nothing was sent. Try again somewhere quiet, or use your fingerprint.");
+      tell(lockWords("That didn't sound like you, so nothing was sent. Try again somewhere quiet, or use your fingerprint."));
     } catch {
       setStep('review');
       tell("I couldn't hear you. Please try again.");
@@ -194,7 +194,7 @@ export default function Money() {
     if (r.ok && r.method) return send(r.method);
     if (r.method === 'rhythm') return tell('Tap your secret rhythm on the big pad, then tap Done.');
     setStep('review');
-    tell('I need your fingerprint or your secret tap rhythm before I can send money. You can set a rhythm in Kin Sight settings.');
+    tell(lockWords('I need your fingerprint or your secret tap rhythm before I can send money. You can set a rhythm in Kin Sight settings.'));
   };
 
   const listen = useListen((said) => {

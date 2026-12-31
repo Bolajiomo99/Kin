@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { buzz, speak } from '@/lib/sight';
+import { buzz, speak, whyNot } from '@/lib/sight';
 import { jobsApi } from '@/lib/jobs';
 import { stateWords } from '@/lib/jobsPure';
 import { useJobs } from '@/state/jobs';
@@ -24,7 +24,8 @@ export default function Jobs() {
   useFocusEffect(
     useCallback(() => {
       load();
-    }, [load]),
+      if (useJobs.getState().ready === false) speak(t('Job search is not switched on yet. You can still write your C V and practise an interview.'));
+    }, [load, t]),
   );
 
   const search = async () => {
@@ -37,7 +38,7 @@ export default function Jobs() {
       tell(r.speech);
     } catch (e) {
       const m = (e as Error).message;
-      tell(m === 'jobs_not_ready' ? t('Job search is not switched on yet.') : m === 'needs_profile' ? t('Tell me what work you want first.') : t('I could not search right now. Try again soon.'));
+      tell(m === 'needs_profile' ? t('Tell me what work you want first.') : whyNot(e));
     } finally {
       setBusy(false);
     }

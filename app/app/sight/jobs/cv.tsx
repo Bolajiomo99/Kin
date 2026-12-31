@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
-import { buzz, speak, quiet } from '@/lib/sight';
+import { buzz, explain, speak, quiet } from '@/lib/sight';
 import { jobsApi, writeCv } from '@/lib/jobs';
 import { useListen } from '@/lib/listen';
 import { useJobs } from '@/state/jobs';
@@ -29,8 +29,7 @@ export default function Cv() {
       setNote(t('Done. Tap “Read it to me” to hear it.'));
       speak(t('Your CV is ready. Do you want me to read it?'));
     } catch (e) {
-      const m = (e as Error).message;
-      setNote(m === 'no_key' ? t('Kin needs credits or your own key to write this.') : t('I could not write it now. Try again.'));
+      setNote(explain(e));
     } finally {
       setBusy(false);
     }
