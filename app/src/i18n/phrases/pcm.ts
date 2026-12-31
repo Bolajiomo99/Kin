@@ -520,4 +520,5 @@ export const pcm: Record<string, string> = {
   "Check done. You have the newest Kin.": "I don check. Na the newest Kin you get.",
   "Check for updates": "Check for update",
   "Kin is updated. Tap to open.": "Kin don update. Tap to open am.",
+  'Okay.': 'Okay.',
 };

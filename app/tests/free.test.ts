@@ -8,6 +8,9 @@ test('reads what people mean', () => {
   assert.deepEqual(parseIntent('weather'), { kind: 'weather', place: null });
   assert.deepEqual(parseIntent('what time is it'), { kind: 'time' });
   assert.deepEqual(parseIntent('hello'), { kind: 'hello' });
+  assert.deepEqual(parseIntent('No'), { kind: 'okay' });
+  assert.deepEqual(parseIntent('Thanks!'), { kind: 'okay' });
+  assert.equal(parseIntent('No Woman No Cry').kind, 'ask');
   assert.deepEqual(parseIntent('Hey Kin who is Wizkid?'), { kind: 'ask', query: 'who is Wizkid' });
 });
 

@@ -569,4 +569,5 @@ export const ug: Record<string, string> = {
   "Check done. You have the newest Kin.": "تەكشۈرۈلدى. سىزدە ئەڭ يېڭى Kin بار.",
   "Check for updates": "يېڭىلانمىلارنى تەكشۈرۈش",
   "Kin is updated. Tap to open.": "Kin يېڭىلاندى. ئېچىش ئۈچۈن چېكىڭ.",
+  'Okay.': 'بولىدۇ.',
 };

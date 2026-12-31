@@ -14,6 +14,7 @@ const plain: Tr = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k: string) => St
 
 export type FreeIntent =
   | { kind: 'hello' }
+  | { kind: 'okay' }
   | { kind: 'time' }
   | { kind: 'date' }
   | { kind: 'weather'; place: string | null }
@@ -31,6 +32,7 @@ export function parseIntent(raw: string): FreeIntent {
   const t = text.toLowerCase().replace(/[?!.]+$/, '');
   if (!t || /^(hi|hello|hey|good (morning|afternoon|evening)|how far|how are you)\b/.test(t) || /^(你好|您好|嗨|早上好|晚上好|مرحبا|مرحبًا|السلام عليكم|أهلا|أهلًا|صباح الخير|مساء الخير)/.test(t)) return { kind: 'hello' };
   if (/^(what|wetin) (can|fit) you do( for me)?$|^(help|what do you do)$/.test(t)) return { kind: 'hello' };
+  if (/^(no|nope|nah|yes|yeah|yep|ok|okay|alright|fine|cool|thanks|thank you|thanks a lot|no thanks|no thank you|never ?mind|bye|goodbye|non|oui|merci|nein|ja|danke|sí|gracias|não|sim|obrigad[oa]|нет|да|спасибо|hayır|evet|teşekkürler|不|不用|好|好的|谢谢|謝謝|لا|نعم|شكرا|شكرًا)$/.test(t)) return { kind: 'okay' };
   if ((/\b(what('s| is)? the )?time( is it| now)?$/.test(t) || /几点|現在幾點|现在几点|كم الساعة/.test(t)) && t.length < 30) return { kind: 'time' };
   if (/\b(what('s| is)? )?(the )?(date|day) (is it )?today$|^what day is it$/.test(t) || /今天几号|今天星期几|今天是几月几号|ما تاريخ اليوم|ما هو اليوم|أي يوم اليوم/.test(t)) return { kind: 'date' };
   const w = t.match(/\b(weather|temperature|rain|forecast)\b(?:.*?\b(?:in|for|at)\s+([a-z][a-z .'-]+))?/);
@@ -152,6 +154,8 @@ export async function freeAnswer(
   switch (intent.kind) {
     case 'hello':
       return { text: opts.userName ? tr('Hi {name}! Ask me anything, like "who is Wizkid" or "weather in Abuja".', { name: opts.userName }) : tr('Hi! Ask me anything, like "who is Wizkid" or "weather in Abuja".') };
+    case 'okay':
+      return { text: tr('Okay.') };
     case 'time':
       return { text: tr("It's {time}.", { time: now.toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit' }) }) };
     case 'date':

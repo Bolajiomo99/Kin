@@ -554,4 +554,5 @@ export const zhHant: Record<string, string> = {
   "Check done. You have the newest Kin.": "檢查完成。你的 Kin 已是最新。",
   "Check for updates": "檢查更新",
   "Kin is updated. Tap to open.": "Kin 已更新。點一下開啟。",
+  'Okay.': '好的。',
 };

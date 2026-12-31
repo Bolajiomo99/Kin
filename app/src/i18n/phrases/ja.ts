@@ -569,4 +569,5 @@ export const ja: Record<string, string> = {
   "Check done. You have the newest Kin.": "確認しました。最新の Kin です。",
   "Check for updates": "更新を確認",
   "Kin is updated. Tap to open.": "Kin を更新しました。タップして開く。",
+  'Okay.': 'わかりました。',
 };

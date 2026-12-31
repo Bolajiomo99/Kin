@@ -569,4 +569,5 @@ export const ko: Record<string, string> = {
   "Check done. You have the newest Kin.": "확인했어요. 최신 Kin이에요.",
   "Check for updates": "업데이트 확인",
   "Kin is updated. Tap to open.": "Kin이 업데이트됐어요. 눌러서 여세요.",
+  'Okay.': '알겠어요.',
 };

@@ -570,4 +570,5 @@ export const pt: Record<string, string> = {
   "Check done. You have the newest Kin.": "Verificado. Você tem o Kin mais novo.",
   "Check for updates": "Procurar atualizações",
   "Kin is updated. Tap to open.": "O Kin foi atualizado. Toque para abrir.",
+  'Okay.': 'Está bem.',
 };

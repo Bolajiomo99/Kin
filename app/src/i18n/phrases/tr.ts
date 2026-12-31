@@ -569,4 +569,5 @@ export const tr: Record<string, string> = {
   "Check done. You have the newest Kin.": "Kontrol edildi. En yeni Kin sende.",
   "Check for updates": "Güncellemeleri kontrol et",
   "Kin is updated. Tap to open.": "Kin güncellendi. Açmak için dokun.",
+  'Okay.': 'Tamam.',
 };

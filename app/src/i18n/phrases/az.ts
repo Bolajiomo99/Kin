@@ -569,4 +569,5 @@ export const az: Record<string, string> = {
   "Check done. You have the newest Kin.": "Yoxlandı. Ən yeni Kin səndədir.",
   "Check for updates": "Yeniləmələri yoxla",
   "Kin is updated. Tap to open.": "Kin yeniləndi. Açmaq üçün toxun.",
+  'Okay.': 'Oldu.',
 };

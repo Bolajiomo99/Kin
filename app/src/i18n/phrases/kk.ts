@@ -569,4 +569,5 @@ export const kk: Record<string, string> = {
   "Check done. You have the newest Kin.": "Тексерілді. Сенде ең жаңа Kin.",
   "Check for updates": "Жаңартуларды тексеру",
   "Kin is updated. Tap to open.": "Kin жаңартылды. Ашу үшін түрт.",
+  'Okay.': 'Жарайды.',
 };

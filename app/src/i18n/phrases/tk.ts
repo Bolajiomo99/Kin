@@ -569,4 +569,5 @@ export const tk: Record<string, string> = {
   "Check done. You have the newest Kin.": "Barlandy. Sizde iň täze Kin bar.",
   "Check for updates": "Täzelenmeleri barla",
   "Kin is updated. Tap to open.": "Kin täzelendi. Açmak üçin basyň.",
+  'Okay.': 'Bolýar.',
 };
