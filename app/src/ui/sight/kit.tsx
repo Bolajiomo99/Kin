@@ -5,7 +5,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { buzz, quiet, sayAgain, speak } from '@/lib/sight';
-import { screenReaderOn, useSightTalk } from '@/lib/sightTalk';
+import { screenReaderOn } from '@/lib/screenReader';
+import { useSightTalk } from '@/lib/sightTalk';
 import { useSettings } from '@/state/settings';
 import { useT } from '@/i18n';
 import { gardenFonts as F, toGarden, useGarden, type GardenColors, type Tint } from './garden';
@@ -677,13 +678,22 @@ export function TalkBar({ listening, thinking, onStart, onStop, idleLabel = 'Hol
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint={t('Hold to talk to Kin')}
-      onPressIn={() => {
+      accessibilityHint={screenReaderOn() ? t('Starts listening. Activate again when you finish.') : t('Hold to talk to Kin')}
+      // Holding is hard with TalkBack or VoiceOver, so there one activation starts and the next one stops.
+      onPress={() => {
+        if (!screenReaderOn()) return;
+        if (listening) return onStop();
         quiet();
         buzz();
         onStart();
       }}
-      onPressOut={() => listening && onStop()}
+      onPressIn={() => {
+        if (screenReaderOn()) return;
+        quiet();
+        buzz();
+        onStart();
+      }}
+      onPressOut={() => !screenReaderOn() && listening && onStop()}
       style={{ minHeight: 76, borderRadius: 38, paddingLeft: 10, paddingRight: 20, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: listening ? g.mint : g.day ? '#FFFFFF' : 'rgba(255,246,232,0.12)', borderWidth: 2, borderColor: g.lav }}
     >
       <Kin size={54} ring="gold" mood={listening ? 'listening' : thinking ? 'thinking' : 'happy'} />

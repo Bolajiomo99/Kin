@@ -258,3 +258,13 @@ export function sosLine(r: SosResult) {
   if (r.how === 'draft') return 'The message is ready but not sent yet. Press send, near the bottom right of the screen, or ask someone near you to press it.';
   return "I couldn't send a message to anyone. Please call 112 now. The button is on this screen.";
 }
+
+// ---- Light
+
+/** How bright it is, from the phone's light sensor (in lux). */
+export const lightWords = (lux: number) => (lux < 5 ? 'It is dark. No light is on.' : lux < 50 ? 'There is a little light.' : lux < 500 ? 'A light is on, or it is day.' : lux < 5000 ? 'It is bright here, like near a window.' : 'Very bright, like sunshine.');
+/** Milliseconds between buzzes: slow in the dark, quick in bright light. */
+export const lightGap = (lux: number) => Math.round(Math.max(120, 1600 - 370 * Math.log10(1 + Math.max(0, lux))));
+
+/** Which side a map step turns to ("turn-slight-left", "uturn-right", "roundabout"…). */
+export const turnSide = (maneuver: string | null): 'left' | 'right' | 'ahead' => (/left/.test(maneuver ?? '') ? 'left' : /right/.test(maneuver ?? '') ? 'right' : 'ahead');

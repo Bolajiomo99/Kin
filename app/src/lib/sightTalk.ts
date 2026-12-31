@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { brainRoute } from '@/brain/agent';
 import { freeAnswer } from '@/brain/free';
@@ -16,14 +15,6 @@ import { spokenReminder } from './sightDayPure';
 
 // Talking to Kin from any Kin Sight screen: open a screen, call someone, set a reminder, answer a
 // question, or do a real job (email, messages, calendar) with a spoken yes before anything is sent.
-
-/** Whether TalkBack or VoiceOver is on. It reads buttons itself, so Kin doesn't talk over it. */
-let readerOn = false;
-AccessibilityInfo.isScreenReaderEnabled()
-  .then((on) => (readerOn = on))
-  .catch(() => {});
-AccessibilityInfo.addEventListener('screenReaderChanged', (on) => (readerOn = on));
-export const screenReaderOn = () => readerOn;
 
 /** Something waiting for a spoken yes, like calling a contact. */
 let pending: { yes: () => Promise<string | void>; no: string } | null = null;
