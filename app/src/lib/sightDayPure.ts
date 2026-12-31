@@ -251,3 +251,28 @@ export function quizRight(said: string, answer: string) {
   if (!want.length) return false;
   return want.filter((w) => got.has(w)).length / want.length >= 0.6;
 }
+
+/** A short stable name for a line of text (for saved sound files). */
+export function hash(s: string) {
+  let a = 5381;
+  let b = 52711;
+  for (let i = 0; i < s.length; i++) {
+    a = (a * 33) ^ s.charCodeAt(i);
+    b = (b * 31) ^ s.charCodeAt(i);
+  }
+  return `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+}
+
+/** The name in "my name is Ada Obi" or just "Ada". */
+export const nameIn = (said: string) =>
+  said
+    .trim()
+    .replace(/^(hi|hello|hey)[, ]+(kin[, ]+)?/i, '')
+    .replace(/^(yes|no)[, ]+/i, '')
+    .replace(/^(my name is|my name's|i am|i'm|it's|it is|call me|they call me|na)\s+/i, '')
+    .replace(/[.!?,]+$/, '')
+    .split(/\s+/)
+    .slice(0, 4)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ')
+    .slice(0, 30);
