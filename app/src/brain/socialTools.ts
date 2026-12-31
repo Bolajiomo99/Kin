@@ -1,4 +1,6 @@
-import { Linking, Share } from 'react-native';
+import { Linking, Platform, Share } from 'react-native';
+import { KinIos } from '../../modules/kin-ios';
+import { smsLink } from '@/lib/iphonePure';
 import { registerTool, schema } from './tools';
 import { useSaved } from '@/state/saved';
 
@@ -15,7 +17,7 @@ const apps: Record<string, (text: string, to: string | null) => string | null> =
   tiktok: () => null,
   snapchat: () => null,
   linkedin: (t) => `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(t)}`,
-  sms: (t, to) => `sms:${to ?? ''}?body=${encodeURIComponent(t)}`,
+  sms: (t, to) => smsLink(to, t, Platform.OS === 'ios'),
 };
 
 registerTool<{ app: string; text: string; to: string | null }>({
@@ -27,6 +29,11 @@ registerTool<{ app: string; text: string; to: string | null }>({
   meta: { category: 'social', acts: true },
   describe: (a) => `Open ${a.app} with: "${a.text.length > 140 ? `${a.text.slice(0, 139)}…` : a.text}"`,
   run: async (a) => {
+    if (a.app === 'sms' && KinIos?.canText()) {
+      const r = await KinIos.composeText(a.to ? [a.to] : [], a.text);
+      if (r === 'sent') return 'The user sent the text.';
+      if (r === 'cancelled') return 'The user closed the text without sending it.';
+    }
     const url = apps[a.app]?.(a.text, a.to);
     // openURL fails when the app isn't installed; then we fall back to the share sheet.
     if (url && (await Linking.openURL(url).then(() => true, () => false))) return `Opened ${a.app}. The user will press send.`;

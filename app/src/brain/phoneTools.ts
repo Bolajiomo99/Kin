@@ -1,12 +1,16 @@
-import { PermissionsAndroid, Platform, type Permission } from 'react-native';
+import { Linking, PermissionsAndroid, Platform, type Permission } from 'react-native';
 import { KinOverlay, type PhoneAction } from '../../modules/kin-overlay';
 import { registerTool, schema } from './tools';
+import { KinIos } from '../../modules/kin-ios';
 import { hasPhoneHelper } from '@/lib/flavor';
+import { appLink } from '@/lib/iphonePure';
 
 // Phone control. Opening apps, finding contacts and dialling work in both builds.
 // Sending SMS/WhatsApp directly, calling, reading notifications and tapping the screen are Full APK only.
 
 const native = !!KinOverlay;
+// iPhone: Kin can open the well-known apps, look up a contact and start a call. Apple allows no more.
+const iphone = !!KinIos;
 // Full+ only: tapping through apps (Accessibility) and reading notifications.
 const helper = native && hasPhoneHelper();
 
@@ -29,28 +33,40 @@ const short = (s: string, n = 140) => (s.length > n ? `${s.slice(0, n - 1)}…` 
 registerTool<{ name: string }>({
   def: schema('open_app', 'Open an app on the phone by its name, e.g. "Spotify".', { name: { type: 'string', description: 'App name.' } }),
   meta: { category: 'phone', acts: true },
-  available: () => native,
+  available: () => native || iphone,
   describe: (a) => `Open ${a.name}`,
-  run: (a) => phone('open_app', { name: a.name }),
+  run: async (a) => {
+    if (!iphone) return phone('open_app', { name: a.name });
+    const link = appLink(a.name);
+    const ok = !!link && (await Linking.openURL(link).then(() => true, () => false));
+    return ok ? 'Opened.' : `Error: ${a.name} is not installed, or iPhones don't let Kin open it.`;
+  },
 });
 
 registerTool<{ name: string }>({
   def: schema('find_contact', "Look up a person's phone number in the user's contacts.", { name: { type: 'string', description: 'Name or part of it.' } }),
   meta: { category: 'messages', acts: false },
-  available: () => native,
+  available: () => native || iphone,
   describe: (a) => `Look up ${a.name} in contacts`,
-  run: (a) => phone('find_contact', { name: a.name }, P.READ_CONTACTS),
+  run: async (a) => {
+    if (!KinIos) return phone('find_contact', { name: a.name }, P.READ_CONTACTS);
+    const people = await KinIos.findContact(a.name).catch(() => null);
+    return people ? JSON.stringify(people) : 'Error: the user did not allow Kin to see contacts.';
+  },
 });
 
 registerTool<{ number: string; name: string }>({
-  def: schema('call', 'Phone someone. In the Play Store version this opens the dialler and the user presses call.', {
+  def: schema('call', 'Phone someone. On some phones this opens the dialler and the user presses call.', {
     number: { type: 'string', description: 'Phone number with country code.' },
     name: { type: 'string', description: 'Who, for the confirmation.' },
   }),
   meta: { category: 'calls', acts: true },
-  available: () => native,
+  available: () => native || iphone,
   describe: (a) => `Call ${a.name} (${a.number})`,
-  run: async (a) => (KinOverlay?.isFullBuild() ? phone('call', { number: a.number }, P.CALL_PHONE) : phone('dial', { number: a.number })),
+  run: async (a) =>
+    iphone
+      ? Linking.openURL(`tel:${a.number.replace(/[^\d+]/g, '')}`).then(() => 'The phone is asking the user to press call.', () => 'Error: this phone cannot make calls.')
+      : KinOverlay?.isFullBuild() ? phone('call', { number: a.number }, P.CALL_PHONE) : phone('dial', { number: a.number }),
 });
 
 registerTool<{ number: string; name: string; text: string }>({

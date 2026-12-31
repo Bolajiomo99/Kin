@@ -1,6 +1,9 @@
 import { requestRecordingPermissionsAsync } from 'expo-audio';
 import { KinOverlay } from '../../modules/kin-overlay';
+import { KinIos } from '../../modules/kin-ios';
 import { api } from './api';
+
+const mic = KinOverlay ?? KinIos;
 
 // Your voice as a key: Kin learns it once (about 20 seconds of talking), then a few
 // seconds of your voice can prove it's you before money moves. Checked on Kin's server.
@@ -15,13 +18,13 @@ export const ENROL_LINES = [
 
 export const CHECK_LINE = 'Say: "Kin, it is me, please send it."';
 
-export const canRecord = () => !!KinOverlay?.recordPcm;
+export const canRecord = () => !!mic?.recordPcm;
 
 async function clip(seconds: number) {
-  if (!KinOverlay) throw new Error('no_recorder');
+  if (!mic) throw new Error('no_recorder');
   const perm = await requestRecordingPermissionsAsync();
   if (!perm.granted) throw new Error('no_mic');
-  return KinOverlay.recordPcm(seconds);
+  return mic.recordPcm(seconds);
 }
 
 /** One enrolment clip; gives how far along Kin is (0–100) and whether the voice is saved. */
