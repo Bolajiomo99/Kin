@@ -16,6 +16,7 @@ import { startLaptopSync } from '@/lib/laptop';
 import { useHelperPanel } from '@/lib/helper';
 import { useIphone } from '@/lib/iphone';
 import { useSelfUpdate } from '@/lib/update';
+import { useNight } from '@/ui/ClockStrip';
 import { UpdatePopup } from '@/ui/UpdateCard';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -24,6 +25,7 @@ export { Oops as ErrorBoundary } from '@/ui/Oops';
 
 function Shell() {
   const { scheme, c } = useTheme();
+  const night = useNight((s) => s.night);
   useNotificationTaps();
   useOverlaySync();
   useHelperPanel();
@@ -36,7 +38,7 @@ function Shell() {
   }, [c.bgBase]);
   return (
     <>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <StatusBar style={scheme === 'dark' || night ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bgBase }, animation: 'fade' }} />
       <UpdatePopup />
     </>

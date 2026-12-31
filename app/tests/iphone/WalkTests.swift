@@ -167,14 +167,25 @@ final class WalkTests: XCTestCase {
     // The fox in the Dynamic Island and on the Lock Screen.
     kin.open(URL(string: "kin://settings/overlay")!)
     sleep(2)
-    let island = kin.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Sit in the Dynamic Island")).element(boundBy: 0)
-    for _ in 0..<6 where !island.isHittable { kin.swipeUp(velocity: .slow) }
+    let island = kin.switches["Sit in the Dynamic Island"].firstMatch
+    for _ in 0..<6 where !(island.exists && island.frame.maxY < kin.frame.maxY - 60) { kin.swipeUp(velocity: .slow) }
+    XCTAssertTrue(island.exists, "No Dynamic Island switch")
     if island.exists { island.tap() }
+    allowAll(2)
     sleep(2)
     shot("kin-42-island-on")
     XCUIDevice.shared.press(.home)
     sleep(3)
     shot("kin-43-island")
+    kin.activate()
+    for (i, ask) in ["Remind me to drink water", "What's on my plate"].enumerated() {
+      kin.open(URL(string: "kin://chat")!)
+      allowAll(1)
+      let field = kin.textFields.firstMatch.exists ? kin.textFields.firstMatch : kin.textViews.firstMatch
+      if field.exists { field.tap(); field.typeText(ask + (i == 0 ? " at 3pm" : " today")); tap("Send") }
+      sleep(2)
+      shot("kin-5\(i)-chore")
+    }
   }
 
   func testKinSight() {
@@ -207,6 +218,10 @@ final class WalkTests: XCTestCase {
     // The round picture button above the words is what runs it.
     let read = app.buttons["text.viewfinder"].firstMatch
     if read.exists { read.tap() }
+    if !kin.wait(for: .runningForeground, timeout: 10), read.exists {
+      shot("siri-02-after-tap")
+      read.press(forDuration: 0.15)
+    }
     allowAll(6)
     shot("siri-03-opened")
     words("siri-03-opened")

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { DecorArt, GardenScene } from '@/pet/art';
+import { SkyClock } from '@/ui/ClockStrip';
 import { Pet } from '@/pet/Pet';
 import { DECOR, skyAt, type DecorId, type Placed } from '@/pet/garden';
 import { useGarden } from '@/state/garden';
@@ -60,6 +61,7 @@ export default function Decorate() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <GardenScene sky={skyAt(new Date().getHours())} />
+      <SkyClock sky={skyAt(new Date().getHours())} />
       <View pointerEvents="none" style={{ position: 'absolute', top: H * 0.4 - 100, left: W / 2 - 100 }}>
         <Pet stage={stage} size={200} still />
       </View>

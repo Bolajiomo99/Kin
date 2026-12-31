@@ -7,7 +7,10 @@ import { say } from '@/lib/voice';
 import { overlaySay } from '@/lib/overlay';
 import { Linking, Platform } from 'react-native';
 import { getKey } from '@/lib/keys';
-import { freeAnswer } from '@/brain/free';
+import { freeAnswer, type FreeAnswer } from '@/brain/free';
+import { choreIn, STARTERS } from '@/brain/freeChores';
+import { GIFTS } from '@/lib/surprisesPure';
+import { useTasks } from './tasks';
 import { formatLocale, tNow } from '@/i18n';
 import { usePet } from './pet';
 import { useSettings } from './settings';
@@ -32,6 +35,23 @@ const waiting = new Map<string, (yes: boolean) => void>();
 let controller: AbortController | null = null;
 const id = () => Crypto.randomUUID();
 
+/** Reminders, today's tasks and fun facts need no key. `said` is what the person sees as the task. */
+async function doChore(asked: string, said: string): Promise<FreeAnswer | null> {
+  const chore = choreIn(asked);
+  if (!chore) return null;
+  const when = (ms: number) => new Date(ms).toLocaleString(formatLocale[useSettings.getState().language], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  if (chore.kind === 'fact') {
+    const facts = GIFTS.filter((g) => g.kind === 'fact' && !g.pack);
+    return { text: tNow(facts[Math.floor(Math.random() * facts.length)].text) };
+  }
+  if (chore.kind === 'tasks') {
+    const open = useTasks.getState().tasks.filter((x) => !x.done);
+    return { text: open.length ? open.map((x) => `• ${x.title}${x.due ? ` (${when(x.due)})` : ''}`).join('\n') : tNow('All clear! Tell me anything you need to remember.') };
+  }
+  const task = await useTasks.getState().add({ title: asked === said ? chore.title : said, due: chore.due, by: 'kin' });
+  return { text: `✓ ${task.title}, ${when(chore.due)}` };
+}
+
 export const useChat = create<ChatStore>()(
   persist(
     (set, get) => {
@@ -54,7 +74,8 @@ export const useChat = create<ChatStore>()(
             if (aiOff || (!ownKey && !viaCredits)) {
               // No Claude key and no credits, or they said no to Anthropic's AI: answer from free sources on the phone instead.
               const { language, userName } = useSettings.getState();
-              const free = await freeAnswer(text.trim(), { lang: language, userName, signal: controller.signal, t: tNow, locale: formatLocale[language] });
+              const asked = STARTERS.find((s) => tNow(s) === text.trim()) ?? text.trim();
+              const free = (await doChore(asked, text.trim())) ?? (await freeAnswer(asked, { lang: language, userName, signal: controller.signal, t: tNow, locale: formatLocale[language] }));
               if (controller.signal.aborted) return null;
               push({ id: id(), kind: 'kin', text: free.text, ts: Date.now() });
               if (source !== 'chat') say(free.text);

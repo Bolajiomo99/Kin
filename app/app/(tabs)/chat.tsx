@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
 import { alpha, shadow } from '@/theme/tokens';
 import { useChat } from '@/state/chat';
+import { STARTERS } from '@/brain/freeChores';
 import { useSettings } from '@/state/settings';
 import { useStage } from '@/state/pet';
 import { useListen } from '@/lib/listen';
@@ -16,7 +17,6 @@ import { Icon } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
 import { isRtl, useT } from '@/i18n';
 
-const starters = ['What can you do?', 'Remind me to drink water at 3pm', "What's on my plate today?", 'Tell me a fun fact'];
 
 export default function Chat() {
   const t = useT();
@@ -77,7 +77,7 @@ export default function Chat() {
               {t("Say anything, I'm listening")}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-              {starters.map((s) => (
+              {STARTERS.map((s) => (
                 <Chip key={s} label={t(s)} onPress={() => send(t(s))} />
               ))}
             </View>
@@ -120,7 +120,7 @@ export default function Chat() {
 
 function RoundBtn({ icon, onPress, label, bg, fg }: { icon: 'x' | 'send' | 'mic'; onPress: () => void; label: string; bg: string; fg: 'textPrimary' | 'textOnAccent' | 'moon' }) {
   return (
-    <Pressable accessibilityLabel={label} onPress={onPress} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={icon} size={20} color={fg} />
     </Pressable>
   );

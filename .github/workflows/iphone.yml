@@ -110,7 +110,7 @@ jobs:
       - name: Keep Kin's log and any crash
         if: always()
         run: |
-          xcrun simctl spawn "$IPHONE" log show --last 20m --style compact --predicate 'process == "Kin" AND (messageType == error OR messageType == fault OR subsystem == "com.facebook.react.log")' | tail -400 > /tmp/kin-walk/kin.log || true
+          xcrun simctl spawn "$IPHONE" log show --last 20m --style compact --predicate '(process == "Kin" AND subsystem != "com.apple.CoreHaptics" AND (messageType == error OR messageType == fault OR subsystem == "com.facebook.react.log")) OR (process IN {"Shortcuts", "siriactionsd", "linkd"} AND eventMessage CONTAINS "kin")' | tail -400 > /tmp/kin-walk/kin.log || true
           cp ~/Library/Logs/DiagnosticReports/Kin*.ips /tmp/kin-walk/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()

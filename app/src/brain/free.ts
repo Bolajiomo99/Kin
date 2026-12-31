@@ -30,6 +30,7 @@ export function parseIntent(raw: string): FreeIntent {
   const text = clean(raw.replace(/^(hey|hi|hello|ok|okay)?\s*,?\s*kin\b[,!.]?\s*/i, ''));
   const t = text.toLowerCase().replace(/[?!.]+$/, '');
   if (!t || /^(hi|hello|hey|good (morning|afternoon|evening)|how far|how are you)\b/.test(t) || /^(你好|您好|嗨|早上好|晚上好|مرحبا|مرحبًا|السلام عليكم|أهلا|أهلًا|صباح الخير|مساء الخير)/.test(t)) return { kind: 'hello' };
+  if (/^(what|wetin) (can|fit) you do( for me)?$|^(help|what do you do)$/.test(t)) return { kind: 'hello' };
   if ((/\b(what('s| is)? the )?time( is it| now)?$/.test(t) || /几点|現在幾點|现在几点|كم الساعة/.test(t)) && t.length < 30) return { kind: 'time' };
   if (/\b(what('s| is)? )?(the )?(date|day) (is it )?today$|^what day is it$/.test(t) || /今天几号|今天星期几|今天是几月几号|ما تاريخ اليوم|ما هو اليوم|أي يوم اليوم/.test(t)) return { kind: 'date' };
   const w = t.match(/\b(weather|temperature|rain|forecast)\b(?:.*?\b(?:in|for|at)\s+([a-z][a-z .'-]+))?/);
