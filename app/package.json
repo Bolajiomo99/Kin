@@ -10,6 +10,7 @@
     "@react-native-async-storage/async-storage": "2.2.0",
     "@smileid/usesmileid": "12.4.0",
     "@smileid/usesmileid_mlkit_face": "12.4.0",
+    "@smileid/usesmileid_vision_face": "12.4.0",
     "expo": "~58.0.26",
     "expo-audio": "~58.0.12",
     "expo-auth-session": "~58.0.19",
@@ -45,6 +46,7 @@
     "expo-system-ui": "~58.0.7",
     "expo-updates": "~58.0.22",
     "expo-web-browser": "~58.1.0",
+    "expo-widgets": "~58.0.35",
     "lottie-react-native": "~7.5.1",
     "react": "19.3.0",
     "react-native": "0.88.1",
@@ -66,5 +68,15 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test \"tests/**/*.test.ts\""
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "autolinking": {
+      "android": {
+        "exclude": [
+          "expo-widgets",
+          "@expo/ui"
+        ]
+      }
+    }
+  }
 }

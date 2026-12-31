@@ -13,6 +13,16 @@
       "resizeMode": "contain",
       "backgroundColor": "#120F2A"
     },
+    "ios": {
+      "bundleIdentifier": "com.bolaji.kin",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSContactsUsageDescription": "Kin looks up a person's number when you ask it to call or text them.",
+        "NSPhotoLibraryUsageDescription": "Kin reads or describes a picture you choose.",
+        "NSMotionUsageDescription": "Kin Sight notices a fall or a hard shake so it can offer to call for help.",
+        "NSSupportsLiveActivities": true
+      }
+    },
     "android": {
       "package": "com.bolaji.kin",
       "adaptiveIcon": {
@@ -99,6 +109,29 @@
         "@smileid/usesmileid_mlkit_face",
         {
           "kspVersion": "2.3.6"
+        }
+      ],
+      "@smileid/usesmileid_vision_face",
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "KinWidget",
+              "displayName": "Kin",
+              "description": "Your fox on the Home Screen or Lock Screen. Tap to talk.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryCircular",
+                  "accessoryRectangular"
+                ],
+                "initialLayout": "./src/widgets/KinWidget.tsx"
+              },
+              "android": null
+            }
+          ]
         }
       ]
     ],

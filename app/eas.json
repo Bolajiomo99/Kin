@@ -68,6 +68,25 @@
         "buildType": "apk"
       },
       "channel": "fullplus"
+    },
+    "ios": {
+      "extends": "base",
+      "autoIncrement": true,
+      "distribution": "store",
+      "env": {
+        "KIN_FLAVOR": "play"
+      },
+      "channel": "ios"
+    },
+    "ios-sim": {
+      "extends": "base",
+      "distribution": "internal",
+      "env": {
+        "KIN_FLAVOR": "play"
+      },
+      "ios": {
+        "simulator": true
+      }
     }
   },
   "submit": {

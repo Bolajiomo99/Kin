@@ -2,6 +2,7 @@
 //   KIN_FLAVOR=play  -> Google Play (com.bolaji.kin)
 //   KIN_FLAVOR=full  -> Full APK from the website (com.bolaji.kin.full): calls and SMS
 //   + KIN_HELPER=1   -> Full+ : also the phone helper and notification reading
+// The iPhone build has one flavor (com.bolaji.kin); see plugins/withKinIos.js.
 module.exports = ({ config }) => {
   const flavor = process.env.KIN_FLAVOR === 'full' ? 'full' : 'play';
   // Full+ adds the phone helper and notification reading (see lib/flavor.ts).
@@ -13,7 +14,7 @@ module.exports = ({ config }) => {
       ...config.android,
       package: flavor === 'full' ? 'com.bolaji.kin.full' : config.android.package,
     },
-    plugins: [...config.plugins, ['./plugins/withKinAndroid', { flavor, helper, scheme: config.scheme }], './plugins/withKotlinClasspath'],
+    plugins: [...config.plugins, ['./plugins/withKinAndroid', { flavor, helper, scheme: config.scheme }], './plugins/withKotlinClasspath', './plugins/withKinIos'],
     extra: { ...config.extra, apiUrl, flavor, helper },
   };
 };
