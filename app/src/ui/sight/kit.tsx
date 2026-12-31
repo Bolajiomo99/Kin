@@ -1,3 +1,4 @@
+import { useClockStrip } from '@/ui/ClockStrip';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, Text as RNText, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -188,6 +189,7 @@ function TalkScreen(props: ScreenProps) {
 function Frame({ children, scroll = true, footer, style, padTop = true, hold }: ScreenProps & { hold?: ReturnType<typeof useSightTalk> }) {
   const g = useGarden();
   const insets = useSafeAreaInsets();
+  const clock = useClockStrip(g.bg1);
   const box: StyleProp<ViewStyle> = [{ paddingHorizontal: 22, paddingTop: padTop ? insets.top + 10 : 10, paddingBottom: 24, gap: 16 }, scroll && { flexGrow: 1 }, style];
   // Holding any empty part of the screen talks to Kin too, so nobody has to find the bar.
   const body = hold ? (
@@ -211,13 +213,14 @@ function Frame({ children, scroll = true, footer, style, padTop = true, hold }: 
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: g.bg1 }}>
       <Backdrop g={g} />
       {scroll ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }} {...clock.scroll}>
           {body}
         </ScrollView>
       ) : (
         <View style={{ flex: 1 }}>{body}</View>
       )}
       {footer ? <View style={{ paddingHorizontal: 22, paddingBottom: insets.bottom + 18, gap: 12 }}>{footer}</View> : null}
+      {clock.strip}
     </KeyboardAvoidingView>
   );
 }
