@@ -19,8 +19,8 @@ final class WalkTests: XCTestCase {
   }
 
   /// What VoiceOver can land on, one line each: kind, what it says, state, size.
-  func words(_ name: String) {
-    guard let top = try? kin.snapshot() else { return }
+  func words(_ name: String, in app: XCUIApplication? = nil) {
+    guard let top = try? (app ?? kin).snapshot() else { return }
     var lines: [String] = []
     func walk(_ e: XCUIElementSnapshot) {
       let kinds: [XCUIElement.ElementType: String] = [.button: "button", .staticText: "text", .switch: "switch", .image: "image", .textField: "field", .textView: "field", .link: "link", .radioButton: "radio", .tab: "tab", .other: "other", .progressIndicator: "progress"]
@@ -180,6 +180,9 @@ final class WalkTests: XCTestCase {
 
   /// The real path a person takes with Siri: Apple's Shortcuts app lists Kin's actions and runs one.
   func testShortcuts() {
+    kin.launch()
+    sleep(10)
+    XCUIDevice.shared.press(.home)
     let app = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
     // A fresh simulator can take a minute to open Apple's own apps the first time.
     XCTExpectFailure("Shortcuts can be slow to open the first time", options: .nonStrict()) { app.launch() }
@@ -188,6 +191,7 @@ final class WalkTests: XCTestCase {
     sleep(5)
     for label in ["Continue", "Get Started", "OK"] where app.buttons[label].exists { app.buttons[label].tap() }
     shot("siri-01-shortcuts")
+    words("siri-01-shortcuts", in: app)
     let search = app.searchFields.firstMatch
     if search.waitForExistence(timeout: 5) {
       search.tap()
@@ -195,6 +199,7 @@ final class WalkTests: XCTestCase {
       sleep(3)
     }
     shot("siri-02-search")
+    words("siri-02-search", in: app)
     let talk = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Read this'")).firstMatch
     XCTAssertTrue(talk.waitForExistence(timeout: 5), "Shortcuts does not list Kin's actions")
     if talk.exists { talk.tap() }

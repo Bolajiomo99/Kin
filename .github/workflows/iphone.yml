@@ -125,7 +125,7 @@ jobs:
       - name: Show the pages in the log
         if: always()
         run: |
-          cd /tmp/kin-walk
+          set +e; shopt -s nullglob; cd /tmp/kin-walk
           for f in *.txt; do echo "@@TXT $f"; cat "$f"; echo; done
           echo "@@END"
           mkdir -p /tmp/small
