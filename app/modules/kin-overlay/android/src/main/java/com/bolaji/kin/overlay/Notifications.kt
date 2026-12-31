@@ -19,6 +19,7 @@ internal object KinNotifications {
   const val CHANNEL_NAME = "channel"
   const val REOPEN = "reopen"
   const val WAKE_CHANNEL_NAME = "wakeChannel"
+  const val UPDATED = "updated"
 
   private val english = mapOf(
     FLOATING to "Floating on your screen",
@@ -27,6 +28,7 @@ internal object KinNotifications {
     CHANNEL_NAME to "Kin is here",
     REOPEN to "Open Kin once, so I can hear \"Hey Kin\" again.",
     WAKE_CHANNEL_NAME to "Hey Kin",
+    UPDATED to "Kin is updated. Tap to open.",
   )
 
   /** The words in the language the person picked in the app (sent over with setTexts), else English. */
@@ -44,7 +46,7 @@ internal object KinNotifications {
   }
 
   private const val REOPEN_CHANNEL = "kin_reopen"
-  private const val REOPEN_ID = 44
+  private const val REOPEN_ID = 45
 
   /** After a restart Android keeps the microphone from Kin until it is opened. A screen reader reads this out. */
   fun askToReopen(context: Context) {

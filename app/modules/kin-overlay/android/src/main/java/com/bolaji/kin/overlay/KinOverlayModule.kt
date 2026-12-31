@@ -187,6 +187,17 @@ class KinOverlayModule : Module() {
       }.start()
     }
 
+    // ---- installing a newer Kin (website builds only)
+    Function("canInstall") { KinUpdater.canInstall(context) }
+    Function("openInstallSettings") { KinUpdater.openSettings(context) }
+    Function("updateProgress") { KinUpdater.progress }
+    AsyncFunction("installUpdate") { url: String, sha256: String, size: Double, promise: Promise ->
+      val ctx = context
+      Thread {
+        KinUpdater.update(ctx, url, sha256, size.toLong()) { why -> promise.resolve(mapOf("ok" to (why == null), "detail" to why)) }
+      }.start()
+    }
+
     AsyncFunction("phone") { action: String, args: Map<String, String>, promise: Promise ->
       val ctx = context
       android.os.Handler(android.os.Looper.getMainLooper()).post {
