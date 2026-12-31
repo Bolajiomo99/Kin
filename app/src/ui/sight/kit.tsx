@@ -619,9 +619,9 @@ export function Steps({ items }: { items: [string, string, Tint?][] | string[] }
   return (
     <Card>
       {list.map(([when, what, tint]) => (
-        <View key={`${when}${what}`} accessible accessibilityLabel={`${when}: ${what}`} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 14, rowGap: 6 }}>
+        <View key={`${when}${what}`} accessible accessibilityLabel={`${when}: ${what}`} style={{ flexDirection: when.length > 12 ? 'column' : 'row', alignItems: when.length > 12 ? 'flex-start' : 'center', columnGap: 14, rowGap: 6 }}>
           <Pill label={when} color={tint ?? 'mint'} />
-          <Text v="titleS" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 170 }}>
+          <Text v="titleS" style={when.length > 12 ? undefined : { flex: 1 }}>
             {what}
           </Text>
         </View>
