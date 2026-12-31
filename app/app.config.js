@@ -9,6 +9,10 @@ module.exports = ({ config }) => {
   const apiUrl = process.env.KIN_API_URL || config.extra.apiUrl;
   return {
     ...config,
+    // Says which native build an update can run on. It follows the native code itself, so an update
+    // can never land on an app that is missing something it needs. scripts/publish-updates.mjs sets
+    // KIN_RUNTIME after checking that the native side really is the same.
+    runtimeVersion: process.env.KIN_RUNTIME || { policy: 'fingerprint' },
     android: {
       ...config.android,
       package: flavor === 'full' ? 'com.bolaji.kin.full' : config.android.package,
