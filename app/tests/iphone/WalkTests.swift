@@ -138,35 +138,6 @@ final class WalkTests: XCTestCase {
     if yay.waitForExistence(timeout: 1) { yay.tap(); sleep(1) }
   }
 
-  /// Kin Sight's own set-up: hold a button to open it straight away, type the name, say yes to the boxes.
-  func setUpSight() {
-    kin.launch()
-    sleep(4)
-    hold("I can’t see well", wait: 40)
-    sleep(2)
-    shot("sight-01-set-up")
-    words("sight-01-set-up")
-    let name = kin.textFields.firstMatch
-    XCTAssertTrue(name.waitForExistence(timeout: 10), "Kin Sight does not ask for a name")
-    name.tap()
-    name.typeText("Ada\n")
-    hold("This is my name")
-    sleep(1)
-    tap("I am ready")
-    allowAll(25)
-    shot("sight-02-allowed")
-    words("sight-02-allowed")
-    hold("Skip for now", wait: 40)
-    sleep(3)
-    allowAll(1)
-  }
-
-  func hold(_ label: String, wait: TimeInterval = 10) {
-    let e = kin.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
-    XCTAssertTrue(e.waitForExistence(timeout: wait), "\(label) is not on the page")
-    if e.exists { e.press(forDuration: 0.9) }
-  }
-
   func visit(_ path: String, as name: String, check: Bool) {
     kin.open(URL(string: "kin://\(path)")!)
     allowAll(2)
