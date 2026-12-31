@@ -32,6 +32,8 @@ export type SightPrefs = {
   touchTwice?: boolean;
   /** Kin speaks in Yorùbá, Igbo or Hausa (through Kin's server). Missing means the app's own language. */
   naija?: 'yo' | 'ig' | 'ha' | null;
+  /** The last day Kin looked for new jobs and replies by itself. */
+  jobsOn?: string;
   /** Ask the first person to pick up the phone after an SOS. Missing means on. */
   sosCall?: boolean;
 };

@@ -1,9 +1,12 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSettings } from '@/state/settings';
+import { isTalking } from '@/lib/voice';
+import { morningNews } from '@/lib/morning';
 import { greeting, leaving, speak, useSight } from '@/lib/sight';
 import { Gift, Moon, Pill, Row, Screen, SosButton, Text, Tile, Tiles } from '@/ui/sight/kit';
+import { phoneLocked } from '@/lib/lock';
 import { hello } from '@/lib/everydayPure';
 import { useEveryday } from '@/state/everyday';
 import { useT } from '@/i18n';
@@ -37,6 +40,35 @@ export default function SightHome() {
     }, [name, t]),
   );
 
+  // Once a day: new jobs that fit, and employers who wrote back. Said once Kin has finished the hello.
+  const here = useRef(false);
+  const [news, setNews] = useState('');
+  useFocusEffect(
+    useCallback(() => {
+      here.current = true;
+      return () => void (here.current = false);
+    }, []),
+  );
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let gone = false;
+    morningNews()
+      .then((line) => {
+        if (gone || !line) return;
+        setNews(line);
+        const whenQuiet = () => {
+          if (isTalking()) timer = setTimeout(whenQuiet, 1000);
+          else if (here.current && !phoneLocked()) speak(line);
+        };
+        whenQuiet();
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
+  }, []);
+
   const go = (pathname: string, params?: Record<string, string>) => router.push({ pathname: pathname as never, params });
 
   return (
@@ -49,6 +81,7 @@ export default function SightHome() {
         {t(hello(name))}
       </Text>
       {win ? <Gift title={win.text} sub={t('+{n} moon stars', { n: String(win.stars) })} icon="star" /> : null}
+      {news ? <Row icon="job" iconColor="gold" title={t('News about work')} sub={news} right="chev" onPress={() => go('/sight/jobs')} /> : null}
       <Tiles>
         <Tile id="read" icon="book" tint="sky" label={t('Read')} sub={t('Point the camera at text')} onPress={() => go('/sight/look', { mode: 'read' })} />
         <Tile id="money" icon="wallet" tint="mint" label={t('Money')} sub={t('Send, watch and save')} onPress={() => go('/sight/money-care')} />
