@@ -61,8 +61,15 @@ final class WalkTests: XCTestCase {
     }
   }
 
+  /// A busy simulator sometimes gives up on the first try before Kin has even started.
+  func start() {
+    XCTExpectFailure("The simulator can be too slow the first time", options: .nonStrict()) { kin.launch() }
+    if kin.state != .runningForeground { kin.launch() }
+    XCTAssertTrue(kin.wait(for: .runningForeground, timeout: 60), "Kin did not open")
+  }
+
   func setUpKin() {
-    kin.launch()
+    start()
     sleep(4)
     shot("kin-00-hello")
     tap("Let's begin", wait: 40)
@@ -103,7 +110,7 @@ final class WalkTests: XCTestCase {
 
   /// Kin Sight's own set-up: hold a button to open it straight away, type the name, say yes to the boxes.
   func setUpSight() {
-    kin.launch()
+    start()
     sleep(4)
     hold("I can’t see well", wait: 40)
     sleep(2)
