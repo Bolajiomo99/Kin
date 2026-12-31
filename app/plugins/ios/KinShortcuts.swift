@@ -35,7 +35,7 @@ struct KinHelper: AppIntent {
 }
 
 struct ReadWithKin: AppIntent {
-  static var title: LocalizedStringResource = "Read this"
+  static var title: LocalizedStringResource = "Read with Kin"
   static var description = IntentDescription("Opens Kin's camera and reads what is in front of it out loud.")
   static var openAppWhenRun = true
 
@@ -46,7 +46,7 @@ struct ReadWithKin: AppIntent {
 }
 
 struct CheckMoneyWithKin: AppIntent {
-  static var title: LocalizedStringResource = "Check my money"
+  static var title: LocalizedStringResource = "Check money with Kin"
   static var description = IntentDescription("Opens Kin's camera and says which naira notes you are holding.")
   static var openAppWhenRun = true
 
@@ -84,13 +84,13 @@ struct KinShortcuts: AppShortcutsProvider {
     AppShortcut(
       intent: ReadWithKin(),
       phrases: ["Read this with \(.applicationName)", "\(.applicationName) read this"],
-      shortTitle: "Read this",
+      shortTitle: "Read with Kin",
       systemImageName: "text.viewfinder"
     )
     AppShortcut(
       intent: CheckMoneyWithKin(),
       phrases: ["Check my money with \(.applicationName)", "\(.applicationName) check this money"],
-      shortTitle: "Check my money",
+      shortTitle: "Check money with Kin",
       systemImageName: "banknote"
     )
     AppShortcut(

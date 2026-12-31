@@ -190,8 +190,7 @@ final class WalkTests: XCTestCase {
 
   /// The real path a person takes with Siri: Apple's Shortcuts app lists Kin's actions and runs one.
   func testShortcuts() {
-    kin.launch()
-    sleep(10)
+    setUpKin()
     XCUIDevice.shared.press(.home)
     let app = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
     // A fresh simulator can take a minute to open Apple's own apps the first time.
@@ -202,19 +201,15 @@ final class WalkTests: XCTestCase {
     for label in ["Continue", "Get Started", "OK"] where app.buttons[label].exists { app.buttons[label].tap() }
     shot("siri-01-shortcuts")
     words("siri-01-shortcuts", in: app)
-    let search = app.searchFields.firstMatch
-    if search.waitForExistence(timeout: 5) {
-      search.tap()
-      search.typeText("Kin")
-      sleep(3)
+    for action in ["Talk to Kin", "Kin helper", "Read with Kin", "Check money with Kin"] {
+      XCTAssertTrue(app.staticTexts[action].waitForExistence(timeout: 20), "Shortcuts does not list \(action)")
     }
-    shot("siri-02-search")
-    words("siri-02-search", in: app)
-    let talk = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Read this'")).firstMatch
-    XCTAssertTrue(talk.waitForExistence(timeout: 5), "Shortcuts does not list Kin's actions")
-    if talk.exists { talk.tap() }
+    // The round picture button above the words is what runs it.
+    let read = app.buttons["text.viewfinder"].firstMatch
+    if read.exists { read.tap() }
     allowAll(6)
     shot("siri-03-opened")
+    words("siri-03-opened")
     XCTAssertEqual(kin.state, .runningForeground, "The shortcut did not open Kin")
   }
 }
