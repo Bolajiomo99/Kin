@@ -15,6 +15,8 @@ import { useKeyboardBackGuard } from '@/lib/keyboard';
 import { startLaptopSync } from '@/lib/laptop';
 import { useHelperPanel } from '@/lib/helper';
 import { useIphone } from '@/lib/iphone';
+import { useSelfUpdate } from '@/lib/update';
+import { UpdatePopup } from '@/ui/UpdateCard';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -26,6 +28,7 @@ function Shell() {
   useOverlaySync();
   useHelperPanel();
   useIphone();
+  useSelfUpdate();
   useKeyboardBackGuard();
   useEffect(() => startLaptopSync(), []);
   useEffect(() => {
@@ -35,6 +38,7 @@ function Shell() {
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bgBase }, animation: 'fade' }} />
+      <UpdatePopup />
     </>
   );
 }
