@@ -541,4 +541,8 @@ export const ja: Record<string, string> = {
   "Listening for \"Hey Kin\"": "「Hey Kin」を待っているよ",
   "I'm listening…": "聞いてるよ…",
   "Kin is here": "Kin はここにいるよ",
+  'Paid securely with Flutterwave: card, bank transfer or USSD.': 'Flutterwave で安全に支払い：カード、銀行振込、USSD。',
+  'Prices in your currency are a guide, using today’s exchange rate. Flutterwave charges the amount after "you pay", and your bank changes it into your money, so your statement can differ a little.':
+    'あなたの通貨での価格は今日の為替レートによる目安です。Flutterwave は「支払額」の金額を請求し、銀行があなたの通貨に換算するので、明細の金額が少し違うことがあります。',
+  'Pay with': '支払い方法',
 };

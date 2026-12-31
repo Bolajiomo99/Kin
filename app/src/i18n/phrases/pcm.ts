@@ -492,4 +492,8 @@ export const pcm: Record<string, string> = {
   "Listening for \"Hey Kin\"": "I dey listen for “Hey Kin”",
   "I'm listening…": "I dey listen…",
   "Kin is here": "Kin dey here",
+  'Paid securely with Flutterwave: card, bank transfer or USSD.': 'You go pay safe with Flutterwave: card, transfer or USSD.',
+  'Prices in your currency are a guide, using today’s exchange rate. Flutterwave charges the amount after "you pay", and your bank changes it into your money, so your statement can differ a little.':
+    'Price for your money na just guide, with today exchange rate. Flutterwave go charge the amount wey dey after "you pay", and your bank go change am to your money, so your statement fit different small.',
+  'Pay with': 'Pay with',
 };

@@ -492,4 +492,8 @@ export const ar: Record<string, string> = {
   "Listening for \"Hey Kin\"": "أنتظر سماع “Hey Kin”",
   "I'm listening…": "أنا أستمع…",
   "Kin is here": "Kin هنا",
+  'Paid securely with Flutterwave: card, bank transfer or USSD.': 'الدفع آمن عبر Flutterwave: بطاقة أو تحويل بنكي أو USSD.',
+  'Prices in your currency are a guide, using today’s exchange rate. Flutterwave charges the amount after "you pay", and your bank changes it into your money, so your statement can differ a little.':
+    'الأسعار بعملتك تقريبية حسب سعر الصرف اليوم. يخصم Flutterwave المبلغ المكتوب بعد «تدفع»، ثم يحوّله بنكك إلى عملتك، لذا قد يختلف كشف حسابك قليلًا.',
+  'Pay with': 'ادفع عبر',
 };

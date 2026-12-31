@@ -27,6 +27,7 @@ const config: Config = {
     ngnPerUsd: 1600,
     paystackSecret: 'sk_test_paystack',
     paystackCurrencies: ['NGN'],
+    flutterwave: null,
     play: { packageName: 'com.bolaji.kin', serviceAccount: { client_email: 'kin@play.iam', private_key: privateKey } },
   },
   sight: sightConfig(),
@@ -37,6 +38,7 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 function fakeWorld() {
   const calls: { url: string; init?: RequestInit }[] = [];
   const paystack = new Map<string, { status: string; amount: number; currency: string; metadata: object }>();
+  const flw = new Map<string, { status: string; amount: number; currency: string; tx_ref: string }>();
   const f: typeof fetch = async (url, init) => {
     const u = String(url);
     calls.push({ url: u, init });
@@ -56,13 +58,22 @@ function fakeWorld() {
       const t = paystack.get(ref);
       return t ? json({ data: t }) : json({ status: false }, 404);
     }
+    if (u === 'https://api.flutterwave.com/v3/payments') {
+      const b = JSON.parse(String(init?.body));
+      flw.set(b.tx_ref, { status: 'successful', amount: b.amount, currency: b.currency, tx_ref: b.tx_ref });
+      return json({ status: 'success', data: { link: `https://checkout.flutterwave.com/pay/${b.tx_ref}` } });
+    }
+    if (u.startsWith('https://api.flutterwave.com/v3/transactions/verify_by_reference')) {
+      const t = flw.get(new URL(u).searchParams.get('tx_ref')!);
+      return t ? json({ status: 'success', data: t }) : json({ status: 'error', message: 'No transaction was found' }, 400);
+    }
     if (u === 'https://open.er-api.com/v6/latest/NGN') return json({ result: 'success', rates: { NGN: 1, USD: 0.000625, CNY: 0.0045, SAR: 0.00234, JPY: 0.0951 } });
     if (u === 'https://oauth2.googleapis.com/token') return json({ access_token: 'play-access', expires_in: 3600 });
     if (u.includes('androidpublisher') && u.endsWith(':consume')) return json({});
     if (u.includes('androidpublisher')) return u.includes('tokens/good') ? json({ purchaseState: 0, consumptionState: 0, orderId: 'GPA.1' }) : json({ purchaseState: 1 });
     return json({}, 404);
   };
-  return { f, calls, paystack };
+  return { f, calls, paystack, flw };
 }
 
 async function setup(over: Partial<Config['credits']> = {}) {
@@ -133,6 +144,58 @@ test('a payment for the wrong amount adds nothing', async () => {
   const done = await app.inject({ method: 'GET', url: `/credits/paystack/done?reference=${reference}` });
   assert.equal(done.headers.location, 'kin://credits?ok=0');
   assert.equal((await app.inject({ method: 'GET', url: '/credits', headers: h })).json().balance, 0);
+});
+
+const FLW = { secret: 'FLWSECK_TEST-x', secretHash: 'kin-hash', currencies: ['NGN', 'USD'] };
+
+test('flutterwave purchase adds credits once, from the redirect or the webhook', async () => {
+  const { app, h, world } = await setup({ flutterwave: FLW });
+  const info = (await app.inject({ method: 'GET', url: '/credits?via=flutterwave', headers: h })).json();
+  assert.equal(info.flutterwave, true);
+  assert.equal(info.via, 'flutterwave');
+  const start = await app.inject({ method: 'POST', url: '/credits/flutterwave/start', headers: h, payload: { pack: 'medium' } });
+  assert.equal(start.statusCode, 200);
+  const { reference, url } = start.json();
+  assert.match(url, /checkout\.flutterwave\.com/);
+  const init = JSON.parse(String(world.calls.at(-1)!.init!.body));
+  assert.deepEqual([init.amount, init.currency, init.customer.email], [2500, 'NGN', 'ada@example.com']);
+
+  // The redirect's own "status" is never trusted: the server asks Flutterwave itself.
+  const done = await app.inject({ method: 'GET', url: `/credits/flutterwave/done?status=successful&tx_ref=${reference}` });
+  assert.equal(done.headers.location, 'kin://credits?ok=1');
+  const raw = JSON.stringify({ event: 'charge.completed', data: { tx_ref: reference, status: 'successful' } });
+  assert.equal((await app.inject({ method: 'POST', url: '/credits/flutterwave/webhook', headers: { 'content-type': 'application/json', 'verif-hash': 'nope' }, payload: raw })).statusCode, 401);
+  const signed = createHmac('sha256', 'kin-hash').update(raw).digest('base64');
+  assert.equal((await app.inject({ method: 'POST', url: '/credits/flutterwave/webhook', headers: { 'content-type': 'application/json', 'flutterwave-signature': signed }, payload: raw })).statusCode, 200);
+  assert.equal((await app.inject({ method: 'POST', url: '/credits/flutterwave/webhook', headers: { 'content-type': 'application/json', 'verif-hash': 'kin-hash' }, payload: raw })).statusCode, 200);
+  const check = (await app.inject({ method: 'GET', url: `/credits/flutterwave/check?reference=${reference}`, headers: h })).json();
+  assert.deepEqual(check, { result: 'ok', balance: 2750 });
+});
+
+test('flutterwave: wrong amounts and made-up references add nothing', async () => {
+  const { app, h, world } = await setup({ flutterwave: FLW });
+  const { reference } = (await app.inject({ method: 'POST', url: '/credits/flutterwave/start', headers: h, payload: { pack: 'small' } })).json();
+  world.flw.get(reference)!.amount = 10;
+  assert.equal((await app.inject({ method: 'GET', url: `/credits/flutterwave/done?tx_ref=${reference}` })).headers.location, 'kin://credits?ok=0');
+  // Changing the pack in the reference breaks its signature.
+  const forged = reference.replace('_small_', '_large_');
+  world.flw.set(forged, { status: 'successful', amount: 1000, currency: 'NGN', tx_ref: forged });
+  assert.equal((await app.inject({ method: 'GET', url: `/credits/flutterwave/done?tx_ref=${forged}` })).headers.location, 'kin://credits?ok=0');
+  assert.equal((await app.inject({ method: 'GET', url: '/credits', headers: h })).json().balance, 0);
+});
+
+test('flutterwave charges dollars when they are on, and checks the dollar amount', async () => {
+  const { app, h, world } = await setup({ flutterwave: FLW });
+  const { reference } = (await app.inject({ method: 'POST', url: '/credits/flutterwave/start', headers: h, payload: { pack: 'small', currency: 'USD' } })).json();
+  const t = world.flw.get(reference)!;
+  assert.deepEqual([t.currency, t.amount], ['USD', 0.63]);
+  assert.equal((await app.inject({ method: 'GET', url: `/credits/flutterwave/done?tx_ref=${reference}` })).headers.location, 'kin://credits?ok=1');
+});
+
+test('without flutterwave keys its routes say so', async () => {
+  const { app, h } = await setup();
+  assert.equal((await app.inject({ method: 'POST', url: '/credits/flutterwave/start', headers: h, payload: { pack: 'small' } })).statusCode, 503);
+  assert.equal((await app.inject({ method: 'POST', url: '/credits/flutterwave/webhook', headers: { 'content-type': 'application/json' }, payload: '{}' })).statusCode, 503);
 });
 
 test('google play purchases are checked, credited once and consumed', async () => {

@@ -37,7 +37,9 @@ export default function Credits() {
   // What you pay, in the currency it is charged in (naira unless the owner has switched yours on).
   const pay = (p: Pack) => formatMoney(p.price ?? { currency: 'NGN', amount: p.naira });
   const converted = c.packs.some((p) => p.local);
-  const store = play ? c.play : c.paystack;
+  const store = play ? c.play : c.paystack || c.flutterwave;
+  const via = c.payWith ?? (c.paystack ? 'paystack' : 'flutterwave');
+  const brand = via === 'flutterwave' ? 'Flutterwave' : 'Paystack';
 
   return (
     <Screen>
@@ -66,10 +68,19 @@ export default function Credits() {
       ) : (
         <>
           <Label>{t('BUY CREDITS')}</Label>
+          {!play && c.paystack && c.flutterwave ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <Text v="bodyS" color="textSecondary">
+                {t('Pay with')}
+              </Text>
+              <Chip label="Flutterwave" on={via === 'flutterwave'} onPress={() => c.setPayWith('flutterwave')} />
+              <Chip label="Paystack" on={via === 'paystack'} onPress={() => c.setPayWith('paystack')} />
+            </View>
+          ) : null}
           {c.packs.map((p, i) => {
             const best = i === c.packs.length - 1 && c.packs.length > 1;
             const bonus = p.credits > p.naira ? t('{pct}% bonus', { pct: Math.round((p.credits / p.naira - 1) * 100) }) : null;
-            // Play shows its own price in the person's currency. Paystack shows what is charged,
+            // Play shows its own price in the person's currency. Paystack and Flutterwave show what is charged,
             // plus the same amount in their currency when it's charged in another one.
             const priceLine = play ? p.playPrice ?? 'Google Play' : p.local ? t('about {local} · you pay {pay}', { local: formatMoney(p.local), pay: pay(p) }) : pay(p);
             return (
@@ -91,11 +102,13 @@ export default function Credits() {
           })}
           {note ? <Text center>{note}</Text> : null}
           <Text v="bodyS" color="textSecondary">
-            {play ? t('Paid securely through Google Play, in your own currency.') : t('Paid securely with Paystack: card, bank transfer or USSD.')} {t("Credits never expire and can't be refunded, so anything you don't use stays for later.")}
+            {play ? t('Paid securely through Google Play, in your own currency.') : brand === 'Flutterwave' ? t('Paid securely with Flutterwave: card, bank transfer or USSD.') : t('Paid securely with Paystack: card, bank transfer or USSD.')} {t("Credits never expire and can't be refunded, so anything you don't use stays for later.")}
           </Text>
           {!play && converted ? (
             <Text v="bodyS" color="textSecondary">
-              {t('Prices in your currency are a guide, using today’s exchange rate. Paystack charges the amount after "you pay", and your bank changes it into your money, so your statement can differ a little.')}
+              {brand === 'Flutterwave'
+                ? t('Prices in your currency are a guide, using today’s exchange rate. Flutterwave charges the amount after "you pay", and your bank changes it into your money, so your statement can differ a little.')
+                : t('Prices in your currency are a guide, using today’s exchange rate. Paystack charges the amount after "you pay", and your bank changes it into your money, so your statement can differ a little.')}
             </Text>
           ) : null}
           {!play ? (

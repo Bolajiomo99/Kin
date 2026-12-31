@@ -541,4 +541,8 @@ export const uk: Record<string, string> = {
   "Listening for \"Hey Kin\"": "Чекаю на «Hey Kin»",
   "I'm listening…": "Я слухаю…",
   "Kin is here": "Kin поруч",
+  'Paid securely with Flutterwave: card, bank transfer or USSD.': 'Безпечна оплата через Flutterwave: картка, переказ або USSD.',
+  'Prices in your currency are a guide, using today’s exchange rate. Flutterwave charges the amount after "you pay", and your bank changes it into your money, so your statement can differ a little.':
+    'Ціни у твоїй валюті приблизні, за сьогоднішнім курсом. Flutterwave списує суму після «ти платиш», а банк переводить її у твою валюту, тож у виписці сума може трохи відрізнятися.',
+  'Pay with': 'Оплатити через',
 };

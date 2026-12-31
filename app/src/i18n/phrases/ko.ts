@@ -541,4 +541,8 @@ export const ko: Record<string, string> = {
   "Listening for \"Hey Kin\"": "“Hey Kin”을 기다리는 중",
   "I'm listening…": "듣고 있어요…",
   "Kin is here": "Kin이 여기 있어요",
+  'Paid securely with Flutterwave: card, bank transfer or USSD.': 'Flutterwave으로 안전하게 결제: 카드, 계좌이체, USSD.',
+  'Prices in your currency are a guide, using today’s exchange rate. Flutterwave charges the amount after "you pay", and your bank changes it into your money, so your statement can differ a little.':
+    '내 통화로 표시된 가격은 오늘 환율 기준의 참고 가격이에요. Flutterwave은 “결제 금액”에 적힌 금액을 청구하고 은행이 내 통화로 바꾸기 때문에, 명세서 금액이 조금 다를 수 있어요.',
+  'Pay with': '결제 수단',
 };

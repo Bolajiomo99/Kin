@@ -541,4 +541,8 @@ export const vi: Record<string, string> = {
   "Listening for \"Hey Kin\"": "Đang chờ nghe “Hey Kin”",
   "I'm listening…": "Mình đang nghe…",
   "Kin is here": "Kin đang ở đây",
+  'Paid securely with Flutterwave: card, bank transfer or USSD.': 'Thanh toán an toàn qua Flutterwave: thẻ, chuyển khoản hoặc USSD.',
+  'Prices in your currency are a guide, using today’s exchange rate. Flutterwave charges the amount after "you pay", and your bank changes it into your money, so your statement can differ a little.':
+    'Giá theo tiền của bạn chỉ để tham khảo, theo tỷ giá hôm nay. Flutterwave thu số tiền sau chữ “bạn trả”, ngân hàng sẽ đổi sang tiền của bạn, nên sao kê có thể chênh một chút.',
+  'Pay with': 'Thanh toán qua',
 };

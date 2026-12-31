@@ -542,4 +542,8 @@ export const pt: Record<string, string> = {
   "Listening for \"Hey Kin\"": "Ouvindo “Hey Kin”",
   "I'm listening…": "Estou ouvindo…",
   "Kin is here": "Kin está aqui",
+  'Paid securely with Flutterwave: card, bank transfer or USSD.': 'Pagamento seguro com Flutterwave: cartão, transferência ou USSD.',
+  'Prices in your currency are a guide, using today’s exchange rate. Flutterwave charges the amount after "you pay", and your bank changes it into your money, so your statement can differ a little.':
+    'Os preços na sua moeda são uma referência, com o câmbio de hoje. O Flutterwave cobra o valor depois de “você paga”, e seu banco converte para a sua moeda, então a fatura pode variar um pouco.',
+  'Pay with': 'Pagar com',
 };

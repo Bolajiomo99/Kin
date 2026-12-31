@@ -126,3 +126,42 @@ export async function transfer(p: Paystack, send: SightSend): Promise<{ ok: bool
   const status = t.data?.status ?? 'failed';
   return { ok: t.ok && (status === 'success' || status === 'pending'), status, message: t.message };
 }
+
+// ---- One shape for every service that can move Kin Sight money (Paystack or Flutterwave).
+
+export type Fees = { card: number; transfer: number; total: number };
+
+export type Rail = {
+  name: 'paystack' | 'flutterwave';
+  /** Every send reference starts with this, so a webhook or a redirect knows which service it belongs to. */
+  prefix: string;
+  listBanks(): Promise<Bank[]>;
+  resolveAccount(bankCode: string, account: string): Promise<string | null>;
+  fees(amountNgn: number): Fees;
+  cardPage(email: string, send: SightSend, totalNgn: number, callbackUrl: string): Promise<string | null>;
+  /** Charges a card saved earlier. `declined` means the bank said no (as opposed to still processing). */
+  chargeSaved(email: string, token: string, send: SightSend, totalNgn: number): Promise<{ declined: boolean; detail: string }>;
+  /** `amountNgn` is what was actually charged, in naira. */
+  verifyCharge(ref: string): Promise<{ paid: boolean; pending: boolean; amountNgn: number; token: string | null }>;
+  transfer(send: SightSend): Promise<{ ok: boolean; status: string; message: string }>;
+};
+
+export function paystackRail(p: Paystack): Rail {
+  return {
+    name: 'paystack',
+    prefix: 'sight_',
+    listBanks: () => listBanks(p),
+    resolveAccount: (code, account) => resolveAccount(p, code, account),
+    fees: feesFor,
+    cardPage: (email, send, total, cb) => cardPage(p, email, send, total, cb),
+    async chargeSaved(email, token, send, total) {
+      const r = await chargeSaved(p, email, token, send, total);
+      return { declined: !r.ok || r.data?.status === 'failed', detail: r.data?.gateway_response ?? r.message };
+    },
+    async verifyCharge(ref) {
+      const v = await verifyCharge(p, ref);
+      return { paid: v.paid, pending: v.pending, amountNgn: v.amountKobo / 100, token: v.authorization && v.reusable ? v.authorization : null };
+    },
+    transfer: (send) => transfer(p, send),
+  };
+}

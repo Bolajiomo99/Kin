@@ -16,6 +16,8 @@ export type Config = {
     paystackSecret: string | null;
     /** Currencies Paystack may charge in for this account. Naira always; add USD etc. once Paystack switches them on. */
     paystackCurrencies: string[];
+    /** Flutterwave: the secret key, the webhook "secret hash" and the currencies it may charge in. */
+    flutterwave: { secret: string; secretHash: string | null; currencies: string[] } | null;
     play: { packageName: string; serviceAccount: { client_email: string; private_key: string } } | null;
   };
   sight: SightConfig;
@@ -33,6 +35,8 @@ export type SightConfig = {
   volunteer: { phone: string | null; link: string | null };
   /** What a Kin Sight answer costs compared with Kin, e.g. 0.25 for a quarter of the price. */
   priceFactor: number;
+  /** Which service moves Kin Sight money. Unset: Flutterwave when its key is there, otherwise Paystack. */
+  moneyProvider: 'paystack' | 'flutterwave' | null;
   /** Most a person can send in a day, in naira. */
   dailyLimitNgn: number;
   /** Most a new person can receive on the first day, in naira. */
@@ -70,6 +74,7 @@ export function loadConfig(env = process.env): Config {
       ngnPerUsd: positive(env.NGN_PER_USD, 1600),
       paystackSecret: env.PAYSTACK_SECRET_KEY || null,
       paystackCurrencies: currencyList(env.PAYSTACK_CURRENCIES),
+      flutterwave: env.FLW_SECRET_KEY ? { secret: env.FLW_SECRET_KEY, secretHash: env.FLW_SECRET_HASH || null, currencies: currencyList(env.FLW_CURRENCIES) } : null,
       play: playAccount(env),
     },
     sight: sightConfig(env),
@@ -87,6 +92,7 @@ export function sightConfig(env: NodeJS.ProcessEnv = {}): SightConfig {
     picovoiceKey: env.PICOVOICE_ACCESS_KEY || null,
     volunteer: { phone: env.VOLUNTEER_PHONE || null, link: env.VOLUNTEER_LINK || null },
     priceFactor: Math.min(1, positive(env.SIGHT_PRICE_FACTOR, 0.25)),
+    moneyProvider: env.SIGHT_MONEY_PROVIDER === 'paystack' || env.SIGHT_MONEY_PROVIDER === 'flutterwave' ? env.SIGHT_MONEY_PROVIDER : null,
     dailyLimitNgn: positive(env.SIGHT_DAILY_LIMIT_NGN, 50_000),
     newPayeeLimitNgn: positive(env.SIGHT_NEW_PAYEE_LIMIT_NGN, 10_000),
     callbackKey: env.SIGHT_CALLBACK_KEY || null,

@@ -48,7 +48,7 @@
 
 ## 🌙 News from the den
 
-- **[Nov 2026]** **Free answers for everyone.** No key, no sign up: Kin answers quick questions straight from your phone. Want it to really think? Top up **Kin credits** with Paystack or bring your own Claude key. 💛
+- **[Nov 2026]** **Free answers for everyone.** No key, no sign up: Kin answers quick questions straight from your phone. Want it to really think? Top up **Kin credits** with Flutterwave or Paystack, or bring your own Claude key. 💛
 - **[Nov 2026]** **kinmi.me is live!** The website, the download page and the help pages all found a home. Say hi at hello@kinmi.me.
 - **[Nov 2026]** **Three ways to get Kin**: Google Play, **Kin Full** and **Kin Full+**. Same fox, more superpowers.
 - **[Nov 2026]** **Drag Kin anywhere.** The floating fox now stays exactly where you drop it, and remembers the spot.
@@ -228,7 +228,7 @@ Quick answers straight from your phone: facts from Wikipedia, quick web answers 
 ### ⚡ Kin credits
 **Pay as you go**
 
-Full, thoughtful Claude answers, paid with Paystack (or Google Play in the Play version). A normal question uses about **40 to 100 credits**.
+Full, thoughtful Claude answers, paid with Flutterwave or Paystack (or Google Play in the Play version). A normal question uses about **40 to 100 credits**.
 
 | Pack | Credits |
 | --- | --- |
@@ -292,7 +292,7 @@ flowchart LR
   API --> DB[("PostgreSQL")]
   API -- "credits relay" --> Claude
   API --> Google["Gmail & Calendar<br/>(Google sign in)"]
-  API --> Pay["Paystack · Google Play Billing"]
+  API --> Pay["Flutterwave · Paystack · Google Play Billing"]
   Web["kinmi.me<br/>static site on Vercel"] -. downloads .-> App
 ```
 
@@ -313,7 +313,7 @@ flowchart LR
 <tr><td><b>App</b></td><td>Expo 58, React Native 0.88, Expo Router, Reanimated, Zustand, Expo Speech & Speech Recognition, Expo IAP</td></tr>
 <tr><td><b>Native</b></td><td>Kotlin overlay service, Vosk offline wake word, Accessibility and Notification Listener services</td></tr>
 <tr><td><b>Brain</b></td><td>Claude via the Anthropic SDK, on-device encrypted memory (@noble/ciphers)</td></tr>
-<tr><td><b>Server</b></td><td>Fastify 5, PostgreSQL, rate limiting, Paystack and Google Play Billing</td></tr>
+<tr><td><b>Server</b></td><td>Fastify 5, PostgreSQL, rate limiting, Flutterwave, Paystack and Google Play Billing</td></tr>
 <tr><td><b>Website</b></td><td>Plain HTML and CSS, no build step, hosted on Vercel</td></tr>
 <tr><td><b>Builds</b></td><td>EAS Build (Play bundle, Full and Full+ APKs), EAS Update, GitHub Actions checks</td></tr>
 </table>
@@ -351,6 +351,10 @@ New project from this repo, root folder `server`, add a Postgres database, then 
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google Cloud OAuth client (Web). Redirect is `PUBLIC_URL/oauth/google/callback` |
 | `ANTHROPIC_API_KEY` | powers Kin credits |
 | `PAYSTACK_SECRET_KEY` | for credit purchases. Webhook: `PUBLIC_URL/credits/paystack/webhook` |
+| `FLW_SECRET_KEY` | *(optional)* Flutterwave secret key, for credits and Kin Sight sends |
+| `FLW_SECRET_HASH` | the secret hash you type in Flutterwave's webhook settings. Webhook: `PUBLIC_URL/credits/flutterwave/webhook` |
+| `FLW_CURRENCIES` | *(optional)* extra currencies Flutterwave may charge in, like `NGN,USD` |
+| `SIGHT_MONEY_PROVIDER` | *(optional)* `flutterwave` or `paystack` for Kin Sight sends. Unset: Flutterwave when its key is there |
 | `PLAY_SERVICE_ACCOUNT` | *(optional)* Google Play service account JSON, for Play purchases |
 
 </details>
