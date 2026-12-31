@@ -352,6 +352,14 @@ New project from this repo, root folder `server`, add a Postgres database, then 
 | `ANTHROPIC_API_KEY` | powers Kin credits |
 | `PAYSTACK_SECRET_KEY` | for credit purchases. Webhook: `PUBLIC_URL/credits/paystack/webhook` |
 | `SIGHT_MONEY` | *(optional)* `on` lets Kin Sight send real money with a live Paystack key. Off by default with a live key |
+| `AT_USERNAME` / `AT_API_KEY` | *(optional)* Africa's Talking, for SOS texts. `AT_USSD_CODE` and `AT_VOICE_NUMBER` add the any-phone line |
+| `GOOGLE_MAPS_KEY` | *(optional)* better walking directions. Without it Kin uses OpenStreetMap |
+| `SPITCH_API_KEY` | *(optional)* Kin's voice in Yorùbá, Igbo and Hausa |
+| `JOOBLE_API_KEY` | *(optional)* job search |
+| `MONO_SECRET_KEY` / `MONO_PUBLIC_KEY` | *(optional)* read-only bank linking |
+| `SMILE_PARTNER_ID` / `SMILE_API_KEY` / `SMILE_ENV` | *(optional)* face check. `SMILE_ENV=production` for real people |
+| `PICOVOICE_ACCESS_KEY` | *(optional)* voice check |
+| `VOLUNTEER_PHONE` / `VOLUNTEER_LINK` | *(optional)* your own volunteers |
 | `PLAY_SERVICE_ACCOUNT` | *(optional)* Google Play service account JSON, for Play purchases |
 
 </details>

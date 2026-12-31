@@ -3,7 +3,7 @@ import { ActivityIndicator, Linking } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { ApiError } from '@/lib/api';
-import { buzz, proveItsYou, quiet, speak } from '@/lib/sight';
+import { buzz, proveItsYou, quiet, speak, whyNot, lockWords } from '@/lib/sight';
 import { canEmail, emailApplication, jobsApi, writeLetter, type Application, type Route } from '@/lib/jobs';
 import { stateWords } from '@/lib/jobsPure';
 import { speakerRole } from '@/state/voice';
@@ -67,7 +67,7 @@ export default function JobDetails() {
       tell(`${t('Here is your letter.')} ${letter}`);
     } catch (e) {
       const m = e instanceof ApiError ? e.message : (e as Error).message;
-      tell(m === 'scam_job' ? t('This looks like a scam job, so I will not apply.') : m === 'no_key' ? t('Kin needs credits or your own key to write this.') : t('I could not write it now. Try again.'));
+      tell(m === 'scam_job' ? t('This looks like a scam job, so I will not apply.') : whyNot(e));
     } finally {
       setBusy(false);
     }
@@ -79,7 +79,7 @@ export default function JobDetails() {
     const where = route ?? (await jobsApi.start(job.id)).route;
     setRoute(where);
     const proof = await proveItsYou(`${t('Apply for')} ${job.title}`);
-    if (!proof.ok || !proof.method) return tell(t('I need your fingerprint or tap rhythm before I send anything.'));
+    if (!proof.ok || !proof.method) return tell(lockWords(t('I need your fingerprint or tap rhythm before I send anything.')));
     setBusy(true);
     try {
       const c = await jobsApi.step(app.id, { type: 'confirm', method: proof.method });
@@ -102,7 +102,7 @@ export default function JobDetails() {
       }
     } catch (e) {
       const m = e instanceof ApiError ? e.message : '';
-      tell(m === 'yes_expired' ? t('That took too long, so please say yes again.') : t('It did not send. Nothing went out. Try again.'));
+      tell(m === 'yes_expired' ? t('That took too long, so please say yes again.') : `${t('It did not send. Nothing went out.')} ${whyNot(e)}`);
     } finally {
       setBusy(false);
     }
@@ -145,7 +145,7 @@ export default function JobDetails() {
           <Button v="ghost" icon="volume" label={t('Read my letter')} onPress={() => speak(app!.letter)} />
           <Button v="ghost" label={t('Stop reading')} onPress={quiet} />
           <Button v="secondary" icon="doc" label={t('Write it again')} disabled={busy} onPress={draft} />
-          <Button icon="finger" label={t('Yes, send it')} hint={t('Kin asks for your fingerprint first')} disabled={busy} onPress={send} />
+          <Button icon="finger" label={t('Yes, send it')} hint={lockWords(t('Kin asks for your fingerprint first'))} disabled={busy} onPress={send} />
           {route?.via === 'form' && st === 'confirmed' ? <Button v="secondary" icon="check" label={t('I sent it on their page')} onPress={formDone} /> : null}
         </>
       ) : (

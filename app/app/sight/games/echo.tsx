@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PanResponder, View } from 'react-native';
-import { buzz, speakAndWait, speak, quiet } from '@/lib/sight';
+import { buzz, speakAndWait, speak, leaving } from '@/lib/sight';
 import { answer, dirWords, newGame, nextDir, pitchOf, play, starsFor, swipeDir, windowMs, type Dir, type Echo } from '@/lib/echoTrailPure';
 import { playTone, stopTones } from '@/lib/tones';
 import { addStars } from '@/lib/sightStars';
@@ -34,7 +34,7 @@ export default function EchoTrail() {
       alive.current = false;
       if (timer.current) clearTimeout(timer.current);
       stopTones();
-      quiet();
+      leaving();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -109,7 +109,7 @@ export default function EchoTrail() {
   ).current;
 
   return (
-    <Screen scroll={false} footer={!playing ? <Button icon="play" label={g.score || g.over ? t('Play again') : t('Start')} onPress={start} /> : undefined}>
+    <Screen talk={false} scroll={false} footer={!playing ? <Button icon="play" label={g.score || g.over ? t('Play again') : t('Start')} onPress={start} /> : undefined}>
       <Header eyebrow={t('Games')} title={t('Echo Trail')} right={<Pill label={`${'♥'.repeat(Math.max(0, g.lives))}`} color="pink" />} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
         <Text v="label" accessibilityLiveRegion="polite">{`${t('Score')} ${g.score}`}</Text>

@@ -1,12 +1,16 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, Text as RNText, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { buzz, quiet, sayAgain, speak } from '@/lib/sight';
+import { lastSpokeAt } from '@/lib/voice';
+import { screenReaderOn } from '@/lib/screenReader';
+import { useSightTalk } from '@/lib/sightTalk';
+import { useSettings } from '@/state/settings';
 import { useT } from '@/i18n';
-import { gardenFonts as F, toGarden, useGarden, type GardenColors, type Tint } from './garden';
+import { gardenFonts as F, toGarden, wordColor, useGarden, type GardenColors, type Tint } from './garden';
 import { GIcon, type GIconName } from './icons';
 
 // The Sight Garden parts. Every screen: a calm night garden, "← Back" and "Say again" in the
@@ -32,7 +36,36 @@ export type GType = keyof typeof type;
 
 export function Text({ v = 'body', color, center, style, ...rest }: TextProps & { v?: GType; color?: string; center?: boolean }) {
   const g = useGarden();
-  return <RNText maxFontSizeMultiplier={1.6} {...rest} style={[type[v], { color: toGarden(color, g) }, center && { textAlign: 'center' }, style]} />;
+  return <RNText maxFontSizeMultiplier={1.6} {...rest} style={[type[v], { color: wordColor(color, g) }, center && { textAlign: 'center' }, style]} />;
+}
+
+// ---------- Touch to hear, touch again to open
+
+/**
+ * In Kin Sight the first touch says what a button is and the second one uses it, so nothing
+ * happens by accident. A long press uses it at once. With TalkBack or VoiceOver on, the phone
+ * already works that way, so one activation is enough. Can be switched off in settings.
+ */
+let lastTouched: { id: string; at: number } | null = null;
+export function useTouch(label: string, act: (() => void) | undefined, opts: { direct?: boolean; hint?: string } = {}) {
+  const id = useId();
+  const t = useT();
+  const mode = useSettings((s) => s.mode);
+  const twice = useSettings((s) => s.sight.touchTwice);
+  const go = () => {
+    lastTouched = null;
+    buzz('ok');
+    act?.();
+  };
+  const onPress = () => {
+    if (opts.direct || mode !== 'sight' || twice === false || screenReaderOn()) return go();
+    const now = Date.now();
+    if (lastTouched?.id === id && now - lastTouched.at < 6000) return go();
+    lastTouched = { id, at: now };
+    buzz();
+    speak(`${label}. ${opts.hint ?? t('Touch again to open.')}`);
+  };
+  return { onPress, onLongPress: opts.direct ? undefined : go };
 }
 
 // ---------- Kin
@@ -124,10 +157,56 @@ function Backdrop({ g }: { g: GardenColors }) {
   );
 }
 
-export function Screen({ children, scroll = true, footer, style, padTop = true }: { children: ReactNode; scroll?: boolean; footer?: ReactNode; style?: StyleProp<ViewStyle>; padTop?: boolean }) {
+/** Hold to talk, on every Kin Sight screen that has no talk button of its own. Kin's answer shows above it. */
+function TalkFooter({ talk }: { talk: ReturnType<typeof useSightTalk> }) {
+  const said = talk.partial || talk.answer;
+  return (
+    <>
+      {said ? (
+        <ScrollView style={{ maxHeight: 220, flexGrow: 0 }}>
+          <KinSays text={said} mood={talk.listening ? 'listening' : 'happy'} />
+        </ScrollView>
+      ) : null}
+      <TalkBar listening={talk.listening} thinking={talk.thinking} onStart={talk.start} onStop={talk.stop} />
+    </>
+  );
+}
+
+type ScreenProps = { children: ReactNode; scroll?: boolean; footer?: ReactNode; style?: StyleProp<ViewStyle>; padTop?: boolean; talk?: boolean };
+
+/** Pass talk={false} where holding to talk would get in the way (SOS, games, the face check). */
+export function Screen({ talk = true, footer, ...rest }: ScreenProps) {
+  const sight = useSettings((s) => s.mode === 'sight' && s.onboarded);
+  return sight && talk && !footer ? <TalkScreen {...rest} /> : <Frame footer={footer} {...rest} />;
+}
+
+function TalkScreen(props: ScreenProps) {
+  const talk = useSightTalk();
+  return <Frame {...props} footer={<TalkFooter talk={talk} />} hold={talk} />;
+}
+
+function Frame({ children, scroll = true, footer, style, padTop = true, hold }: ScreenProps & { hold?: ReturnType<typeof useSightTalk> }) {
   const g = useGarden();
   const insets = useSafeAreaInsets();
-  const body = <View style={[{ paddingHorizontal: 22, paddingTop: padTop ? insets.top + 10 : 10, paddingBottom: 24, gap: 16 }, style]}>{children}</View>;
+  const box: StyleProp<ViewStyle> = [{ paddingHorizontal: 22, paddingTop: padTop ? insets.top + 10 : 10, paddingBottom: 24, gap: 16 }, scroll && { flexGrow: 1 }, style];
+  // Holding any empty part of the screen talks to Kin too, so nobody has to find the bar.
+  const body = hold ? (
+    <Pressable
+      accessible={false}
+      style={box}
+      delayLongPress={450}
+      onLongPress={() => {
+        quiet();
+        buzz();
+        hold.start();
+      }}
+      onPressOut={() => hold.listening && hold.stop()}
+    >
+      {children}
+    </Pressable>
+  ) : (
+    <View style={box}>{children}</View>
+  );
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: g.bg1 }}>
       <Backdrop g={g} />
@@ -167,6 +246,15 @@ export function Pill({ label, color = 'mint', solid = true, onPress, accessibili
 
 export function Header({ title, back = true, right, sub, eyebrow, eyebrowColor = 'mint' }: { title?: string; back?: boolean; right?: ReactNode; sub?: string; eyebrow?: string; eyebrowColor?: Tint }) {
   const t = useT();
+  // No screen opens in silence: if it had nothing of its own to say, Kin says where you are.
+  const heading = [title, sub].filter(Boolean).join('. ');
+  useEffect(() => {
+    if (!title || useSettings.getState().mode !== 'sight') return;
+    const opened = Date.now();
+    const id = setTimeout(() => lastSpokeAt() < opened - 300 && speak(heading), 1100);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title]);
   return (
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
@@ -201,8 +289,13 @@ export function Header({ title, back = true, right, sub, eyebrow, eyebrowColor =
 
 type BtnVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 /** A 72px pill. Primary is gold, danger is coral, the rest are outlined. */
-export function Button({ label, onPress, v = 'primary', icon, disabled, hint }: { label: string; onPress?: () => void; v?: BtnVariant; icon?: GIconName | string; disabled?: boolean; hint?: string }) {
+export function Button({ label, onPress, v = 'primary', icon, disabled, hint, direct }: { label: string; onPress?: () => void; v?: BtnVariant; icon?: GIconName | string; disabled?: boolean; hint?: string; /** Works on the first touch, without saying its name first. */ direct?: boolean }) {
   const g = useGarden();
+  const t = useT();
+  // Talk buttons answer to one touch: Kin's own voice would talk over the person.
+  const touch = useTouch(label, onPress, { direct: direct || icon === 'mic', hint: hint ? `${hint}. ${t('Touch again to do it.')}` : t('Touch again to do it.') });
+  // A greyed-out button still says its name in Kin Sight; silence would feel like a broken screen.
+  const sight = useSettings((x) => x.mode === 'sight');
   const filled = v === 'primary' || v === 'danger';
   const bg = v === 'primary' ? g.gold : v === 'danger' ? g.coral : 'transparent';
   const shade = v === 'primary' ? '#B8862A' : '#B0443D';
@@ -213,11 +306,10 @@ export function Button({ label, onPress, v = 'primary', icon, disabled, hint }: 
       accessibilityRole="button"
       accessibilityHint={hint}
       accessibilityState={{ disabled: !!disabled }}
-      disabled={disabled}
-      onPress={() => {
-        buzz();
-        onPress?.();
-      }}
+      accessibilityLabel={label}
+      disabled={disabled && !sight}
+      onPress={() => (disabled ? speak(`${label}. ${t('Not ready yet.')}`) : touch.onPress())}
+      onLongPress={disabled ? undefined : touch.onLongPress}
       style={({ pressed }) => ({
         minHeight: 72,
         borderRadius: 36,
@@ -272,16 +364,15 @@ export function Blob({ icon, tint = 'lav', size = 56 }: { icon: GIconName; tint?
 
 export function Toggle({ value, onChange, label }: { value: boolean; onChange?: (v: boolean) => void; label?: string }) {
   const g = useGarden();
+  const t = useT();
+  const touch = useTouch(`${label ?? ''} ${value ? t('is on') : t('is off')}`.trim(), () => onChange?.(!value), { hint: t('Touch again to change it.') });
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityState={{ checked: value }}
       hitSlop={10}
-      onPress={() => {
-        buzz();
-        onChange?.(!value);
-      }}
+      {...touch}
       style={{ width: 64, height: 38, borderRadius: 19, backgroundColor: value ? g.mint : 'transparent', borderWidth: 2.5, borderColor: value ? g.mint : g.muted, justifyContent: 'center' }}
     >
       <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: value ? g.ink : g.muted, marginLeft: value ? 29 : 3 }} />
@@ -299,6 +390,7 @@ export function Row({ icon, iconColor = 'lav', title, sub, right, onPress, value
   const g = useGarden();
   const tint = (['gold', 'peach', 'mint', 'sky', 'lav', 'pink', 'coral'].includes(iconColor) ? iconColor : ({ success: 'mint', danger: 'coral', warning: 'peach', moon: 'sky', gold: 'gold' } as Record<string, Tint>)[iconColor] ?? 'lav') as Tint;
   const ic = mapIcon(icon);
+  const touch = useTouch(sub ? `${title}. ${sub}` : title, onPress);
   const inner = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 8 }}>
       {ic ? <Blob icon={ic} tint={tint} size={48} /> : null}
@@ -314,7 +406,7 @@ export function Row({ icon, iconColor = 'lav', title, sub, right, onPress, value
     </View>
   );
   return onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={sub ? `${title}. ${sub}` : title} onPress={onPress}>
+    <Pressable accessibilityRole="button" accessibilityLabel={sub ? `${title}. ${sub}` : title} {...touch}>
       {inner}
     </Pressable>
   ) : (
@@ -355,8 +447,10 @@ export function Input({ label, icon, ...props }: TextInputProps & { label?: stri
 export function Chip({ label, on, onPress, icon }: { label: string; on?: boolean; onPress?: () => void; icon?: string }) {
   const g = useGarden();
   const ic = mapIcon(icon);
+  const t = useT();
+  const touch = useTouch(on ? `${label}, ${t('chosen')}` : label, onPress, { hint: t('Touch again to choose.') });
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 18, borderRadius: 24, backgroundColor: on ? g.gold : 'transparent', borderWidth: 2, borderColor: on ? g.gold : g.lav }}>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} {...touch} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 18, borderRadius: 24, backgroundColor: on ? g.gold : 'transparent', borderWidth: 2, borderColor: on ? g.gold : g.lav }}>
       {ic ? <GIcon name={ic} color={on ? g.ink : g.lav} size={20} /> : null}
       <Text v="label" color={on ? g.ink : g.lav}>
         {label}
@@ -373,20 +467,26 @@ export function Label({ children }: { children: string }) {
   );
 }
 
+function SegItem({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  const g = useGarden();
+  const t = useT();
+  const touch = useTouch(on ? `${label}, ${t('chosen')}` : label, onPress, { hint: t('Touch again to choose.') });
+  return (
+    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} {...touch} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 52, borderRadius: 24, backgroundColor: on ? g.gold : 'transparent' }}>
+      <Text v="label" color={on ? g.ink : g.muted}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 export function Seg<T extends string>({ options, value, onChange, labels }: { options: readonly T[]; value: T; onChange: (v: T) => void; labels?: Partial<Record<T, string>> }) {
   const g = useGarden();
   return (
     <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6, padding: 6, borderRadius: 30, backgroundColor: g.card }}>
-      {options.map((o) => {
-        const on = o === value;
-        return (
-          <Pressable key={o} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => onChange(o)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 52, borderRadius: 24, backgroundColor: on ? g.gold : 'transparent' }}>
-            <Text v="label" color={on ? g.ink : g.muted}>
-              {labels?.[o] ?? o}
-            </Text>
-          </Pressable>
-        );
-      })}
+      {options.map((o) => (
+        <SegItem key={o} label={labels?.[o] ?? o} on={o === value} onPress={() => onChange(o)} />
+      ))}
     </View>
   );
 }
@@ -394,15 +494,13 @@ export function Seg<T extends string>({ options, value, onChange, labels }: { op
 /** A choice card: colour blob, title and a short line. */
 export function Option({ title, sub, tint = 'lav', icon = 'star', selected, onPress }: { title: string; sub?: string; tint?: Tint; icon?: GIconName; selected?: boolean; onPress?: () => void }) {
   const g = useGarden();
+  const touch = useTouch(sub ? `${title}. ${sub}` : title, onPress);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       accessibilityLabel={sub ? `${title}. ${sub}` : title}
-      onPress={() => {
-        buzz();
-        onPress?.();
-      }}
+      {...touch}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18, borderRadius: 28, backgroundColor: selected ? g.cardOn : g.card, borderWidth: selected ? 4 : 1.5, borderColor: selected ? g.gold : g.cardLine }}
     >
       <Blob icon={icon} tint={tint} />
@@ -414,36 +512,16 @@ export function Option({ title, sub, tint = 'lav', icon = 'star', selected, onPr
   );
 }
 
-/**
- * A big colour tile. One touch says what it is; a second touch within four seconds (or a
- * double tap with TalkBack, or a long press) opens it, so nothing happens by accident.
- */
-let lastTouched: { id: string; at: number } | null = null;
-export function Tile({ id, icon, label, sub, tint = 'gold', onPress, wide, height = 104 }: { id: string; icon: GIconName; label: string; sub?: string; tint?: Tint; onPress: () => void; wide?: boolean; height?: number }) {
+/** A big colour tile. */
+export function Tile({ icon, label, sub, tint = 'gold', onPress, wide, height = 104 }: { id: string; icon: GIconName; label: string; sub?: string; tint?: Tint; onPress: () => void; wide?: boolean; height?: number }) {
   const g = useGarden();
-  const t = useT();
+  const touch = useTouch(sub ? `${label}. ${sub}` : label, onPress);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={sub}
-      onPress={() => {
-        const now = Date.now();
-        if (lastTouched?.id === id && now - lastTouched.at < 4000) {
-          lastTouched = null;
-          buzz('ok');
-          onPress();
-          return;
-        }
-        lastTouched = { id, at: now };
-        buzz();
-        speak(`${label}.${sub ? ` ${sub}.` : ''} ${t('Tap again to open.')}`);
-      }}
-      onLongPress={() => {
-        lastTouched = null;
-        buzz('ok');
-        onPress();
-      }}
+      {...touch}
       style={({ pressed }) => ({ flexBasis: wide ? '100%' : '46%', flexGrow: 1, minHeight: height, borderRadius: 30, paddingHorizontal: 18, paddingVertical: 16, justifyContent: 'flex-end', gap: 6, backgroundColor: g[tint], opacity: pressed ? 0.85 : 1 })}
     >
       <GIcon name={icon} color={g.ink} size={30} />
@@ -580,6 +658,7 @@ export function Wave({ level = 1 }: { level?: number }) {
 /** Today-with-Kin card: a gift with a gold outline. */
 export function Gift({ title, sub, tint = 'gold', icon = 'gift', onPress }: { title: string; sub?: string; tint?: Tint; icon?: GIconName; onPress?: () => void }) {
   const g = useGarden();
+  const touch = useTouch(sub ? `${title}. ${sub}` : title, onPress);
   const inner = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 26, borderWidth: 2, borderColor: g.gold, backgroundColor: g.day ? '#FFF9EC' : 'rgba(255,246,232,0.1)' }}>
       <Blob icon={icon} tint={tint} size={48} />
@@ -592,7 +671,7 @@ export function Gift({ title, sub, tint = 'gold', icon = 'gift', onPress }: { ti
     </View>
   );
   return onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={sub ? `${title}. ${sub}` : title} onPress={onPress}>
+    <Pressable accessibilityRole="button" accessibilityLabel={sub ? `${title}. ${sub}` : title} {...touch}>
       {inner}
     </Pressable>
   ) : (
@@ -609,13 +688,22 @@ export function TalkBar({ listening, thinking, onStart, onStop, idleLabel = 'Hol
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint={t('Hold to talk to Kin')}
-      onPressIn={() => {
+      accessibilityHint={screenReaderOn() ? t('Starts listening. Activate again when you finish.') : t('Hold to talk to Kin')}
+      // Holding is hard with TalkBack or VoiceOver, so there one activation starts and the next one stops.
+      onPress={() => {
+        if (!screenReaderOn()) return;
+        if (listening) return onStop();
         quiet();
         buzz();
         onStart();
       }}
-      onPressOut={() => listening && onStop()}
+      onPressIn={() => {
+        if (screenReaderOn()) return;
+        quiet();
+        buzz();
+        onStart();
+      }}
+      onPressOut={() => !screenReaderOn() && listening && onStop()}
       style={{ minHeight: 76, borderRadius: 38, paddingLeft: 10, paddingRight: 20, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: listening ? g.mint : g.day ? '#FFFFFF' : 'rgba(255,246,232,0.12)', borderWidth: 2, borderColor: g.lav }}
     >
       <Kin size={54} ring="gold" mood={listening ? 'listening' : thinking ? 'thinking' : 'happy'} />

@@ -17,7 +17,8 @@ export function useNotificationTaps() {
       if (data?.kind === 'routine' && data.routine && routineInfo[data.routine]) {
         router.push('/(tabs)/chat');
         useChat.getState().send(tNow(routineInfo[data.routine].prompt), 'proactive');
-      } else if (data?.kind === 'reminder') router.push('/(tabs)/tasks');
+      } else if (data?.kind === 'pill') router.push('/sight/pills');
+      else if (data?.kind === 'reminder') router.push('/(tabs)/tasks');
     };
     const last = Notifications.getLastNotificationResponse();
     if (last) handle(last);

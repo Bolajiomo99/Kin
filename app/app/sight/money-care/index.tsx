@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Linking, View } from 'react-native';
+import { ActivityIndicator, Linking, View, Platform } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { buzz, speak } from '@/lib/sight';
 import { careApi, linkBank, naira, pumpBankAlerts, type Flag } from '@/lib/care';
@@ -26,7 +26,7 @@ export default function MoneyCare() {
       (async () => {
         await pumpBankAlerts().catch(() => []);
         const r = await load();
-        if (!r) return;
+        if (!r) return speak(useMoney.getState().error === 'offline' ? t('I am offline. Connect to the internet and try again.') : t('Sign in to Kin first, then I can watch your money with you.') + ' ' + t('Say “sign in” and I will open it.'));
         useEveryday.getState().note('We looked at your money together.');
         const first = r.flags[0];
         if (first) {
@@ -53,7 +53,7 @@ export default function MoneyCare() {
   const seen = async (f: Flag, safe: boolean) => {
     await careApi.seen([`${f.txnId}:${f.why}`]).catch(() => {});
     await load();
-    tell(safe ? t('Good. I will not ask about that one again.') : t('Call your bank now and ask them to block your card. I can call them for you.'));
+    tell(safe ? t('Good. I will not ask about that one again.') : t('Call your bank now and ask them to block your card. The number is on the back of the card, and in your bank app.'));
   };
 
   if (!s && loading) {
@@ -129,7 +129,7 @@ export default function MoneyCare() {
       ) : (
         <Button icon="wallet" label={t('Link my bank (read only)')} onPress={link} />
       )}
-      <Row icon="bell" iconColor="sky" title={t('Bank alerts')} sub={t('Kin reads your bank SMS and app alerts on this phone')} onPress={() => Linking.openSettings()} />
+      {Platform.OS === 'android' ? <Row icon="bell" iconColor="sky" title={t('Bank alerts')} sub={t('Kin reads your bank SMS and app alerts on this phone')} onPress={() => Linking.openSettings()} /> : null}
     </Screen>
   );
 }

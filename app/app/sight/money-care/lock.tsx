@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { ApiError } from '@/lib/api';
-import { buzz, proveItsYou, speak, useSight } from '@/lib/sight';
+import { buzz, proveItsYou, speak, useSight, whyNot, lockWords } from '@/lib/sight';
 import { careApi, naira } from '@/lib/care';
 import { useMoney } from '@/state/money';
 import { Button, Card, Chip, Header, Input, KinSays, Label, Screen, Steps, Text, Toggle } from '@/ui/sight/kit';
@@ -17,7 +17,7 @@ export default function SafetyLock() {
   const t = useT();
   const s = useMoney((x) => x.summary);
   const load = useMoney((x) => x.load);
-  const people = useSight((x) => x.profile?.caregivers ?? []);
+  const people = useSight((x) => x.caregivers);
   const lock = s?.lock;
   const [on, setOn] = useState(lock?.on ?? false);
   const [above, setAbove] = useState(lock?.above ?? 30_000);
@@ -32,7 +32,7 @@ export default function SafetyLock() {
 
   const save = async () => {
     if (on && (!tName.trim() || !tPhone.trim())) return tell(t('Pick the person who should say yes to big sends.'));
-    if (!(await proveItsYou(t('Change your safety lock'))).ok) return tell(t('I need your fingerprint or tap rhythm to change the lock.'));
+    if (!(await proveItsYou(t('Change your safety lock'))).ok) return tell(lockWords(t('I need your fingerprint or tap rhythm to change the lock.')));
     try {
       const r = await careApi.lock({ on, above, trusted: tPhone.trim() ? { name: tName.trim(), phone: tPhone.trim() } : null });
       await load();
@@ -40,7 +40,7 @@ export default function SafetyLock() {
       tell(r.waitsUntil ? `${t('Loosening the lock waits one day, to keep you safe. It changes on')} ${new Date(r.waitsUntil).toLocaleString()}. ${t('I told your trusted person.')}` : on ? `${t('The lock is on. Sends above')} ${naira(above)} ${t('need a yes from')} ${tName}.` : t('Saved.'));
     } catch (e) {
       const code = e instanceof ApiError ? e.message : '';
-      tell(code === 'bad_phone' ? t('That phone number does not look right.') : code === 'needs_trusted_person' ? t('Pick the person who should say yes to big sends.') : t('I could not save that. Try again.'));
+      tell(code === 'bad_phone' ? t('That phone number does not look right.') : code === 'needs_trusted_person' ? t('Pick the person who should say yes to big sends.') : whyNot(e));
     }
   };
 

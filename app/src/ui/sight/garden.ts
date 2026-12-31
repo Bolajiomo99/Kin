@@ -74,6 +74,15 @@ export function useGarden(): GardenColors & { day: boolean } {
   return scheme === 'light' ? { ...garden.day, day: true } : { ...garden.night, day: false };
 }
 
+/** Bright colours are for shapes. As words on the pale day background they need these deeper twins (all at least 4.5 to 1). */
+const deep: Record<Tint, string> = { gold: '#7A4B00', peach: '#8A3A1C', mint: '#0F5C43', sky: '#155A80', lav: '#5B3FB0', pink: '#8E2060', coral: '#9A2530' };
+export function wordColor(name: string | undefined, c: GardenColors & { day: boolean }): string {
+  const seen = toGarden(name, c);
+  if (!c.day) return seen;
+  const tint = (Object.keys(deep) as Tint[]).find((k) => c[k] === seen);
+  return tint ? deep[tint] : seen;
+}
+
 /** Old theme colour names still used by older Kin Sight screens, mapped onto the garden. */
 export const legacyColor: Record<string, GardenColor> = {
   textPrimary: 'text',

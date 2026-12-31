@@ -1,0 +1,9 @@
+{
+  "platforms": ["android", "apple"],
+  "android": {
+    "modules": ["com.bolaji.kin.reader.KinReaderModule"]
+  },
+  "apple": {
+    "modules": ["KinReaderModule"]
+  }
+}
