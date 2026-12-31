@@ -1,5 +1,7 @@
+import { Platform } from 'react-native';
 import Anthropic from '@anthropic-ai/sdk';
 import { getKey } from '@/lib/keys';
+import { mayAskAi } from '@/lib/aiConsent';
 import { API_URL, sessionToken } from '@/lib/api';
 import { KinOverlay } from '../../modules/kin-overlay';
 import { useSettings } from '@/state/settings';
@@ -29,7 +31,7 @@ export type Approval = { tool: string; summary: string; reason: 'sensitive' | 'a
 export type TurnEvent = { type: 'tool'; name: string; summary: string; decision: Decision; ok?: boolean } | { type: 'thinking' };
 
 export class KinError extends Error {
-  constructor(public code: 'no_key' | 'no_credits' | 'bad_key' | 'budget' | 'offline' | 'busy' | 'refused' | 'error') {
+  constructor(public code: 'no_key' | 'no_credits' | 'bad_key' | 'budget' | 'offline' | 'busy' | 'refused' | 'no_consent' | 'error') {
     super(code);
   }
 }
@@ -53,6 +55,7 @@ let clientKey = '';
 let creditClient: Anthropic | null = null;
 let creditToken = '';
 async function getClient(viaCredits: boolean) {
+  if (!(await mayAskAi())) throw new KinError('no_consent');
   if (viaCredits) {
     // No key of their own: our server answers with the owner's key and takes Kin credits.
     const t = sessionToken();
@@ -133,7 +136,7 @@ export async function runTurn(
   const settings = useSettings.getState();
   const full = isFull();
   const tools = activeTools(full);
-  const system = buildSystem(settings, full);
+  const system = buildSystem(settings, full, Platform.OS === 'ios');
   const toolDefs: Anthropic.Beta.BetaToolUnion[] = [...strictCapped(tools), { type: 'web_search_20260209', name: 'web_search', max_uses: 3 }];
   const sig = `${system.length}:${hash(system)}:${tools.map((t) => t.def.name).sort().join(',')}`;
 

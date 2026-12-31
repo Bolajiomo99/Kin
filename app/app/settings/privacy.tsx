@@ -9,7 +9,7 @@ import { useSession } from '@/brain/session';
 import { clearKey } from '@/lib/keys';
 import { Button, Card, Chip, Label, Row, Screen, Header } from '@/ui/kit';
 import { Text } from '@/ui/Text';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useT } from '@/i18n';
 
 const forgets: { label: string; days: number | null }[] = [
@@ -33,6 +33,7 @@ export default function Privacy() {
         </Text>
       </Card>
       <Card style={{ gap: 4 }}>
+        {Platform.OS === 'ios' ? <Row title={t('Smart answers')} sub={t("Kin may send what you ask, and what it needs to answer, to Anthropic's AI (Claude)")} value={s.aiOk === true} onToggle={(v) => s.set({ aiOk: v })} /> : null}
         <Row title={t('Send crash reports')} sub={t('Helps fix bugs. No chats or personal info.')} value={s.crashReports} onToggle={(v) => s.set({ crashReports: v })} />
         <Row title={t('Share anonymous usage')} sub={t('Which screens get used, nothing else')} value={s.usageStats} onToggle={(v) => s.set({ usageStats: v })} />
       </Card>

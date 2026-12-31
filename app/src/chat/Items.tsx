@@ -16,6 +16,7 @@ const errors: Record<string, { text: string; action?: { label: string; go: () =>
   offline: { text: "I can't reach the internet right now. I'll be here when you're back online." },
   busy: { text: 'Lots of foxes are thinking at once. Try again in a moment.' },
   refused: { text: "I can't help with that one. Want to try something else?" },
+  no_consent: { text: "I only give smart answers once you say I may send your question to Anthropic's AI.", action: { label: 'Change that', go: () => router.push('/settings/privacy') } },
   error: { text: 'Something went wrong on my side. Try again?' },
 };
 

@@ -5,7 +5,7 @@ import { kinStorage } from '@/lib/persist';
 import { runTurn, KinError, type Approval } from '@/brain/agent';
 import { say } from '@/lib/voice';
 import { overlaySay } from '@/lib/overlay';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { getKey } from '@/lib/keys';
 import { freeAnswer } from '@/brain/free';
 import { formatLocale, tNow } from '@/i18n';
@@ -50,8 +50,9 @@ export const useChat = create<ChatStore>()(
           try {
             const ownKey = !!(await getKey());
             const viaCredits = !ownKey && useCredits.getState().canAsk();
-            if (!ownKey && !viaCredits) {
-              // No Claude key and no credits: answer from free sources on the phone instead.
+            const aiOff = Platform.OS === 'ios' && useSettings.getState().aiOk === false;
+            if (aiOff || (!ownKey && !viaCredits)) {
+              // No Claude key and no credits, or they said no to Anthropic's AI: answer from free sources on the phone instead.
               const { language, userName } = useSettings.getState();
               const free = await freeAnswer(text.trim(), { lang: language, userName, signal: controller.signal, t: tNow, locale: formatLocale[language] });
               if (controller.signal.aborted) return null;

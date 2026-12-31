@@ -52,6 +52,10 @@ export type SettingsState = {
   overlay: { enabled: boolean; size: 'tiny' | 'small' | 'big'; edge: 'side' | 'free'; hideFullscreen: boolean; wander: boolean; hiddenApps: string[] };
   wake: { enabled: boolean; phrase: string; sensitivity: Sensitivity; screenOff: boolean; onlyMyVoice: boolean; chime: boolean; pauseLowBattery: boolean; trained: boolean };
   notify: { brief: boolean; briefTime: string; email: boolean; events: boolean; done: boolean; approvals: true; hungry: boolean; levels: boolean; speak: boolean; bubble: boolean; push: boolean };
+  /** iPhone: the fox in the Dynamic Island and on the Lock Screen. */
+  island: boolean;
+  /** iPhone: whether Kin may send questions to Anthropic's AI. Null until Kin has asked. */
+  aiOk: boolean | null;
   monthlyLimitUsd: number;
   warnAtPct: number;
   smartModel: boolean;
@@ -94,6 +98,8 @@ const defaults = {
   overlay: { enabled: true, size: 'small' as const, edge: 'free' as const, hideFullscreen: true, wander: true, hiddenApps: [] as string[] },
   wake: { enabled: false, phrase: 'Hey Kin', sensitivity: 'normal' as Sensitivity, screenOff: true, onlyMyVoice: true, chime: true, pauseLowBattery: false, trained: false },
   notify: { brief: true, briefTime: '08:00', email: true, events: true, done: true, approvals: true as const, hungry: true, levels: false, speak: true, bubble: true, push: true },
+  island: false,
+  aiOk: null as boolean | null,
   monthlyLimitUsd: 10,
   warnAtPct: 80,
   smartModel: true,
