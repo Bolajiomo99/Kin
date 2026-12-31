@@ -1,3 +1,4 @@
+import { useRef as useHeldRef } from 'react';
 import { useClockStrip } from '@/ui/ClockStrip';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, Text as RNText, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewProps, type ViewStyle } from 'react-native';
@@ -66,7 +67,23 @@ export function useTouch(label: string, act: (() => void) | undefined, opts: { d
     buzz();
     speak(`${label}. ${opts.hint ?? t('Touch again to open.')}`);
   };
-  return { onPress, onLongPress: opts.direct ? undefined : go };
+  // A long press waits for the finger to lift. If the button went away under the finger, the
+  // phone would lose the next touch.
+  const held = useHeldRef(false);
+  if (opts.direct) return { onPress };
+  return {
+    onPress,
+    onLongPress: () => {
+      held.current = true;
+      buzz('ok');
+    },
+    onPressOut: () => {
+      if (!held.current) return;
+      held.current = false;
+      lastTouched = null;
+      act?.();
+    },
+  };
 }
 
 // ---------- Kin
@@ -313,6 +330,7 @@ export function Button({ label, onPress, v = 'primary', icon, disabled, hint, di
       disabled={disabled && !sight}
       onPress={() => (disabled ? speak(`${label}. ${t('Not ready yet.')}`) : touch.onPress())}
       onLongPress={disabled ? undefined : touch.onLongPress}
+      onPressOut={disabled ? undefined : touch.onPressOut}
       style={({ pressed }) => ({
         minHeight: 72,
         borderRadius: 36,
