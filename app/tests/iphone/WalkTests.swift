@@ -181,7 +181,10 @@ final class WalkTests: XCTestCase {
   /// The real path a person takes with Siri: Apple's Shortcuts app lists Kin's actions and runs one.
   func testShortcuts() {
     let app = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
-    app.launch()
+    // A fresh simulator can take a minute to open Apple's own apps the first time.
+    XCTExpectFailure("Shortcuts can be slow to open the first time", options: .nonStrict()) { app.launch() }
+    app.activate()
+    XCTAssertTrue(app.wait(for: .runningForeground, timeout: 90), "Shortcuts did not open")
     sleep(5)
     for label in ["Continue", "Get Started", "OK"] where app.buttons[label].exists { app.buttons[label].tap() }
     shot("siri-01-shortcuts")

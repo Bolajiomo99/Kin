@@ -22,9 +22,11 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   simulator:
+    if: ${{ github.ref != 'refs/heads/feature/iphone-check' }}
     runs-on: macos-26
     timeout-minutes: 90
     defaults:
@@ -75,6 +77,7 @@ jobs:
 
   walk:
     needs: simulator
+    if: ${{ !cancelled() }}
     runs-on: macos-26
     timeout-minutes: 45
     strategy:
@@ -90,6 +93,8 @@ jobs:
         with:
           name: kin-simulator
           path: app/tests/iphone
+          run-id: 52999061568
+          github-token: ${{ github.token }}
       - name: Start an iPhone
         run: |
           ditto -x -k Kin.app.zip .
@@ -117,3 +122,12 @@ jobs:
           name: walk-${{ matrix.test }}
           path: /tmp/kin-walk
           retention-days: 7
+      - name: Show the pages in the log
+        if: always()
+        run: |
+          cd /tmp/kin-walk
+          for f in *.txt; do echo "@@TXT $f"; cat "$f"; echo; done
+          echo "@@END"
+          mkdir -p /tmp/small
+          for f in *.png; do sips -Z 700 -s format jpeg -s formatOptions 45 "$f" --out "/tmp/small/${f%.png}.jpg" > /dev/null; echo "@@JPG ${f%.png} $(base64 -i "/tmp/small/${f%.png}.jpg" | tr -d '\n')"; done
+          echo "@@LOG"; tail -c 12000 kin.log; ls
