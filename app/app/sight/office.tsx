@@ -35,7 +35,8 @@ export default function Office() {
     try {
       await job();
     } catch (e) {
-      tell(whyNot(e));
+      // Google can end the sign-in by itself, and trying again would not help.
+      tell(!useGoogle.getState().linked && linked ? t('Google signed Kin out. Press Connect Google to sign in again.') : whyNot(e));
     } finally {
       setBusy(false);
     }
