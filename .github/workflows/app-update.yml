@@ -1,0 +1,43 @@
+name: app-update
+
+# Sends app changes on main straight to people's phones. Kin picks them up by itself.
+# Changes to the native side are skipped here and need a new build (see app/scripts/publish-updates.mjs).
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**"]
+  workflow_dispatch:
+    inputs:
+      check:
+        description: Only check, don't send
+        type: boolean
+        default: false
+
+concurrency:
+  group: app-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Send the update
+        run: node scripts/publish-updates.mjs ${{ inputs.check && '--check' || '' }}
