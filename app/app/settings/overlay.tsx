@@ -1,13 +1,18 @@
 import { useCallback, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { KinOverlay } from '../../modules/kin-overlay';
 import { useSettings, type Sensitivity } from '@/state/settings';
 import { Button, Card, Header, Label, Pill, Row, Screen, Seg } from '@/ui/kit';
 import { Text } from '@/ui/Text';
 import { useT } from '@/i18n';
+import { IphoneKin } from '@/ui/IphoneKin';
 
 export default function OverlaySettings() {
+  return Platform.OS === 'ios' ? <IphoneKin /> : <FloatingKin />;
+}
+
+function FloatingKin() {
   const t = useT();
   const { overlay, wake, set } = useSettings();
   const [canDraw, setCanDraw] = useState(true);

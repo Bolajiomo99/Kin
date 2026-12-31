@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { router } from 'expo-router';
 import { speak, buzz, proveItsYou } from '@/lib/sight';
 import { SAY_LINES } from '@/lib/voiceIdPure';
@@ -8,6 +8,7 @@ import { useSettings } from '@/state/settings';
 import { KinOverlay } from '../../modules/kin-overlay';
 import { Button, Card, Dots, Header, Hero, Input, KinBig, KinSays, Label, Meter, Row, Screen, Steps, Text, Toggle } from '@/ui/sight/kit';
 import { useT } from '@/i18n';
+import { IphoneKin } from '@/ui/IphoneKin';
 
 // "Hey Kin" answers only you (design V1–V8). Kin learns your voice from three short sentences,
 // checks they sound like one person, and keeps the fingerprint on this phone only.
@@ -16,6 +17,11 @@ import { useT } from '@/i18n';
 type Step = 'home' | 'intro' | 'say' | 'saved' | 'try' | 'family';
 
 export default function VoiceSetup() {
+  // iPhones don't let Kin listen for its name, so Siri does it there.
+  return Platform.OS === 'ios' ? <IphoneKin /> : <TeachVoice />;
+}
+
+function TeachVoice() {
   const t = useT();
   const voices = useVoices((s) => s.voices);
   const wake = useSettings((s) => s.wake);

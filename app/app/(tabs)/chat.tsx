@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { FlatList, KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -36,6 +36,8 @@ export default function Chat() {
     if (params.voice === '1') {
       KinOverlay?.clearWakeNotice?.();
       voice.start();
+      // Cleared so the next "Hey Kin" or shortcut starts listening again.
+      router.setParams({ voice: '' });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.voice]);

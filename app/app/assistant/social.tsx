@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Linking, View } from 'react-native';
+import { AppState, Linking, Platform, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { KinOverlay } from '../../modules/kin-overlay';
 import { useChat } from '@/state/chat';
@@ -48,7 +48,7 @@ export default function Social() {
         </Card>
       ) : null}
       <SocialApps />
-      <BuildCompare />
+      {Platform.OS === 'ios' ? null : <BuildCompare />}
     </Screen>
   );
 }

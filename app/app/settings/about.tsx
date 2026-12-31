@@ -5,7 +5,7 @@ import { Pet } from '@/pet/Pet';
 import { useStage } from '@/state/pet';
 import { Button, Header, Screen } from '@/ui/kit';
 import { Text } from '@/ui/Text';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useT } from '@/i18n';
 
 export default function About() {
@@ -19,7 +19,7 @@ export default function About() {
         <Pet stage={stage} size={160} />
         <Text v="titleL">{t('Kin')}</Text>
         <Text color="textSecondary">
-          {t('Version {v}', { v: Constants.expoConfig?.version ?? '1.0.0' })} · {full ? t('Full version') : t('Play Store version')}
+          {t('Version {v}', { v: Constants.expoConfig?.version ?? '1.0.0' })} · {Platform.OS === 'ios' ? t('iPhone version') : full ? t('Full version') : t('Play Store version')}
         </Text>
         <Text v="bodyS" color="textSecondary" center>
           {t('Made with love by Bolaji. Kin thinks with Claude by Anthropic, using your own key.')}

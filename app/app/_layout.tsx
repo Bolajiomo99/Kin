@@ -14,6 +14,7 @@ import { useOverlaySync } from '@/lib/overlay';
 import { useKeyboardBackGuard } from '@/lib/keyboard';
 import { startLaptopSync } from '@/lib/laptop';
 import { useHelperPanel } from '@/lib/helper';
+import { useIphone } from '@/lib/iphone';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -24,6 +25,7 @@ function Shell() {
   useNotificationTaps();
   useOverlaySync();
   useHelperPanel();
+  useIphone();
   useKeyboardBackGuard();
   useEffect(() => startLaptopSync(), []);
   useEffect(() => {

@@ -2,16 +2,17 @@ import { useCallback, useState } from 'react';
 import { AppState } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useT, type StringKey } from '@/i18n';
-import { askPerm, hasPerm, type PermId } from '@/lib/perms';
+import { askPerm, hasPerm, permIds, type PermId } from '@/lib/perms';
 import { Button, Card, Pill, Row } from '@/ui/kit';
 import { Onboard } from '@/ui/Onboard';
 import type { IconName } from '@/ui/Icon';
 
-const items: { id: PermId; icon: IconName; title: StringKey; sub: StringKey }[] = [
+const all: { id: PermId; icon: IconName; title: StringKey; sub: StringKey }[] = [
   { id: 'notify', icon: 'bell', title: 'permNotify', sub: 'permNotifySub' },
   { id: 'mic', icon: 'mic', title: 'permMic', sub: 'permMicSub' },
   { id: 'overlay', icon: 'apps', title: 'permOverlay', sub: 'permOverlaySub' },
 ];
+const items = all.filter((i) => permIds.includes(i.id));
 
 export default function Permissions() {
   const t = useT();

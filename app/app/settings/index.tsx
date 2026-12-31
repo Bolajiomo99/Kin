@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { languageNames } from '@/i18n';
 import { useSettings } from '@/state/settings';
@@ -41,7 +42,9 @@ export default function Settings() {
         { icon: 'message', color: 'mint', title: 'WhatsApp and socials', sub: 'Chats, posts and replies', to: '/assistant/social' },
         { icon: 'eye', color: 'sky', title: s.mode === 'sight' ? 'Kin Sight settings' : 'Switch to Kin Sight', sub: 'For people who are blind or cannot see well', to: '/sight/settings' },
         { icon: 'laptop', color: 'lav', title: 'Your laptop', sub: 'Do things on it, clipboard and files', to: '/laptop' },
-        { icon: 'apps', color: 'gold', title: t('Floating Kin and "Hey Kin"'), value: s.wake.enabled ? t('Listening') : s.overlay.enabled ? t('On') : t('Off'), to: '/settings/overlay' },
+        Platform.OS === 'ios'
+          ? { icon: 'apps', color: 'gold', title: t('Kin outside the app'), sub: t('Siri, widget and Dynamic Island'), to: '/settings/overlay' }
+          : { icon: 'apps', color: 'gold', title: t('Floating Kin and "Hey Kin"'), value: s.wake.enabled ? t('Listening') : s.overlay.enabled ? t('On') : t('Off'), to: '/settings/overlay' },
         { icon: 'moon', color: 'lav', title: 'Quiet hours', value: s.quiet.enabled ? `${s.quiet.from}–${s.quiet.to}` : t('Off'), to: '/settings/quiet' },
         { icon: 'bell', color: 'peach', title: 'Notifications', to: '/settings/notifications' },
       ],

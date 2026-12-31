@@ -5,6 +5,9 @@ import { KinOverlay } from '../../modules/kin-overlay';
 
 export type PermId = 'notify' | 'mic' | 'overlay';
 
+/** iPhones don't let apps float over others, so there is nothing to ask for. */
+export const permIds: PermId[] = Platform.OS === 'ios' ? ['notify', 'mic'] : ['notify', 'mic', 'overlay'];
+
 export async function hasPerm(id: PermId): Promise<boolean> {
   if (id === 'notify') return (await Notifications.getPermissionsAsync()).granted;
   if (id === 'mic') return (await getRecordingPermissionsAsync()).granted;
