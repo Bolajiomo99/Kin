@@ -13,8 +13,10 @@ const SHORT_SUM = `return (0..<(side * side)).map { (i: Int) -> Double in
     }`;
 
 function splitLongSum(root) {
-  const pkg = path.dirname(require.resolve('@smileid/usesmileid_vision_face/package.json', { paths: [root] }));
-  const file = path.join(pkg, 'ios/UseSmileIDVisionFaceModule/UseSmileIDVisionFaceLuma.swift');
+  const file = path.join(
+    root,
+    'node_modules/@smileid/usesmileid_vision_face/ios/UseSmileIDVisionFaceModule/UseSmileIDVisionFaceLuma.swift',
+  );
   if (!fs.existsSync(file)) return;
   const code = fs.readFileSync(file, 'utf8');
   if (LONG_SUM.test(code)) fs.writeFileSync(file, code.replace(LONG_SUM, () => SHORT_SUM));
