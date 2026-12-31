@@ -10,7 +10,7 @@ import { MapError, osmMaps } from './osm.ts';
 import { isNaija, spitch } from './spitch.ts';
 import { ussd, voice, type CallState, type LineDeps } from './phoneline.ts';
 import { eagleEngine, MAX_SAMPLES, MIN_SAMPLES, pcmFrom, VOICE_PASS, type VoiceEngine } from './voiceid.ts';
-import { cardPage, chargeSaved, checkLimits, feesFor, listBanks, newRef, resolveAccount, transfer, verifyCharge, type Paystack } from './money.ts';
+import { cardPage, chargeSaved, checkLimits, feesFor, listBanks, newRef, refund, resolveAccount, transfer, transferState, verifyCharge, type Paystack } from './money.ts';
 
 // Kin Sight's server side: caregivers and SOS, the phone line (USSD and voice), weather and
 // scam checks, walking directions, the face check and sending money. Every outside service is
@@ -33,6 +33,7 @@ type Deps = {
 const LAGOS = { lat: 6.5244, lon: 3.3792 };
 const SEND_TTL = 10 * 60; // a read-back is good for 10 minutes
 const FACE_TTL = 10 * 60_000;
+const SEND_TRIES_MS = 2 * 3600_000; // paid but not sent after this long: the money goes back
 
 export async function sightRoutes(app: FastifyInstance, deps: Deps) {
   const { config, store, fetch: f, auth, userOf } = deps;
@@ -464,33 +465,104 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
     };
   });
 
+  type Moved = { status: string; payUrl?: string; detail?: string | null };
+
+  // The app asking, Paystack telling us and the timer can all arrive together. One at a time per send,
+  // so a refund and a transfer can never both go out.
+  const turns = new Map<string, Promise<unknown>>();
+  function inTurn<T>(ref: string, work: () => Promise<T>): Promise<T> {
+    const next = (turns.get(ref) ?? Promise.resolve()).catch(() => {}).then(work);
+    turns.set(ref, next);
+    const tidy = () => void (turns.get(ref) === next && turns.delete(ref));
+    next.then(tidy, tidy);
+    return next;
+  }
+
+  /** Puts the money back on the card. Kept as "refunding" until Paystack says it is done. */
+  async function giveBack(ref: string, why: string): Promise<Moved> {
+    // Written down first: from here on this send can only be refunded, whatever happens next.
+    await store.updateSend(ref, { status: 'refunding', detail: why });
+    const r = await refund(paystack!, ref).catch(() => ({ ok: false, done: false, message: 'network' }));
+    if (r.done) {
+      await store.updateSend(ref, { status: 'refunded', detail: why });
+      return { status: 'refunded', detail: why };
+    }
+    if (r.ok) await store.updateSend(ref, { detail: 'refund_asked' });
+    else app.log.warn({ ref, message: r.message }, 'refund not accepted yet, will try again');
+    return { status: 'refunding', detail: r.ok ? 'refund_asked' : why };
+  }
+
+  async function markSent(ref: string, detail: 'pending' | 'success'): Promise<Moved> {
+    const send = await store.getSend(ref);
+    await store.updateSend(ref, { status: 'sent', detail });
+    if (send) {
+      const p = await profileOf(send.userId);
+      if (!p.payees.includes(send.payee)) await store.putSight(send.userId, { payees: [...p.payees, send.payee].slice(-200) });
+    }
+    return { status: 'sent', detail };
+  }
+
   /** Moves a send forward as far as it can go right now. Safe to call again and again. */
-  async function advance(ref: string, email: string): Promise<{ status: string; payUrl?: string; detail?: string | null }> {
+  const advance = (ref: string, email: string) => inTurn(ref, () => step(ref, email));
+
+  async function step(ref: string, email: string): Promise<Moved> {
     const send = await store.getSend(ref);
     if (!send) return { status: 'unknown' };
-    if (send.status === 'sent' || send.status === 'failed') return { status: send.status, detail: send.detail };
+    if (send.status === 'refunding' && send.detail !== 'refund_asked' && send.detail !== 'refund_failed') return giveBack(ref, send.detail ?? 'transfer_failed');
+    if (['sent', 'failed', 'refunding', 'refunded'].includes(send.status)) return { status: send.status, detail: send.detail };
     const fees = feesFor(send.amountNgn);
     if (send.status === 'waiting' || send.status === 'charging') {
       const v = await verifyCharge(paystack!, ref);
       if (!v.paid) return { status: send.status, detail: v.pending ? 'waiting_for_payment' : send.detail };
-      if (v.amountKobo !== fees.total * 100) {
-        await store.updateSend(ref, { status: 'failed', detail: 'amount_mismatch' });
-        return { status: 'failed', detail: 'amount_mismatch' };
-      }
+      if (v.amountKobo !== fees.total * 100) return giveBack(ref, 'amount_mismatch');
       if (v.authorization && v.reusable) await store.putSight(send.userId, { cardSealed: seal(JSON.stringify({ code: v.authorization, email }), config.encryptionKey) });
       await store.updateSend(ref, { status: 'sending' });
     }
-    const t = await transfer(paystack!, send);
-    if (t.ok) {
-      const p = await profileOf(send.userId);
-      await store.updateSend(ref, { status: 'sent', detail: t.status });
-      if (!p.payees.includes(send.payee)) await store.putSight(send.userId, { payees: [...p.payees, send.payee].slice(-200) });
-      return { status: 'sent', detail: t.status };
-    }
-    // The person has paid but the transfer didn't go: keep it "sending" so it's retried, and say why.
-    await store.updateSend(ref, { detail: t.status === 'otp' ? 'transfer_otp_on' : t.message.slice(0, 120) });
-    return { status: 'sending', detail: t.status === 'otp' ? 'transfer_otp_on' : 'transfer_retrying' };
+    const t = await transfer(paystack!, send).catch(() => ({ ok: false, status: 'unknown', message: 'network' }));
+    if (t.ok) return markSent(ref, t.status === 'success' ? 'success' : 'pending');
+    // No clear yes. It may still have gone through (a lost reply, or an earlier try), so ask Paystack.
+    const state = await transferState(paystack!, ref).catch(() => 'unknown' as const);
+    if (state === 'success' || state === 'pending') return markSent(ref, state);
+    if (state === 'failed') return giveBack(ref, 'transfer_failed');
+    // Paid but not sent, for example Kin's balance is low: try again for a while, then give the money back.
+    // An OTP one is left alone, because someone can still approve it in Paystack.
+    if (state === 'none' && Date.now() - send.createdAt.getTime() > SEND_TRIES_MS) return giveBack(ref, 'could_not_send');
+    const detail = state === 'otp' || t.status === 'otp' ? 'transfer_otp_on' : 'transfer_retrying';
+    await store.updateSend(ref, { detail: detail === 'transfer_otp_on' ? detail : t.message.slice(0, 120) });
+    return { status: 'sending', detail };
   }
+
+  /** What the bank finally said about a transfer. Asks Paystack itself, so a late or repeated message does no harm. */
+  const settleTransfer = (ref: string) =>
+    inTurn(ref, async () => {
+      const send = await store.getSend(ref);
+      if (!send || (send.status !== 'sent' && send.status !== 'sending')) return;
+      const state = await transferState(paystack!, ref);
+      if (state === 'unknown') throw new Error('transfer_state_unknown');
+      if (state === 'success') await markSent(ref, 'success');
+      else if (state === 'failed') await giveBack(ref, 'transfer_failed');
+    });
+
+  /** Every few minutes: finish what a closed app, a dropped network or a restart left half done. */
+  async function sweepSends() {
+    if (!paystack) return;
+    for (const x of await store.openSends(new Date(Date.now() - 14 * 24 * 3600_000))) {
+      // A card page nobody finished within a day will not be paid any more.
+      if ((x.status === 'waiting' || x.status === 'charging') && Date.now() - x.createdAt.getTime() > 24 * 3600_000) continue;
+      try {
+        if (x.status === 'sent') await settleTransfer(x.ref);
+        else {
+          const user = await store.userById(x.userId);
+          if (user) await advance(x.ref, user.email);
+        }
+      } catch (e) {
+        app.log.warn({ ref: x.ref, err: e }, 'send not finished yet');
+      }
+    }
+  }
+  const sendSweep = setInterval(() => void sweepSends().catch((e) => app.log.warn({ err: e }, 'send sweep')), 5 * 60_000);
+  sendSweep.unref?.();
+  app.addHook('onClose', async () => clearInterval(sendSweep));
 
   app.post<{ Body: { token?: string; proof?: { method?: string; faceJob?: string; voiceJob?: string } } }>('/sight/money/send', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
     const u = await auth(req, reply);
@@ -609,12 +681,32 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
     });
   });
 
-  /** For the Paystack webhook: a Kin Sight charge just succeeded. */
   return {
+    /** For the Paystack webhook: a Kin Sight charge just succeeded. */
     async onCharge(ref: string) {
       const send = await store.getSend(ref);
       const user = send && (await store.userById(send.userId));
-      if (send && user && paystack) await advance(ref, user.email);
+      if (!send || !user || !paystack) return;
+      // We had given up on this charge, but the card was debited after all.
+      if (send.status === 'failed') {
+        if ((await verifyCharge(paystack, ref)).paid) await inTurn(ref, () => giveBack(ref, 'charged_late'));
+        return;
+      }
+      await advance(ref, user.email);
     },
+    /** transfer.success, transfer.failed and transfer.reversed. */
+    onTransfer: async (ref: string) => {
+      if (paystack) await settleTransfer(ref);
+    },
+    /** refund.processed and refund.failed. */
+    onRefund: (ref: string, ok: boolean) =>
+      inTurn(ref, async () => {
+        const send = await store.getSend(ref);
+        if (send?.status !== 'refunding') return;
+        if (ok) return store.updateSend(ref, { status: 'refunded' });
+        await store.updateSend(ref, { detail: 'refund_failed' });
+        app.log.error({ ref }, 'refund failed at Paystack: give this money back by hand');
+      }),
+    sweepSends,
   };
 }

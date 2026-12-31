@@ -3,7 +3,7 @@ import { requireOptionalNativeModule, type EventSubscription } from 'expo-module
 // Bridge to Kin's Android side: the floating fox, the "Hey Kin" listener and phone control.
 // It is optional so the app still runs where the native code isn't built (web, Expo Go).
 
-export type OverlayEvent = { type: 'tap' | 'longPress' | 'dismiss' | 'wake' | 'wakeError' | 'notification' | 'panel' | 'panelOpen' | 'sos' | 'wakeStranger' | 'bankAlert'; text?: string | null };
+export type OverlayEvent = { type: 'tap' | 'longPress' | 'dismiss' | 'wake' | 'wakeError' | 'notification' | 'panel' | 'panelOpen' | 'sos' | 'wakeStranger' | 'bankAlert' | 'tag'; text?: string | null };
 export type PhoneAction = 'open_app' | 'find_contact' | 'call' | 'dial' | 'sms' | 'whatsapp' | 'read_screen' | 'tap' | 'type' | 'global' | 'notifications' | 'reply';
 
 type KinOverlayModule = {
@@ -26,6 +26,14 @@ type KinOverlayModule = {
   clearWakeNotice(): void;
   isLocked(): boolean;
   requestUnlock(): Promise<boolean>;
+  /** Whether Android lets "Hey Kin" light up the locked screen (Android 14 and newer can refuse). Newer builds only. */
+  canWakeScreen?(): boolean;
+  openWakeScreenSettings?(): void;
+  /** Reading NFC stickers while a screen asks for them; each gives a `tag` event with the sticker's number. Newer builds only. */
+  canReadTags?(): boolean;
+  watchTags?(on: boolean): void;
+  /** Goes back to the lock screen when a talk is over. Newer builds only. */
+  leaveLockScreen?(): void;
   isBatteryFree(): boolean;
   openBatterySettings(): void;
   isAccessibilityOn(): boolean;

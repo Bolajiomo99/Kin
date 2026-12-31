@@ -52,6 +52,7 @@ jobs:
             echo "${f}_id=$id" >> "$GITHUB_OUTPUT"
             echo "${f}_url=$url" >> "$GITHUB_OUTPUT"
             echo "${f}_ver=$ver" >> "$GITHUB_OUTPUT"
+            echo "${f}_build=$(jq -r '.[0].appBuildVersion' $f.json)" >> "$GITHUB_OUTPUT"
           done
           tag="build-$(jq -r '.[0].id' full.json | cut -c1-8)-$(jq -r '.[0].id' plus.json | cut -c1-8)"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -67,11 +68,21 @@ jobs:
         run: |
           curl -fsSL -o kin-full.apk "${{ steps.builds.outputs.full_url }}"
           curl -fsSL -o kin-full-plus.apk "${{ steps.builds.outputs.plus_url }}"
+          # Kin reads latest.json to know that a newer app is out (see app/src/lib/update.ts).
+          entry() {
+            jq -n --argjson build "$2" --arg url "https://github.com/$RELEASES_REPO/releases/download/${{ steps.builds.outputs.tag }}/$1" \
+              --argjson size "$(stat -c %s "$1")" --arg sha256 "$(sha256sum "$1" | cut -d' ' -f1)" \
+              '{build: $build, url: $url, size: $size, sha256: $sha256}'
+          }
+          jq -n --argjson full "$(entry kin-full.apk "${{ steps.builds.outputs.full_build }}")" \
+            --argjson fullplus "$(entry kin-full-plus.apk "${{ steps.builds.outputs.plus_build }}")" \
+            '{full: $full, fullplus: $fullplus}' > latest.json
+          cat latest.json
           cat > notes.md <<NOTES
           Kin Full ${{ steps.builds.outputs.full_ver }} and Kin Full+ ${{ steps.builds.outputs.plus_ver }}.
 
           Download from https://kinmi.me/download
           NOTES
-          gh release create "${{ steps.builds.outputs.tag }}" kin-full.apk kin-full-plus.apk \
+          gh release create "${{ steps.builds.outputs.tag }}" kin-full.apk kin-full-plus.apk latest.json \
             --repo "$RELEASES_REPO" --latest \
             --title "Kin Full ${{ steps.builds.outputs.full_ver }}" --notes-file notes.md

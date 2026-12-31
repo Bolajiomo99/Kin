@@ -15,6 +15,8 @@ type Deps = {
   auth: (req: FastifyRequest, reply: FastifyReply) => Promise<User | null>;
   rates?: Rates;
   onSightCharge?: (ref: string) => Promise<void>;
+  onSightTransfer?: (ref: string) => Promise<void>;
+  onSightRefund?: (ref: string, ok: boolean) => Promise<void>;
 };
 
 /**
@@ -39,7 +41,7 @@ export function relaxed(body: Record<string, unknown>): Record<string, unknown> 
 const MIN_TO_ASK = 5 * MILLI; // don't start an answer with less than 5 credits left
 const MAX_TOKENS = 16000;
 
-export async function creditRoutes(app: FastifyInstance, { config, store, fetch: fetchImpl, auth, rates = rateSource(fetchImpl), onSightCharge }: Deps) {
+export async function creditRoutes(app: FastifyInstance, { config, store, fetch: fetchImpl, auth, rates = rateSource(fetchImpl), onSightCharge, onSightTransfer, onSightRefund }: Deps) {
   const c = config.credits;
   const balanceOf = async (id: string) => Math.floor((await store.credits(id)) / MILLI);
   const wantedOf = (q: unknown) => {
@@ -194,10 +196,19 @@ export async function creditRoutes(app: FastifyInstance, { config, store, fetch:
       if (!c.paystackSecret) return reply.code(503).send();
       const raw = req.body as Buffer;
       if (!paystackSignatureOk(raw, req.headers['x-paystack-signature'] as string | undefined, c.paystackSecret)) return reply.code(401).send();
-      const ev = JSON.parse(raw.toString('utf8')) as { event?: string; data?: { reference?: string } };
+      const ev = JSON.parse(raw.toString('utf8')) as { event?: string; data?: { reference?: string; transaction_reference?: string } };
       const ref = ev.data?.reference ?? '';
-      if (ev.event === 'charge.success' && ref.startsWith('sight_')) await onSightCharge?.(ref).catch(() => {});
-      else if (ev.event === 'charge.success' && ref) {
+      // A refund names the payment it belongs to; everything else is known by its own reference.
+      const paidRef = ev.data?.transaction_reference ?? ref;
+      try {
+        if (ev.event === 'charge.success' && ref.startsWith('sight_')) await onSightCharge?.(ref);
+        else if (/^transfer\.(success|failed|reversed)$/.test(ev.event ?? '') && ref.startsWith('sight_')) await onSightTransfer?.(ref);
+        else if ((ev.event === 'refund.processed' || ev.event === 'refund.failed') && paidRef.startsWith('sight_')) await onSightRefund?.(paidRef, ev.event === 'refund.processed');
+      } catch (e) {
+        req.log.warn({ err: e }, 'paystack webhook not settled');
+        return reply.code(500).send();
+      }
+      if (ev.event === 'charge.success' && ref && !ref.startsWith('sight_')) {
         try {
           await settlePaystack(ref);
         } catch (e) {

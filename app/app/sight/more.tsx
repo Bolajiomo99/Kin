@@ -22,6 +22,7 @@ export default function More() {
         { title: t('Read a medicine label'), sub: t('Name, dose and expiry date'), icon: 'pill', tint: 'pink', go: push('/sight/look', { mode: 'medicine' }) },
         { title: t('Colours'), sub: t('Do my clothes match?'), icon: 'eye', tint: 'lav', go: push('/sight/look', { mode: 'color' }) },
         { title: t('Who is in front of me?'), sub: t('How many people, where, and what they are doing'), icon: 'people', tint: 'peach', go: push('/sight/look', { mode: 'people' }) },
+        { title: t('My things'), sub: t('Point at a pack or a sticker, and hear its name'), icon: 'tag', tint: 'gold', go: push('/sight/things') },
         { title: t('Find the light'), sub: t('Is the light on? Works offline'), icon: 'bulb', tint: 'gold', go: push('/sight/light') },
       ],
     ],
@@ -29,6 +30,7 @@ export default function More() {
       t('Every day'),
       [
         { title: t('My medicine'), sub: t('Reminders, and did I take it?'), icon: 'pill', tint: 'pink', go: push('/sight/pills') },
+        { title: t('Office work'), sub: t('Email, my day, and letters by voice'), icon: 'mail', tint: 'sky', go: push('/sight/office') },
         { title: t('My business'), sub: t('Say what you sold, hear your total'), icon: 'shop', tint: 'gold', go: push('/sight/business') },
         { title: t('Study with Kin'), sub: t('Notes, books and quizzes'), icon: 'cap', tint: 'sky', go: push('/sight/learn') },
         { title: t('Find me work'), sub: t('Jobs, your CV and applications'), icon: 'job', tint: 'gold', go: push('/sight/jobs') },
