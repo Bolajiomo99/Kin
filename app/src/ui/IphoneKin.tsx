@@ -25,7 +25,7 @@ export function IphoneKin() {
       <Header title={t('Kin outside the app')} />
       <Text color="textSecondary">{t("iPhones don't let any app float over others or listen for its own name. These do the same jobs.")}</Text>
 
-      <Label>{t('CALL ME WITH SIRI')}</Label>
+      <Label>{t('Call me with Siri')}</Label>
       <Card style={{ gap: 4 }}>
         <Row icon="mic" iconColor="gold" title={t('"Hey Siri, talk to Kin"')} sub={t('Opens me, already listening')} />
         <Row icon="sparkles" iconColor="lav" title={t('"Hey Siri, Kin helper"')} sub={t('Translate, explain or answer what you copied')} />
@@ -34,14 +34,14 @@ export function IphoneKin() {
         <Row icon="sos" iconColor="danger" title={t('"Hey Siri, Kin SOS"')} sub={t('Tells your people where you are')} />
       </Card>
 
-      <Label>{t('JUST SAY "HEY KIN"')}</Label>
+      <Label>{t('Just say "Hey Kin"')}</Label>
       <Card style={{ gap: 8 }}>
         <Text v="bodyS">{t('On iOS 18 or newer: open Settings, Accessibility, Vocal Shortcuts, then Set Up. Pick "Talk to Kin", and teach your iPhone the words "Hey Kin".')}</Text>
         <Text v="bodyS">{t('You can also put "Talk to Kin" on the Action button, or on Back Tap in Settings, Accessibility, Touch.')}</Text>
         <Button v="secondary" label={t('Open the Shortcuts app')} onPress={() => Linking.openURL('shortcuts://').catch(() => {})} />
       </Card>
 
-      <Label>{t('KEEP ME ON SCREEN')}</Label>
+      <Label>{t('Keep me on screen')}</Label>
       <Card style={{ gap: 4 }}>
         <Row icon="moon" iconColor="lav" title={t('Sit in the Dynamic Island')} sub={t('I stay at the top and on the Lock Screen while you use other apps. Tap me to talk.')} value={island} onToggle={toggle} />
         <Row icon="home" iconColor="peach" title={t('Add me to your Home Screen')} sub={t('Hold an empty spot, tap Edit, Add Widget, then look for Kin.')} />
