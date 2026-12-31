@@ -569,4 +569,5 @@ export const vi: Record<string, string> = {
   "Check done. You have the newest Kin.": "Đã kiểm tra. Bạn đang có Kin mới nhất.",
   "Check for updates": "Kiểm tra cập nhật",
   "Kin is updated. Tap to open.": "Kin đã được cập nhật. Chạm để mở.",
+  'Okay.': 'Được rồi.',
 };

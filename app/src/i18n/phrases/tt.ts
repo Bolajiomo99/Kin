@@ -569,4 +569,5 @@ export const tt: Record<string, string> = {
   "Check done. You have the newest Kin.": "Тикшерелде. Синдә иң яңа Kin.",
   "Check for updates": "Яңартуларны тикшерү",
   "Kin is updated. Tap to open.": "Kin яңарды. Ачу өчен бас.",
+  'Okay.': 'Ярар.',
 };

@@ -520,4 +520,5 @@ export const zh: Record<string, string> = {
   "Check done. You have the newest Kin.": "检查完成。你的 Kin 已是最新。",
   "Check for updates": "检查更新",
   "Kin is updated. Tap to open.": "Kin 已更新。点按打开。",
+  'Okay.': '好的。',
 };

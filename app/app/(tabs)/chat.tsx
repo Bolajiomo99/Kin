@@ -9,6 +9,7 @@ import { STARTERS } from '@/brain/freeChores';
 import { useSettings } from '@/state/settings';
 import { useStage } from '@/state/pet';
 import { useListen } from '@/lib/listen';
+import { useKeyboardVisible } from '@/lib/keyboard';
 import { KinOverlay } from '../../modules/kin-overlay';
 import { Pet } from '@/pet/Pet';
 import { ChatRow } from '@/chat/Items';
@@ -22,6 +23,7 @@ export default function Chat() {
   const t = useT();
   const { c, scheme } = useTheme();
   const insets = useSafeAreaInsets();
+  const typing = useKeyboardVisible();
   const { items, busy, send, stop } = useChat();
   const kinName = useSettings((s) => s.kinName) || 'Kin';
   const lang = useSettings((s) => s.language);
@@ -42,9 +44,15 @@ export default function Chat() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.voice]);
 
+  // The newest words stay in sight when the keyboard comes up.
+  useEffect(() => {
+    const later = setTimeout(() => list.current?.scrollToEnd({ animated: false }), 80);
+    return () => clearTimeout(later);
+  }, [typing]);
+
   const submit = () => {
     const t = text.trim();
-    if (!t) return;
+    if (!t || busy) return;
     setText('');
     send(t);
   };
@@ -96,7 +104,7 @@ export default function Chat() {
         </Text>
       ) : null}
 
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginHorizontal: 12, marginBottom: insets.bottom + 92, padding: 6, borderRadius: 28, backgroundColor: c.surface, ...shadow(scheme) }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginHorizontal: 12, marginBottom: typing ? 8 : insets.bottom + 92, padding: 6, borderRadius: 28, backgroundColor: c.surface, ...shadow(scheme) }}>
         <TextInput
           value={text}
           onChangeText={setText}

@@ -569,4 +569,5 @@ export const uk: Record<string, string> = {
   "Check done. You have the newest Kin.": "Перевірено. У тебе найновіший Kin.",
   "Check for updates": "Перевірити оновлення",
   "Kin is updated. Tap to open.": "Kin оновлено. Торкнись, щоб відкрити.",
+  'Okay.': 'Добре.',
 };
