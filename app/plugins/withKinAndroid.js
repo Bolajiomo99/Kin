@@ -4,6 +4,8 @@
 const { withAndroidManifest, AndroidConfig } = require('expo/config-plugins');
 
 const FULL_PERMISSIONS = ['android.permission.CALL_PHONE', 'android.permission.SEND_SMS', 'android.permission.READ_CONTACTS', 'android.permission.READ_PHONE_STATE', 'android.permission.USE_FULL_SCREEN_INTENT'];
+// Lets the website builds install a newer Kin with one tap. Google Play doesn't allow this, so never add it to the Play build.
+const UPDATE_PERMISSIONS = ['android.permission.REQUEST_INSTALL_PACKAGES', 'android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION'];
 
 function addMeta(app, name, value) {
   app['meta-data'] = (app['meta-data'] || []).filter((m) => m.$['android:name'] !== name);
@@ -31,9 +33,14 @@ module.exports = function withKinAndroid(config, { flavor = 'play', helper = fal
     if (flavor === 'full') {
       const root = manifest.manifest;
       root['uses-permission'] = root['uses-permission'] || [];
-      for (const p of FULL_PERMISSIONS) {
+      for (const p of [...FULL_PERMISSIONS, ...UPDATE_PERMISSIONS]) {
         if (!root['uses-permission'].some((x) => x.$['android:name'] === p)) root['uses-permission'].push({ $: { 'android:name': p } });
       }
+    }
+    if (flavor === 'full') {
+      const name = 'com.bolaji.kin.overlay.KinUpdatedReceiver';
+      app.receiver = (app.receiver || []).filter((r) => r.$['android:name'] !== name);
+      app.receiver.push({ $: { 'android:name': name, 'android:exported': 'false' }, 'intent-filter': [{ action: [{ $: { 'android:name': 'android.intent.action.MY_PACKAGE_REPLACED' } }] }] });
     }
     // Play Protect blocks browser installs of apps with these two services, so only Full+ has them.
     if (flavor === 'full' && helper) {

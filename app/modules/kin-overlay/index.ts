@@ -8,7 +8,7 @@ export type PhoneAction = 'open_app' | 'find_contact' | 'call' | 'dial' | 'sms' 
 
 type KinOverlayModule = {
   isFullBuild(): boolean;
-  setTexts(texts: { floating: string; listening: string; heard: string; channel: string; wakeChannel: string }): void;
+  setTexts(texts: { floating: string; listening: string; heard: string; channel: string; wakeChannel: string; updated: string }): void;
   canDrawOverlays(): boolean;
   openOverlaySettings(): void;
   showBubble(opts: { stage: string; size: string; edge: string; wander: boolean; text?: string }): boolean;
@@ -44,6 +44,11 @@ type KinOverlayModule = {
   /** Bank alerts seen while Kin was closed (taken once). Newer builds only. */
   takeBankAlerts?(): { text: string; at: number }[];
   wakeOnLan(macs: string[], broadcast: string | null): Promise<{ ok: boolean; detail?: string | null }>;
+  /** Installing a newer Kin from the website. Newer builds only. */
+  canInstall?(): boolean;
+  openInstallSettings?(): void;
+  updateProgress?(): number;
+  installUpdate?(url: string, sha256: string, size: number): Promise<{ ok: boolean; detail?: string | null }>;
   phone(action: PhoneAction, args: Record<string, string>): Promise<{ ok: boolean; detail?: string | null }>;
   addListener(event: 'onEvent', cb: (e: OverlayEvent) => void): EventSubscription;
 };

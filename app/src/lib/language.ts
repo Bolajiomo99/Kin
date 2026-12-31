@@ -29,6 +29,7 @@ function sendNativeTexts(lang: Lang) {
       heard: translate(lang, "I'm listening…"),
       channel: translate(lang, 'Kin is here'),
       wakeChannel: 'Hey Kin',
+      updated: translate(lang, 'Kin is updated. Tap to open.'),
     });
   } catch {
     // Older native builds don't have setTexts yet; their notifications stay in English.

@@ -18,6 +18,7 @@ internal object KinNotifications {
   const val HEARD = "heard"
   const val CHANNEL_NAME = "channel"
   const val WAKE_CHANNEL_NAME = "wakeChannel"
+  const val UPDATED = "updated"
 
   private val english = mapOf(
     FLOATING to "Floating on your screen",
@@ -25,6 +26,7 @@ internal object KinNotifications {
     HEARD to "I'm listening…",
     CHANNEL_NAME to "Kin is here",
     WAKE_CHANNEL_NAME to "Hey Kin",
+    UPDATED to "Kin is updated. Tap to open.",
   )
 
   /** The words in the language the person picked in the app (sent over with setTexts), else English. */
