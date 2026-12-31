@@ -6,7 +6,7 @@ name: iphone
 on:
   workflow_dispatch:
   push:
-    branches: [feature/iphone]
+    branches: [feature/iphone, feature/iphone-check]
   pull_request:
     paths:
       - app/app.json

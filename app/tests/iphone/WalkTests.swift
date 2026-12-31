@@ -61,30 +61,29 @@ final class WalkTests: XCTestCase {
     }
   }
 
-  func setUpKin(sight: Bool) {
+  func setUpKin() {
     kin.launch()
     sleep(4)
-    shot("\(sight ? "sight" : "kin")-00-hello")
+    shot("kin-00-hello")
     tap("Let's begin", wait: 40)
     sleep(1)
-    if sight { tap("Kin Sight") }
-    shot("\(sight ? "sight" : "kin")-01-mode")
-    words("\(sight ? "sight" : "kin")-01-mode")
+    shot("kin-01-mode")
+    words("kin-01-mode")
     tap("Next")
     let name = kin.textFields.firstMatch
     if name.waitForExistence(timeout: 8) {
       name.tap()
       name.typeText("Ada")
     }
-    shot("\(sight ? "sight" : "kin")-02-name")
+    shot("kin-02-name")
     tap("Next")
     sleep(1)
     tap("Next")
-    shot("\(sight ? "sight" : "kin")-03-key")
+    shot("kin-03-key")
     tap("Do this later")
     sleep(1)
-    shot("\(sight ? "sight" : "kin")-04-permissions")
-    words("\(sight ? "sight" : "kin")-04-permissions")
+    shot("kin-04-permissions")
+    words("kin-04-permissions")
     for _ in 0..<2 {
       let allow = kin.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Allow:")).firstMatch
       if allow.exists {
@@ -95,10 +94,39 @@ final class WalkTests: XCTestCase {
     tap("Next")
     for _ in 0..<3 { tap("Tap the egg") }
     sleep(1)
-    shot("\(sight ? "sight" : "kin")-05-hatched")
+    shot("kin-05-hatched")
     tap("Let's go")
     sleep(3)
     allowAll(1)
+  }
+
+  /// Kin Sight's own set-up: hold a button to open it straight away, type the name, say yes to the boxes.
+  func setUpSight() {
+    kin.launch()
+    sleep(4)
+    hold("I can’t see well", wait: 40)
+    sleep(2)
+    shot("sight-01-set-up")
+    words("sight-01-set-up")
+    let name = kin.textFields.firstMatch
+    XCTAssertTrue(name.waitForExistence(timeout: 10), "Kin Sight does not ask for a name")
+    name.tap()
+    name.typeText("Ada\n")
+    hold("This is my name")
+    sleep(1)
+    tap("I am ready")
+    allowAll(25)
+    shot("sight-02-allowed")
+    words("sight-02-allowed")
+    hold("Skip for now", wait: 40)
+    sleep(3)
+    allowAll(1)
+  }
+
+  func hold(_ label: String, wait: TimeInterval = 10) {
+    let e = kin.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
+    XCTAssertTrue(e.waitForExistence(timeout: wait), "\(label) is not on the page")
+    if e.exists { e.press(forDuration: 0.9) }
   }
 
   func visit(_ path: String, as name: String, check: Bool) {
@@ -112,7 +140,7 @@ final class WalkTests: XCTestCase {
   }
 
   func testKin() {
-    setUpKin(sight: false)
+    setUpKin()
     shot("kin-06-den")
     words("kin-06-den")
     let pages = ["play", "tasks", "me", "garden/shop", "games", "games/catch", "assistant/social", "assistant/email", "assistant/calendar", "assistant/routines", "helper", "money", "jobs", "laptop", "settings", "settings/overlay", "settings/credits", "settings/privacy", "settings/voice", "settings/about", "voice/setup", "chat"]
@@ -140,11 +168,11 @@ final class WalkTests: XCTestCase {
   }
 
   func testKinSight() {
-    setUpKin(sight: true)
+    setUpSight()
     shot("sight-06-home")
     words("sight-06-home")
     audit("sight-06-home")
-    let pages = ["sight/look?mode=read", "sight/look?mode=money", "sight/money", "sight/more", "sight/people", "sight/scam", "sight/settings", "sight/shop", "sight/today", "sight/walk", "sight/weather", "sight/diary", "sight/games", "sight/jobs", "sight/money-care", "voice/setup", "sight/sos"]
+    let pages = ["sight/look?mode=read", "sight/look?mode=money", "sight/money", "sight/more", "sight/people", "sight/scam", "sight/settings", "sight/shop", "sight/today", "sight/walk", "sight/weather", "sight/diary", "sight/check", "sight/form", "sight/learn", "sight/light", "sight/pills", "sight/places", "sight/business", "sight/volunteer", "sight/games", "sight/jobs", "sight/money-care", "voice/setup", "sight/sos"]
     for (i, p) in pages.enumerated() {
       visit(p, as: String(format: "sight-%02d-", i + 10) + p.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: "?mode=", with: "-"), check: true)
     }
