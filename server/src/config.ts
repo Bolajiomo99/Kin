@@ -37,6 +37,8 @@ export type SightConfig = {
   dailyLimitNgn: number;
   /** Most a new person can receive on the first day, in naira. */
   newPayeeLimitNgn: number;
+  /** Whether Kin Sight may send money to other people. Buying credits doesn't depend on this. */
+  sendMoney: boolean;
   /** When set, the USSD and voice callbacks must carry ?k=<this>, so nobody else can call them. */
   callbackKey: string | null;
   /** Mono: read-only view of the person's own bank account for money care (never moves money). */
@@ -68,7 +70,7 @@ export function loadConfig(env = process.env): Config {
       model: env.CREDIT_MODEL || 'claude-sonnet-5-5',
       markup: positive(env.CREDIT_MARKUP, 3),
       ngnPerUsd: positive(env.NGN_PER_USD, 1600),
-      paystackSecret: env.PAYSTACK_SECRET_KEY || null,
+      paystackSecret: env.PAYSTACK_SECRET_KEY?.trim() || null,
       paystackCurrencies: currencyList(env.PAYSTACK_CURRENCIES),
       play: playAccount(env),
     },
@@ -89,10 +91,19 @@ export function sightConfig(env: NodeJS.ProcessEnv = {}): SightConfig {
     priceFactor: Math.min(1, positive(env.SIGHT_PRICE_FACTOR, 0.25)),
     dailyLimitNgn: positive(env.SIGHT_DAILY_LIMIT_NGN, 50_000),
     newPayeeLimitNgn: positive(env.SIGHT_NEW_PAYEE_LIMIT_NGN, 10_000),
+    // With a live Paystack key, sends move real money, so they stay off until SIGHT_MONEY=on.
+    sendMoney: env.SIGHT_MONEY ? env.SIGHT_MONEY.trim().toLowerCase() === 'on' : ['off', 'test'].includes(paystackMode(env.PAYSTACK_SECRET_KEY)),
     callbackKey: env.SIGHT_CALLBACK_KEY || null,
     mono: env.MONO_SECRET_KEY ? { secret: env.MONO_SECRET_KEY, publicKey: env.MONO_PUBLIC_KEY || null } : null,
     joobleKey: env.JOOBLE_API_KEY || null,
   };
+}
+
+/** Which kind of Paystack key is set. Safe to log, unlike the key. */
+export function paystackMode(key: string | null | undefined): 'off' | 'test' | 'live' | 'not a secret key' {
+  const k = key?.trim();
+  if (!k) return 'off';
+  return k.startsWith('sk_test_') ? 'test' : k.startsWith('sk_live_') ? 'live' : 'not a secret key';
 }
 
 function currencyList(v: string | undefined): string[] {

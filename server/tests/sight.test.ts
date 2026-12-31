@@ -292,3 +292,20 @@ test('money care reads a bank alert and warns about a night-time charge', async 
   assert.equal(sum.balance, 54750);
   assert.equal(sum.linked, false);
 });
+
+test('a live Paystack key keeps sends off until they are switched on', async () => {
+  const live = { PAYSTACK_SECRET_KEY: 'sk_live_x' };
+  assert.equal(sightConfig(live).sendMoney, false);
+  assert.equal(sightConfig({ ...live, SIGHT_MONEY: 'on' }).sendMoney, true);
+  assert.equal(sightConfig({ PAYSTACK_SECRET_KEY: 'sk_test_x' }).sendMoney, true);
+  assert.equal(sightConfig({ PAYSTACK_SECRET_KEY: 'pk_live_x' }).sendMoney, false);
+
+  const { app, world, h } = await setup(makeConfig(live, 'sk_live_x'));
+  assert.equal((await app.inject({ method: 'GET', url: '/sight/status', headers: h })).json().money, false);
+  for (const url of ['/sight/money/review', '/sight/money/send']) {
+    const r = await app.inject({ method: 'POST', url, headers: h, payload: { bankCode: '044', account: '0123456789', amount: 5000 } });
+    assert.equal(r.statusCode, 503);
+    assert.equal(r.json().error, 'money_not_ready');
+  }
+  assert.ok(!world.calls.some((c: { url: string }) => c.url.includes('paystack')));
+});
