@@ -175,16 +175,18 @@ final class WalkTests: XCTestCase {
     sleep(2)
     shot("kin-42-island-on")
     XCUIDevice.shared.press(.home)
-    sleep(3)
+    sleep(10) // the first drawing of the fox takes a while on a fresh simulator
     shot("kin-43-island")
+    words("kin-43-island", in: springboard)
     kin.activate()
     for (i, ask) in ["Remind me to drink water", "What's on my plate"].enumerated() {
       kin.open(URL(string: "kin://chat")!)
       allowAll(1)
       let field = kin.textFields.firstMatch.exists ? kin.textFields.firstMatch : kin.textViews.firstMatch
       if field.exists { field.tap(); field.typeText(ask + (i == 0 ? " at 3pm" : " today")); tap("Send") }
-      sleep(2)
+      sleep(4)
       shot("kin-5\(i)-chore")
+      words("kin-5\(i)-chore")
     }
   }
 

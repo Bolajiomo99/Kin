@@ -93,7 +93,10 @@ jobs:
       - name: Start an iPhone
         run: |
           ditto -x -k Kin.app.zip .
-          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key) | reverse[] | .value[] | select(.name | test("^iPhone [0-9]+ Pro$"))][0].udid')
+          # Apple's Shortcuts app can't run any app's actions on the 26.4 and 26.5 simulators
+          # (developer.apple.com/forums/thread/836585), so Siri is checked on an older one.
+          ios=${{ matrix.test == 'testShortcuts' && 'iOS-26-[0-3]' || 'iOS-' }}
+          id=$(xcrun simctl list devices available -j | jq -r --arg ios "$ios" '[.devices | to_entries | sort_by(.key) | reverse[] | select(.key | test($ios)) | .value[] | select(.name | test("^iPhone [0-9]+ Pro$"))][0].udid')
           echo "IPHONE=$id" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$id" -b
           xcrun simctl install "$id" Kin.app
@@ -109,7 +112,7 @@ jobs:
       - name: Keep Kin's log and any crash
         if: always()
         run: |
-          xcrun simctl spawn "$IPHONE" log show --last 20m --style compact --predicate '(process == "Kin" AND subsystem != "com.apple.CoreHaptics" AND (messageType == error OR messageType == fault OR subsystem == "com.facebook.react.log")) OR (process IN {"Shortcuts", "siriactionsd", "linkd"} AND eventMessage CONTAINS "kin")' | tail -400 > /tmp/kin-walk/kin.log || true
+          xcrun simctl spawn "$IPHONE" log show --last 20m --style compact --predicate '(process == "Kin" AND subsystem != "com.apple.CoreHaptics" AND (messageType == error OR messageType == fault OR subsystem == "com.facebook.react.log")) OR (process == "ExpoWidgetsTarget" AND messageType IN {error, fault}) OR (process IN {"linkd", "liveactivitiesd", "chronod"} AND eventMessage CONTAINS "com.bolaji.kin")' | tail -400 > /tmp/kin-walk/kin.log || true
           cp ~/Library/Logs/DiagnosticReports/Kin*.ips /tmp/kin-walk/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
