@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { Share } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useListen } from '@/lib/listen';
 import { buzz, leaving, look, makeQuiz, speak, useTell, whyNot } from '@/lib/sight';
+import { EXAM_HELP, examLetter, examNeeds, type ExamNeed } from '@/lib/officePure';
 import { parseQuiz, quizRight, sums, type QuizItem } from '@/lib/sightDayPure';
 import { canReadOffline, seeOffline } from '@/lib/reader';
+import { useSettings } from '@/state/settings';
 import { useLessons } from '@/state/lessons';
 import { SnapView, type Shot } from '@/ui/sight/Snap';
 import { Button, Header, KinSays, Label, Option, Row, Screen, Text } from '@/ui/sight/kit';
@@ -12,7 +15,7 @@ import { useT } from '@/i18n';
 // Learning: say notes and hear them back, read a book page by page into a lesson, and be
 // quizzed out loud on any topic, on your own notes, or on sums with no internet.
 
-type Mode = 'home' | 'note' | 'page' | 'lesson' | 'topic' | 'quiz';
+type Mode = 'home' | 'note' | 'page' | 'lesson' | 'topic' | 'quiz' | 'exam';
 
 export default function Learn() {
   const t = useT();
@@ -62,7 +65,29 @@ export default function Learn() {
     tell(`${mark} ${t('That is the end. You got')} ${q.right} ${t('out of')} ${q.items.length}. ${t('Well done for practising.')}`);
   };
 
+  const [needs, setNeeds] = useState<ExamNeed[]>([]);
+  const [exam, setExam] = useState('');
+  const letterFor = (n: ExamNeed[], e: string) => examLetter(n, e, useSettings.getState().userName, new Date().toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' }));
+  const startExam = (words = '') => {
+    const n = examNeeds(words);
+    setNeeds(n);
+    setExam('');
+    setMode('exam');
+    tell(n.length ? `${t('I wrote a letter to ask for help in your exam.')} ${t('Say the name of the exam, or press Read the letter.')}` : t('What help do you need in the exam? Say: extra time, a reader, someone to write, braille, large print, or a talking computer.'));
+  };
+  const hearExam = (words: string) => {
+    const more = examNeeds(words);
+    if (!more.length) {
+      setExam(words.replace(/[.!]+$/, ''));
+      return tell(needs.length ? `${words}. ${t('Press Read the letter to hear it.')}` : `${words}. ${t('Now say what help you need, like extra time or a reader.')}`);
+    }
+    setNeeds([...new Set([...needs, ...more])]);
+    buzz('ok');
+    tell(`${t('Added:')} ${EXAM_HELP.filter((x) => more.includes(x.id)).map((x) => t(x.label)).join(', ')}. ${exam ? t('Press Read the letter to hear it.') : t('Say the name of the exam, or press Read the letter.')}`);
+  };
+
   const hear = (words: string) => {
+    if (mode === 'exam') return hearExam(words);
     if (mode === 'quiz') return answer(words);
     if (mode === 'note') {
       const l = open ? null : add(words.split(/\s+/).slice(0, 6).join(' '), words);
@@ -72,6 +97,7 @@ export default function Learn() {
       return tell(t('Saved. Say more to add to it, or press Finished.'));
     }
     if (mode === 'topic') return void quizOn(words);
+    if (/\bexam/i.test(words) && (examNeeds(words).length || /\b(help|letter)\b/i.test(words)) && !/\b(quiz|test) me\b/i.test(words)) return startExam(words);
     if (/\b(sum|maths?|times table|arithmetic)/i.test(words)) return begin(sums(5), t('Five sums.'));
     const topic = /\b(?:quiz me|teach me|test me|exam|learn|study)\b\s*(?:on|about|in|for)?\s*(.*)$/i.exec(words)?.[1]?.replace(/[?.!]+$/, '').trim();
     if (topic) return void quizOn(topic);
@@ -134,6 +160,24 @@ export default function Learn() {
       </Screen>
     );
 
+  if (mode === 'exam')
+    return (
+      <Screen footer={mic(t('Tap and talk'))}>
+        <Header eyebrow={t('Learning')} title={t('Help in my exam')} />
+        {note ? <KinSays text={note} mood={listen.listening ? 'listening' : 'happy'} /> : null}
+        {needs.length ? (
+          <>
+            <Button icon="volume" label={t('Read the letter')} direct onPress={() => tell(letterFor(needs, exam))} />
+            <Button v="secondary" icon="send" label={t('Share the letter')} onPress={() => Share.share({ message: letterFor(needs, exam) }).catch(() => {})} />
+          </>
+        ) : null}
+        {EXAM_HELP.map((x) => (
+          <Row key={x.id} icon="check" iconColor={needs.includes(x.id) ? 'mint' : 'lav'} title={t(x.label)} value={needs.includes(x.id)} onToggle={(on) => (setNeeds(on ? [...needs, x.id] : needs.filter((n) => n !== x.id)), tell(`${t(x.label)}, ${on ? t('added.') : t('taken out.')}`))} />
+        ))}
+        <Button v="ghost" icon="check" label={t('Finished')} onPress={home} />
+      </Screen>
+    );
+
   if (mode !== 'home')
     return (
       <Screen footer={mic(mode === 'quiz' ? t('Tap and answer') : mode === 'topic' ? t('Tap and say the topic') : mode === 'lesson' ? t('Tap and talk') : t('Tap and say your note'))}>
@@ -160,6 +204,7 @@ export default function Learn() {
       <Option icon="book" tint="sky" title={t('Read a book')} sub={t('Page by page, saved so you can hear it again')} onPress={() => (setOpen(null), setMode('page'), tell(t('Open the book flat. Hold the phone two hands above the page and tap the middle of the screen.')))} />
       <Option icon="note" tint="mint" title={t('Say a note')} sub={t('Kin writes it down and reads it back')} onPress={() => (setOpen(null), setMode('note'), tell(t('Tap the button at the bottom and say your note.')))} />
       <Option icon="hash" tint="peach" title={t('Practise sums')} sub={t('Works with no internet')} onPress={() => begin(sums(5), t('Five sums.'))} />
+      <Option icon="doc" tint="lav" title={t('Help in my exam')} sub={t('A letter asking for a reader, extra time or braille')} onPress={() => startExam()} />
       {lessons.length ? <Label>{t('My lessons')}</Label> : <Text color="muted">{t('Your saved notes and book pages will be here.')}</Text>}
       {lessons.map((l) => (
         <Row key={l.id} icon="book" iconColor="sky" title={l.title} sub={new Date(l.at).toLocaleDateString('en-NG', { day: 'numeric', month: 'long' })} right="chev" onPress={() => openLesson(l.id)} />

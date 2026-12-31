@@ -11,13 +11,16 @@ import { heardProblem } from './sightPure';
 /** Speech events reach every mounted screen, so only the one that started listening may use them. */
 let owner: symbol | null = null;
 
-export function useListen(onFinal: (text: string) => void) {
+/** `onProblem` may deal with a problem itself (return true), for example silence after an answer. */
+export function useListen(onFinal: (text: string) => void, onProblem?: (code: string) => boolean) {
   const me = useRef(Symbol('listen')).current;
   const [listening, setListening] = useState(false);
   const [partial, setPartial] = useState('');
   const [error, setError] = useState<string | null>(null);
   const finalRef = useRef(onFinal);
   finalRef.current = onFinal;
+  const problemRef = useRef(onProblem);
+  problemRef.current = onProblem;
   const retried = useRef(false);
   const got = useRef(false);
 
@@ -56,7 +59,7 @@ export function useListen(onFinal: (text: string) => void) {
       return begin('en-US');
     }
     setError(e.error === 'no-speech' ? null : e.message);
-    tell(e.error);
+    if (!problemRef.current?.(e.error)) tell(e.error);
   });
 
   useEffect(

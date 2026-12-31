@@ -163,6 +163,7 @@ final class WalkTests: XCTestCase {
     kin.open(URL(string: "kin://chat?voice=1")!)
     allowAll(5)
     shot("kin-41-listening")
+    words("kin-41-listening")
 
     // The fox in the Dynamic Island and on the Lock Screen.
     kin.open(URL(string: "kin://settings/overlay")!)
@@ -195,9 +196,9 @@ final class WalkTests: XCTestCase {
     shot("sight-06-home")
     words("sight-06-home")
     audit("sight-06-home")
-    let pages = ["sight/look?mode=read", "sight/look?mode=money", "sight/money", "sight/more", "sight/people", "sight/scam", "sight/settings", "sight/shop", "sight/today", "sight/walk", "sight/weather", "sight/diary", "sight/check", "sight/form", "sight/learn", "sight/light", "sight/pills", "sight/places", "sight/business", "sight/volunteer", "sight/games", "sight/jobs", "sight/money-care", "voice/setup", "sight/sos"]
+    let pages = ["sight/look?mode=read", "sight/look?mode=money", "sight/money", "sight/more", "sight/people", "sight/scam", "sight/settings", "sight/shop", "sight/today", "sight/walk", "sight/weather", "sight/diary", "sight/check", "sight/form", "sight/learn", "sight/light", "sight/pills", "sight/places", "sight/business", "sight/volunteer", "sight/games", "sight/jobs", "sight/money-care", "sight/office", "sight/things", "chat?voice=1", "voice/setup", "sight/sos"]
     for (i, p) in pages.enumerated() {
-      visit(p, as: String(format: "sight-%02d-", i + 10) + p.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: "?mode=", with: "-"), check: true)
+      visit(p, as: String(format: "sight-%02d-", i + 10) + p.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: "?mode=", with: "-").replacingOccurrences(of: "?voice=1", with: "-listening"), check: true)
     }
   }
 

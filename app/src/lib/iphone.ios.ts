@@ -28,6 +28,10 @@ const ART = {
   small: require('../../assets/widget/small.png'),
 } as const;
 
+/** When Siri last opened Kin, so an update doesn't restart Kin while someone is talking to it. */
+let calledAt = 0;
+export const siriAt = () => calledAt;
+
 let art: Record<keyof typeof ART, string> | null = null;
 
 /** Widgets can't see the app's own files, so the pictures are copied to the folder they share. */
@@ -109,7 +113,9 @@ export function useIphone(): void {
     if (!KinIos || !onboarded) return;
     const go = () => {
       const page = shortcutPage(KinIos!.takeShortcut() ?? '');
-      if (page) router.navigate(page as never);
+      if (!page) return;
+      calledAt = Date.now();
+      router.navigate(page as never);
     };
     const first = setTimeout(go, 50);
     const sub = KinIos.addListener('onShortcut', go);

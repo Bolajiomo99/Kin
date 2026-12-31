@@ -118,7 +118,7 @@ export function sightServices(s: SightConfig): string {
     ['voice check', !!s.picovoiceKey],
     ['Nigerian voices', !!s.spitchKey],
     ['bank linking', !!s.mono],
-    ['job search', !!s.joobleKey],
+    ['jobs in Nigeria', !!s.joobleKey],
     ['volunteers', !!(s.volunteer.phone || s.volunteer.link)],
     ['callback key', !!s.callbackKey],
   ];

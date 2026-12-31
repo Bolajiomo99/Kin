@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -15,6 +16,7 @@ import { useKeyboardBackGuard } from '@/lib/keyboard';
 import { startLaptopSync } from '@/lib/laptop';
 import { useHelperPanel } from '@/lib/helper';
 import { useIphone } from '@/lib/iphone';
+import { LockCover, useCovered } from '@/ui/LockCover';
 import { useSelfUpdate } from '@/lib/update';
 import { useNight } from '@/ui/ClockStrip';
 import { UpdatePopup } from '@/ui/UpdateCard';
@@ -32,6 +34,7 @@ function Shell() {
   useIphone();
   useSelfUpdate();
   useKeyboardBackGuard();
+  const covered = useCovered();
   useEffect(() => startLaptopSync(), []);
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(c.bgBase).catch(() => {});
@@ -39,8 +42,13 @@ function Shell() {
   return (
     <>
       <StatusBar style={scheme === 'dark' || night ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bgBase }, animation: 'fade' }} />
-      <UpdatePopup />
+      <View style={{ flex: 1 }} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bgBase }, animation: 'fade' }}>
+          <Stack.Screen name="hey" dangerouslySingular />
+        </Stack>
+        <UpdatePopup />
+      </View>
+      {covered ? <LockCover /> : null}
     </>
   );
 }

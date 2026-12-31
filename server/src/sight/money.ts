@@ -6,6 +6,9 @@
 //    with the card Paystack saved, so no screen is needed.
 // 4. Once Paystack confirms the charge, Kin sends the money on with a Paystack transfer.
 //
+// 5. If the bank turns the transfer down, or it can't go within two hours, everything the person
+//    paid goes back to their card, fees too.
+//
 // Every send has one reference. It is stored before anything is charged, so a retry, a dropped
 // network or a double tap can never charge or send twice.
 import { randomUUID } from 'node:crypto';
@@ -125,4 +128,30 @@ export async function transfer(p: Paystack, send: SightSend): Promise<{ ok: bool
   // "success" or "pending" both mean it's on its way; "otp" means OTP for transfers is still on in Paystack.
   const status = t.data?.status ?? 'failed';
   return { ok: t.ok && (status === 'success' || status === 'pending'), status, message: t.message };
+}
+
+export type TransferState = 'success' | 'pending' | 'otp' | 'failed' | 'none' | 'unknown';
+
+/** Where a transfer stands at Paystack. "none" means it was never made; "unknown" means we could not find out. */
+export async function transferState(p: Paystack, ref: string): Promise<TransferState> {
+  const r = await p.f(`https://api.paystack.co/transfer/verify/${encodeURIComponent(ref)}`, { headers: { Authorization: `Bearer ${p.secret}` } });
+  const j = (await r.json().catch(() => null)) as PsReply<{ status?: string }> | null;
+  // Only Paystack saying "no such transfer" counts as none. Any other trouble must not look like it.
+  if (r.status === 404 || (r.status === 400 && /not found/i.test(j?.message ?? ''))) return 'none';
+  const status = r.ok && j?.status ? j.data?.status : undefined;
+  if (status === 'success' || status === 'otp') return status;
+  if (status === 'failed' || status === 'reversed' || status === 'abandoned' || status === 'rejected' || status === 'blocked') return 'failed';
+  return status ? 'pending' : 'unknown';
+}
+
+/** Gives back everything that was paid. The send's reference makes Paystack refuse a second refund (409). */
+export async function refund(p: Paystack, ref: string): Promise<{ ok: boolean; done: boolean; message: string }> {
+  const r = await p.f('https://api.paystack.co/refund', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${p.secret}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ transaction: ref, reference: ref, customer_note: 'Kin could not deliver your money, so here it is back.' }),
+  });
+  const j = (await r.json().catch(() => null)) as PsReply<{ status?: string }> | null;
+  if (r.status === 409) return { ok: true, done: false, message: 'already_asked' };
+  return { ok: r.ok && !!j?.status, done: j?.data?.status === 'processed', message: j?.message ?? `http_${r.status}` };
 }

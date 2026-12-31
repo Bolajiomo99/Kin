@@ -47,7 +47,7 @@ export function useOverlaySync() {
     return () => {
       cancelled = true;
     };
-  }, [wake.enabled, wake.sensitivity, wake.chime, wake.pauseLowBattery, wake.onlyMyVoice, voiceCount]);
+  }, [wake.enabled, wake.sensitivity, wake.chime, wake.pauseLowBattery, wake.screenOff, wake.onlyMyVoice, voiceCount]);
 }
 
 /**
@@ -87,6 +87,11 @@ export function useBankAlerts() {
 export function overlaySay(text: string) {
   if (KinOverlay?.isShowing()) KinOverlay.say(text);
 }
+
+/** Kin has finished with the mic: listen for "Hey Kin" again now rather than when the pause runs out. */
+export const resumeWake = () => {
+  if (KinOverlay?.wakeStatus?.() === 'paused') KinOverlay.pauseWakeWord(700);
+};
 
 /** Let go of the mic for a moment so the app can listen after "Hey Kin". */
 export const pauseWake = (ms = 20_000) => KinOverlay?.pauseWakeWord(ms);

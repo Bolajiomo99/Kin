@@ -7,6 +7,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { KinOverlay } from '../../modules/kin-overlay';
 import { creditStore, hasPhoneHelper } from './flavor';
+import { siriAt } from './iphone';
+import { phoneLocked } from './lock';
 import { kinStorage } from './persist';
 import { canSwitch, newerRelease, type Release } from './updatePure';
 
@@ -88,6 +90,8 @@ export async function checkForUpdates(force = false): Promise<boolean> {
 export const quietUpdateReady = () => ready;
 export const switchNow = () => Updates.reloadAsync();
 
+const justCalled = () => phoneLocked() || Date.now() - Math.max(KinOverlay?.lastWake?.().at ?? 0, siriAt()) < 60_000;
+
 /** Checks when Kin opens and comes back, and switches to the new version only on a calm screen. */
 export function useSelfUpdate() {
   const path = usePathname();
@@ -101,7 +105,8 @@ export function useSelfUpdate() {
       if (s !== 'active') return;
       const awayMs = left ? Date.now() - left : 0;
       left = 0;
-      if (canSwitch({ ready, awayMs, path: at.current }) && useUpdate.getState().phase === 'idle') {
+      // Called by "Hey Kin": a restart now would swallow what the person is about to say.
+      if (!justCalled() && canSwitch({ ready, awayMs, path: at.current }) && useUpdate.getState().phase === 'idle') {
         switchNow().catch(() => {});
         return;
       }

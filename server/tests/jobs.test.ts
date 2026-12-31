@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { applyRoute, classifyReply, emptyProfile, monthlyPay, newApplication, scamCheck, scoreJob, step, type Job } from '../src/jobs/pure.ts';
+import { remotive } from '../src/jobs/routes.ts';
 
 const job = (p: Partial<Job> = {}): Job => ({ id: 'j1', title: 'Customer Care Officer', company: 'A Bank', location: 'Ikeja, Lagos', salary: '₦180,000 per month', snippet: 'Answer customer calls and emails. Excel skills. Inclusive employer.', link: 'https://example.com/j1', source: 'x', updated: new Date().toISOString(), type: 'Full-time', ...p });
 const ada = { ...emptyProfile(), name: 'Ada', roles: ['customer care'], skills: ['Excel', 'phone calls'], location: 'Lagos', minPay: 150000 };
@@ -62,4 +63,33 @@ test('employer replies are understood', () => {
 test('applications go by email when the job gives one, else by its page', () => {
   assert.deepEqual(applyRoute(job({ snippet: 'Send your CV to careers@bank.ng' })), { via: 'email', to: 'careers@bank.ng' });
   assert.deepEqual(applyRoute(job()), { via: 'form', to: 'https://example.com/j1' });
+});
+
+test('work-from-home jobs need no key, only the ones Nigerians can take, and are asked for rarely', async () => {
+  let asked = 0;
+  let clock = 0;
+  let down = false;
+  const job = (id: number, place: string, url = `https://remotive.com/remote-jobs/${id}`) => ({ id, url, title: 'Customer Support Agent', company_name: 'Acme', candidate_required_location: place, salary: '$20,000', description: '<p>Help people by <b>email</b></p>', job_type: 'full_time', publication_date: '2026-12-29T10:00:00' });
+  const get = remotive(
+    (async () => {
+      asked++;
+      if (down) return new Response('no', { status: 503 });
+      return new Response(JSON.stringify({ jobs: [job(1, 'Worldwide'), job(2, 'USA Only'), job(3, 'Africa, Europe'), job(4, '', 'https://elsewhere.example/4')] }));
+    }) as typeof fetch,
+    () => clock,
+  );
+  const [a, b] = await Promise.all([get(), get()]);
+  assert.equal(asked, 1, 'two people at once share one question');
+  assert.deepEqual(a.map((x) => x.id), ['rm:1', 'rm:3']);
+  assert.equal(b, a);
+  assert.equal(a[0].snippet, 'Help people by email');
+  assert.equal(a[0].source, 'Remotive');
+  clock = 5 * 3_600_000;
+  await get();
+  assert.equal(asked, 1);
+  clock = 7 * 3_600_000;
+  down = true;
+  assert.deepEqual((await get()).map((x) => x.id), ['rm:1', 'rm:3'], 'an outage keeps the last list');
+  await get();
+  assert.equal(asked, 2, 'and is not hammered');
 });

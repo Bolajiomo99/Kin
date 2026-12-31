@@ -52,7 +52,7 @@ const has = (t: string, words: string[]) =>
 /** Someone in trouble. "Help me read this" is not an emergency; "help me" on its own is. */
 export function isSos(said: string) {
   const t = said.toLowerCase().trim();
-  if (has(t, ['sos', 'emergency', 'i am in danger', "i'm in danger", 'i fell', 'i have fallen', 'call for help', 'send help', 'get help', 'egbami', 'gba mi', 'taimake ni', 'nyere m aka', 'nyere m', 'epp me o'])) return true;
+  if (has(t, ['sos', 's o s', 's.o.s', 'emergency', 'i am in danger', "i'm in danger", 'i fell', 'i have fallen', 'call for help', 'send help', 'get help', 'egbami', 'gba mi', 'taimake ni', 'nyere m aka', 'nyere m', 'epp me o'])) return true;
   return /^(please |abeg |kin |hey kin |somebody |someone )*(help( me)?)( (please|now|abeg|oh?|kin|quick(ly)?))*[.!]*$/.test(t.replace(/,/g, ''));
 }
 
@@ -68,20 +68,26 @@ export function placeIn(said: string) {
 export function routeWish(said: string): SightRoute {
   const t = said.toLowerCase();
   if (isSos(said)) return { pathname: '/sight/sos', params: { kind: 'sos' } };
+  if (/\b(reader|scribe|extra time|braille|help|letter)\b.*\bexams?\b|\bexams?\b.*\b(reader|scribe|extra time|braille|help|letter)\b/.test(t)) return { pathname: '/sight/learn', params: { said } };
+  if (/\bwrite\b.*\bletter\b/.test(t) || has(t, ['office work', 'my office'])) return { pathname: '/sight/office', params: { said } };
   if (has(t, ['laptop', 'computer', 'pc'])) return { laptop: said };
   if (has(t, ['email*', 'inbox', 'whatsapp', 'calendar', 'reply to', 'text message to'])) return null;
   if (has(t, ['scam*', 'fraud*', 'is this real', 'is it real', 'check message', 'check this message', 'check a message'])) return { pathname: '/sight/scam' };
   if (has(t, ['is everything working', 'what is working', 'what is not working', "what's not working", 'check kin', 'check yourself', 'why is it not working'])) return { pathname: '/sight/check' };
+  if (has(t, ['delete everything', 'erase everything', 'delete my data'])) return { pathname: '/settings/privacy' };
+  if (has(t, ['my things', 'barcode', 'scan', 'scan this', 'sticker*', 'name this', 'what product', 'which product'])) return { pathname: '/sight/things' };
   if (has(t, ['did i take', 'i took my', 'i have taken my', "i've taken my", 'medicine reminder*', 'medicine time', 'my medicine*', 'my drugs', 'my tablets', 'my pills', 'remind me to take my'])) return { pathname: '/sight/pills', params: { said } };
   if (/\b(i|we) (just )?sold\b|\brecord (a )?sale\b/.test(t) || has(t, ['my business', 'my shop', 'my sales', 'sales today', 'how much did i sell', 'my stock', 'what did i sell'])) return { pathname: '/sight/business', params: { said } };
   if (has(t, ['send money', 'transfer', 'pay', 'send naira']) || /\bsend\s+(₦|n)?\d/.test(t)) return { pathname: '/sight/money' };
+  if (/\bjob replies\b|\brepl(y|ies)\b.*\bjobs?\b/.test(t)) return { pathname: '/sight/jobs/tracker', params: { said } };
   if (has(t, ['job*', 'find work', 'find me work', 'work for me', 'apply', 'cv', 'interview', 'employ*'])) return { pathname: '/sight/jobs' };
   if (has(t, ['balance', 'my money', 'my account', 'savings', 'save money', 'goal*', 'bills', 'my week', 'safety lock', 'i spent', 'did i spend'])) return { pathname: '/sight/money-care' };
   if (has(t, ['quiz me', 'teach me', 'learn', 'study', 'exam*', 'my lesson*', 'read my book', 'lecture'])) return { pathname: '/sight/learn', params: { said } };
   if (has(t, ['play', 'game*', 'echo trail', 'kin asks', 'quiz'])) return { pathname: '/sight/games' };
   if (has(t, ['surprise', 'story', 'riddle', 'proverb', 'good news', 'joke'])) return { pathname: '/sight/today' };
   if (has(t, ['diary', 'days together', 'what did we do'])) return { pathname: '/sight/diary' };
-  if (has(t, ['my voice', 'hey kin', 'learn my voice', 'family voice'])) return { pathname: '/voice/setup' };
+  if (has(t, ['my voice', 'learn my voice', 'family voice'])) return { pathname: '/voice/setup' };
+  if (has(t, ['hey kin'])) return { pathname: '/voice/wake', params: { said } };
   if (has(t, ['volunteer', 'someone who can see', 'sighted person', 'be my eyes'])) return { pathname: '/sight/volunteer' };
   if (has(t, ['naira', 'money is this', 'how much money', 'count money', 'count my money', 'cash', 'this note', 'these notes', 'money note*', 'which note', 'what note'])) return { pathname: '/sight/look', params: { mode: 'money' } };
   if (has(t, ['medicine*', 'drug*', 'tablet*', 'pill*', 'expiry', 'expire*'])) return { pathname: '/sight/look', params: { mode: 'medicine' } };

@@ -108,6 +108,11 @@ export default function Money() {
         setStep('done');
         return tell(r.detail === 'card_declined' ? 'Your card was declined, so nothing was sent.' : 'It did not go through, and nothing was sent.');
       }
+      if (r?.status === 'refunding' || r?.status === 'refunded') {
+        setStep('done');
+        buzz('warn');
+        return tell(r.status === 'refunded' ? 'It could not reach them, so all your money is back on your card.' : 'It could not reach them. All your money, fees too, is going back to your card. Your bank may take a few days to show it.');
+      }
       if (r?.detail === 'transfer_otp_on' && i === 3) tell('Your payment went through. The transfer is waiting for a final check by Kin. It may take a few minutes.');
       await new Promise((res) => setTimeout(res, 3000));
     }

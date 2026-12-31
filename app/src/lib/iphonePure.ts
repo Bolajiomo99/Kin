@@ -3,10 +3,11 @@
 export type Shortcut = 'talk' | 'helper' | 'read' | 'money' | 'sos';
 
 /** Where a Siri shortcut lands. Kin Sight's pages work for everyone. */
-export function shortcutPage(name: string): { pathname: string; params?: Record<string, string> } | null {
+export function shortcutPage(name: string, now = Date.now()): { pathname: string; params?: Record<string, string> } | null {
   switch (name) {
     case 'talk':
-      return { pathname: '/(tabs)/chat', params: { voice: '1' } };
+      // A new time each visit, so the talking screen listens again.
+      return { pathname: '/hey', params: { at: String(now) } };
     case 'helper':
       return { pathname: '/helper' };
     case 'read':

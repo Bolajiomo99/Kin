@@ -4,6 +4,7 @@ import * as Crypto from 'expo-crypto';
 import { kinStorage } from '@/lib/persist';
 import { runTurn, KinError, type Approval } from '@/brain/agent';
 import { say } from '@/lib/voice';
+import { phoneLocked } from '@/lib/lock';
 import { overlaySay } from '@/lib/overlay';
 import { Linking, Platform } from 'react-native';
 import { getKey } from '@/lib/keys';
@@ -80,7 +81,8 @@ export const useChat = create<ChatStore>()(
               push({ id: id(), kind: 'kin', text: free.text, ts: Date.now() });
               if (source !== 'chat') say(free.text);
               overlaySay(free.text);
-              if (free.openUrl) Linking.openURL(free.openUrl).catch(() => {});
+              // A web page can't be seen behind the lock screen.
+              if (free.openUrl && !phoneLocked()) Linking.openURL(free.openUrl).catch(() => {});
               usePet.getState().helped(1, 'talk');
               return free.text;
             }

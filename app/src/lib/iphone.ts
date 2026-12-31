@@ -7,3 +7,5 @@ export function useIphone(): void {}
 export function setIsland(_on: boolean): IslandState {
   return 'off';
 }
+
+export const siriAt = () => 0;

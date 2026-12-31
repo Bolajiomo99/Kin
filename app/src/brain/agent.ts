@@ -141,11 +141,14 @@ export async function runTurn(
   const sig = `${system.length}:${hash(system)}:${tools.map((t) => t.def.name).sort().join(',')}`;
 
   const pet = usePet.getState();
-  const mems = await recall(text, 5).catch(() => []);
+  // On a locked phone anyone may be asking, so Kin answers without what it knows about its person,
+  // and what is said there stays out of the ongoing chat.
+  const locked = KinOverlay?.isLocked?.() ?? false;
+  const mems = locked ? [] : await recall(text, 5).catch(() => []);
   const ctx = turnContext({ now: new Date(), mood: moodOf(pet, new Date().getHours()), hunger: pet.hunger, energy: pet.energy, memories: mems.map((m) => m.text), source: opts.source ?? 'chat' });
 
-  const messages: Msg[] = [...startOrContinue(sig), { role: 'user', content: [{ type: 'text', text: ctx }, { type: 'text', text }] }];
-  const commit = () => useSession.getState().set(sig, messages);
+  const messages: Msg[] = [...(locked ? [] : startOrContinue(sig)), { role: 'user', content: [{ type: 'text', text: ctx }, { type: 'text', text }] }];
+  const commit = () => void (locked || useSession.getState().set(sig, messages));
   let answer = '';
 
   for (let step = 0; step < MAX_STEPS; step++) {
