@@ -37,9 +37,11 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 function fakeWorld() {
   const calls: { url: string; init?: RequestInit }[] = [];
   const paystack = new Map<string, { status: string; amount: number; currency: string; metadata: object }>();
-  const f: typeof fetch = async (url, init) => {
+  const world = { f: null as unknown as typeof fetch, calls, paystack, down: false };
+  world.f = async (url, init) => {
     const u = String(url);
     calls.push({ url: u, init });
+    if (world.down) return json({ status: false }, 503);
     if (u.startsWith('https://api.anthropic.com/v1/messages')) {
       const body = JSON.parse(String(init?.body));
       // Pretend the API refuses strict tools, like a too-big tool list does.
@@ -62,7 +64,7 @@ function fakeWorld() {
     if (u.includes('androidpublisher')) return u.includes('tokens/good') ? json({ purchaseState: 0, consumptionState: 0, orderId: 'GPA.1' }) : json({ purchaseState: 1 });
     return json({}, 404);
   };
-  return { f, calls, paystack };
+  return world;
 }
 
 async function setup(over: Partial<Config['credits']> = {}) {
@@ -133,6 +135,27 @@ test('a payment for the wrong amount adds nothing', async () => {
   const done = await app.inject({ method: 'GET', url: `/credits/paystack/done?reference=${reference}` });
   assert.equal(done.headers.location, 'kin://credits?ok=0');
   assert.equal((await app.inject({ method: 'GET', url: '/credits', headers: h })).json().balance, 0);
+});
+
+test('a pack still arrives when Paystack adds its fee to what the buyer pays', async () => {
+  const { app, h, world } = await setup();
+  const { reference } = (await app.inject({ method: 'POST', url: '/credits/paystack/start', headers: h, payload: { pack: 'small' } })).json();
+  world.paystack.get(reference)!.amount = 101523;
+  await app.inject({ method: 'GET', url: `/credits/paystack/done?reference=${reference}` });
+  assert.equal((await app.inject({ method: 'GET', url: '/credits', headers: h })).json().balance, 1000);
+});
+
+test('the webhook asks Paystack to try again when a payment could not be checked', async () => {
+  const { app, h, world } = await setup();
+  const { reference } = (await app.inject({ method: 'POST', url: '/credits/paystack/start', headers: h, payload: { pack: 'small' } })).json();
+  const raw = JSON.stringify({ event: 'charge.success', data: { reference } });
+  const sig = createHmac('sha512', 'sk_test_paystack').update(raw).digest('hex');
+  const hook = () => app.inject({ method: 'POST', url: '/credits/paystack/webhook', headers: { 'content-type': 'application/json', 'x-paystack-signature': sig }, payload: raw });
+  world.down = true;
+  assert.equal((await hook()).statusCode, 500);
+  world.down = false;
+  assert.equal((await hook()).statusCode, 200);
+  assert.equal((await app.inject({ method: 'GET', url: '/credits', headers: h })).json().balance, 1000);
 });
 
 test('google play purchases are checked, credited once and consumed', async () => {
