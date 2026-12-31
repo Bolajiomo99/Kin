@@ -16,6 +16,8 @@ import { useKeyboardBackGuard } from '@/lib/keyboard';
 import { startLaptopSync } from '@/lib/laptop';
 import { useHelperPanel } from '@/lib/helper';
 import { LockCover, useCovered } from '@/ui/LockCover';
+import { useSelfUpdate } from '@/lib/update';
+import { UpdatePopup } from '@/ui/UpdateCard';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -26,6 +28,7 @@ function Shell() {
   useNotificationTaps();
   useOverlaySync();
   useHelperPanel();
+  useSelfUpdate();
   useKeyboardBackGuard();
   const covered = useCovered();
   useEffect(() => startLaptopSync(), []);
@@ -39,6 +42,7 @@ function Shell() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bgBase }, animation: 'fade' }}>
           <Stack.Screen name="hey" dangerouslySingular />
         </Stack>
+        <UpdatePopup />
       </View>
       {covered ? <LockCover /> : null}
     </>
