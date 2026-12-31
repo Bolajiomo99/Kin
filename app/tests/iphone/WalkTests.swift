@@ -98,6 +98,7 @@ final class WalkTests: XCTestCase {
     tap("Let's go")
     sleep(3)
     allowAll(1)
+    closePopUps()
   }
 
   /// Kin Sight's own set-up: hold a button to open it straight away, type the name, say yes to the boxes.
@@ -113,8 +114,10 @@ final class WalkTests: XCTestCase {
     name.tap()
     name.typeText("Ada\n")
     hold("This is my name")
-    sleep(1)
+    sleep(4) // the keyboard has to be gone, or the touch lands where the button used to be
     tap("I am ready")
+    sleep(1)
+    shot("sight-02-asking")
     allowAll(25)
     shot("sight-02-allowed")
     words("sight-02-allowed")
@@ -129,9 +132,16 @@ final class WalkTests: XCTestCase {
     if e.exists { e.press(forDuration: 0.9) }
   }
 
+  /// "Kin grew!" and friends sit over everything until they are answered.
+  func closePopUps() {
+    let yay = kin.buttons["Yay!"].firstMatch
+    if yay.waitForExistence(timeout: 1) { yay.tap(); sleep(1) }
+  }
+
   func visit(_ path: String, as name: String, check: Bool) {
     kin.open(URL(string: "kin://\(path)")!)
     allowAll(2)
+    closePopUps()
     shot(name)
     words(name)
     if check { audit(name) }
@@ -143,7 +153,7 @@ final class WalkTests: XCTestCase {
     setUpKin()
     shot("kin-06-den")
     words("kin-06-den")
-    let pages = ["play", "tasks", "me", "garden/shop", "games", "games/catch", "assistant/social", "assistant/email", "assistant/calendar", "assistant/routines", "helper", "money", "jobs", "laptop", "settings", "settings/overlay", "settings/credits", "settings/privacy", "settings/voice", "settings/about", "voice/setup", "chat"]
+    let pages = ["play", "tasks", "me", "garden/shop", "garden/decorate", "games/catch", "games/match", "assistant/social", "assistant/email", "assistant/calendar", "assistant/routines", "helper", "jobs", "laptop", "settings", "settings/overlay", "settings/credits", "settings/privacy", "settings/voice", "settings/about", "voice/setup", "chat"]
     for (i, p) in pages.enumerated() { visit(p, as: String(format: "kin-%02d-", i + 10) + p.replacingOccurrences(of: "/", with: "-"), check: false) }
 
     // A free answer from the chat, then listening.
