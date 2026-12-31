@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { AppState, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { KinOverlay } from '../../modules/kin-overlay';
 import { useSettings, type Sensitivity } from '@/state/settings';
 import { Button, Card, Header, Label, Pill, Row, Screen, Seg } from '@/ui/kit';
@@ -61,6 +61,7 @@ export default function OverlaySettings() {
         <Row icon="volume" title={t('Little chime when I hear you')} value={wake.chime} onToggle={(v) => w({ chime: v })} />
         <Row icon="zap" title={t('Pause when battery is low')} value={wake.pauseLowBattery} onToggle={(v) => w({ pauseLowBattery: v })} />
       </Card>
+      {wake.enabled ? <Button v="secondary" label={t('Check “Hey Kin” works when locked')} onPress={() => router.push('/voice/wake')} /> : null}
       <Label>{t('HOW EASILY I WAKE UP')}</Label>
       <Seg<Sensitivity> options={['calm', 'normal', 'eager']} value={wake.sensitivity} onChange={(v) => w({ sensitivity: v })} labels={{ calm: t('Fewer mistakes'), normal: t('Normal'), eager: t('Hears more') }} />
       {wake.enabled && wake.screenOff && !batteryFree ? (

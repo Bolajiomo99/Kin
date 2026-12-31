@@ -11,7 +11,7 @@ const styles: Record<Voice, { pitch: number; rate: number }> = {
 };
 const rates = { slow: 0.85, normal: 1, fast: 1.15 };
 
-type SayOpts = { voice?: Voice; onDone?: () => void };
+type SayOpts = { voice?: Voice; onDone?: () => void; evenLocked?: boolean };
 
 /** When Kin last began to talk, so a closing screen doesn't cut off the next one's first words. */
 let startedAt = 0;
@@ -24,11 +24,28 @@ export function setOtherVoice(speak: typeof otherVoice, stop: typeof stopOther) 
   stopOther = stop;
 }
 
+/** A private page that opened behind the lock screen must not read itself out. */
+let muted = false;
+export const muteForLock = (on: boolean) => void (muted = on);
+
+let talking = 0;
+/** True while Kin is speaking, whichever voice it uses. */
+export const isTalking = () => talking !== 0 && Date.now() < talkingUntil;
+/** In case the phone never says it finished. Slow speech is about 10 letters a second. */
+let talkingUntil = 0;
+
 export function say(text: string, opts: SayOpts = {}) {
+  if (muted && !opts.evenLocked) return opts.onDone?.();
   hush();
   startedAt = Date.now();
-  if (otherVoice?.(text, opts.onDone)) return;
-  sayWithPhone(text, opts);
+  const mine = (talking = startedAt + Math.random());
+  talkingUntil = startedAt + 12_000 + text.length * 110;
+  const onDone = () => {
+    if (talking === mine) talking = 0;
+    opts.onDone?.();
+  };
+  if (otherVoice?.(text, onDone)) return;
+  sayWithPhone(text, { ...opts, onDone });
 }
 
 /** The phone's own voice. */
@@ -55,6 +72,7 @@ export function sayWithPhone(text: string, opts: SayOpts = {}) {
 }
 
 export const hush = () => {
+  talking = 0;
   stopOther?.();
   return Speech.stop();
 };

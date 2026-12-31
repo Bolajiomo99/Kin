@@ -7,6 +7,7 @@ import { Gift, Moon, Pill, Row, Screen, SosButton, Text, Tile, Tiles } from '@/u
 import { hello } from '@/lib/everydayPure';
 import { useEveryday } from '@/state/everyday';
 import { useT } from '@/i18n';
+import { KinOverlay } from '../../modules/kin-overlay';
 
 // Kin Sight home: big tiles that speak, and one huge hold-to-talk button under the thumb
 // (every Kin Sight screen has that button; what it understands is in src/lib/sightTalk.ts).
@@ -17,6 +18,7 @@ export default function SightHome() {
   const t = useT();
   const name = useSettings((s) => s.userName);
   const days = useEveryday((s) => s.days.length);
+  const wakeOff = useSettings((s) => !s.wake.enabled) && !!KinOverlay;
   const nobody = useSight((s) => !s.caregivers.length);
   const [win, setWin] = useState<{ text: string; stars: number } | null>(null);
 
@@ -28,7 +30,8 @@ export default function SightHome() {
       if (!greeted) {
         greeted = true;
         const people = useSight.getState().caregivers.length ? '' : ` ${t('You have no one for S O S yet. Say: my people, to add someone you trust.')}`;
-        speak(`${greeting(name)}${people}${w ? ` ${w.text}` : ''}`);
+        const wake = KinOverlay && !useSettings.getState().wake.enabled ? ` ${t('Say: turn on Hey Kin, and you can call me even when the phone is locked.')}` : '';
+        speak(`${greeting(name)}${people}${wake}${w ? ` ${w.text}` : ''}`);
       } else if (w) speak(w.text);
       return leaving;
     }, [name, t]),
@@ -57,6 +60,7 @@ export default function SightHome() {
       </Tiles>
       <SosButton label={t('SOS · Get help')} onPress={() => go('/sight/sos', { kind: 'sos' })} />
       {nobody ? <Row icon="people" iconColor="coral" title={t('Add someone for SOS')} sub={t('Kin has no one to tell yet if you need help')} right="chev" onPress={() => go('/sight/people')} /> : null}
+      {wakeOff ? <Row icon="mic" iconColor="gold" title={t('Turn on “Hey Kin”')} sub={t('Call me even when the phone is locked')} right="chev" onPress={() => go('/voice/wake', { said: 'turn on hey kin' })} /> : null}
       <Gift title={t('Today with Kin')} sub={t("A story, a riddle or a game · Say 'surprise me'")} onPress={() => go('/sight/today')} />
       <Row icon="phone" iconColor="mint" title={t('Talk to a volunteer')} sub={t('A real person who can see')} right="chev" onPress={() => go('/sight/volunteer')} />
     </Screen>

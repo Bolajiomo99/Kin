@@ -8,6 +8,8 @@ import { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
 import { hasSession } from '@/lib/api';
 import { brainRoute } from '@/brain/agent';
 import { canReadOffline } from '@/lib/reader';
+import { wakeProblems } from '@/lib/wake';
+import { KinOverlay } from '../../modules/kin-overlay';
 import { leaving, sightApi, useSight, useTell, whyNot } from '@/lib/sight';
 import { Button, Header, KinSays, Label, Row, Screen } from '@/ui/sight/kit';
 import { useT } from '@/i18n';
@@ -41,6 +43,7 @@ export default function Check() {
       { ok: cam, name: t('Camera'), fix: t('Allow the camera, so I can see for you.'), go: settings },
       { ok: loc, name: t('Location'), fix: t('Allow location, for walking, weather and SOS.'), go: settings },
       { ok: bell, name: t('Notifications'), fix: t('Allow notifications, so I can remind you about medicine.'), go: settings },
+      ...(KinOverlay ? [{ ok: !wakeProblems().length, name: t('Hey Kin'), fix: wakeProblems()[0]?.fix ?? '', go: () => router.push('/voice/wake') }] : []),
       { ok: useSight.getState().caregivers.length > 0, name: t('People for SOS'), fix: t('Add at least one person I can call for help.'), go: () => router.push('/sight/people') },
       { ok: hasSession(), name: t('Signed in'), fix: t('Sign in, so Kin can text your people even when this phone cannot.'), go: () => router.push('/account/sign-in') },
       { ok: !!brain, name: t('Kin’s eyes and answers'), fix: canReadOffline() ? t('Add Kin credits. Until then I can only read print and naira notes.') : t('Add Kin credits. Without them I cannot describe pictures.'), go: () => router.push('/settings/credits') },

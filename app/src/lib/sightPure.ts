@@ -52,7 +52,7 @@ const has = (t: string, words: string[]) =>
 /** Someone in trouble. "Help me read this" is not an emergency; "help me" on its own is. */
 export function isSos(said: string) {
   const t = said.toLowerCase().trim();
-  if (has(t, ['sos', 'emergency', 'i am in danger', "i'm in danger", 'i fell', 'i have fallen', 'call for help', 'send help', 'get help', 'egbami', 'gba mi', 'taimake ni', 'nyere m aka', 'nyere m', 'epp me o'])) return true;
+  if (has(t, ['sos', 's o s', 's.o.s', 'emergency', 'i am in danger', "i'm in danger", 'i fell', 'i have fallen', 'call for help', 'send help', 'get help', 'egbami', 'gba mi', 'taimake ni', 'nyere m aka', 'nyere m', 'epp me o'])) return true;
   return /^(please |abeg |kin |hey kin |somebody |someone )*(help( me)?)( (please|now|abeg|oh?|kin|quick(ly)?))*[.!]*$/.test(t.replace(/,/g, ''));
 }
 
@@ -81,7 +81,8 @@ export function routeWish(said: string): SightRoute {
   if (has(t, ['play', 'game*', 'echo trail', 'kin asks', 'quiz'])) return { pathname: '/sight/games' };
   if (has(t, ['surprise', 'story', 'riddle', 'proverb', 'good news', 'joke'])) return { pathname: '/sight/today' };
   if (has(t, ['diary', 'days together', 'what did we do'])) return { pathname: '/sight/diary' };
-  if (has(t, ['my voice', 'hey kin', 'learn my voice', 'family voice'])) return { pathname: '/voice/setup' };
+  if (has(t, ['my voice', 'learn my voice', 'family voice'])) return { pathname: '/voice/setup' };
+  if (has(t, ['hey kin'])) return { pathname: '/voice/wake', params: { said } };
   if (has(t, ['volunteer', 'someone who can see', 'sighted person', 'be my eyes'])) return { pathname: '/sight/volunteer' };
   if (has(t, ['naira', 'money is this', 'how much money', 'count money', 'count my money', 'cash', 'this note', 'these notes', 'money note*', 'which note', 'what note'])) return { pathname: '/sight/look', params: { mode: 'money' } };
   if (has(t, ['medicine*', 'drug*', 'tablet*', 'pill*', 'expiry', 'expire*'])) return { pathname: '/sight/look', params: { mode: 'medicine' } };

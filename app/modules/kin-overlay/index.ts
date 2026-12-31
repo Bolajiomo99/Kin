@@ -26,6 +26,11 @@ type KinOverlayModule = {
   clearWakeNotice(): void;
   isLocked(): boolean;
   requestUnlock(): Promise<boolean>;
+  /** Whether Android lets "Hey Kin" light up the locked screen (Android 14 and newer can refuse). Newer builds only. */
+  canWakeScreen?(): boolean;
+  openWakeScreenSettings?(): void;
+  /** Goes back to the lock screen when a talk is over. Newer builds only. */
+  leaveLockScreen?(): void;
   isBatteryFree(): boolean;
   openBatterySettings(): void;
   isAccessibilityOn(): boolean;
