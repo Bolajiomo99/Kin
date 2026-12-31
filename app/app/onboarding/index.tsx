@@ -7,7 +7,8 @@ import { skyAt } from '@/pet/garden';
 import { useT } from '@/i18n';
 import { hushOnLeave, say } from '@/lib/voice';
 import { useSettings } from '@/state/settings';
-import { Bubble, Button, Dots, Screen } from '@/ui/kit';
+import { Bubble, Button, Card, Dots, Screen } from '@/ui/kit';
+import { SkyClock } from '@/ui/ClockStrip';
 import { Text } from '@/ui/Text';
 import { ONBOARD_STEPS } from '@/ui/Onboard';
 
@@ -32,27 +33,31 @@ export default function Welcome() {
     };
   }, [t]);
 
+  const sky = skyAt(new Date().getHours());
   return (
     <Screen
-      bg={<GardenScene sky={skyAt(new Date().getHours())} />}
+      bg={<GardenScene sky={sky} />}
       footer={
         <>
           <Dots count={ONBOARD_STEPS} active={0} />
           <Button label={t('begin')} onPress={() => router.push('/onboarding/mode')} />
           <Button v="secondary" label={t('I can’t see well: Kin Sight')} onPress={sight} />
-          <Button v="ghost" label={t('haveAccount')} onPress={() => router.push('/account/sign-in')} />
+          <Button v="secondary" label={t('haveAccount')} onPress={() => router.push('/account/sign-in')} />
         </>
       }
     >
       <Pressable accessible={false} onLongPress={sight} delayLongPress={600} style={{ flex: 1, minHeight: 420, alignItems: 'center', gap: 18, paddingTop: 40 }}>
         <Bubble text={t('Psst… something is moving in this egg!')} tail="none" />
         <Pet stage="egg" size={240} />
-        <Text v="display" center>
-          {t('welcomeTitle')}
-        </Text>
-        <Text v="body" color="soft" center>
-          {t('welcomeBody')}
-        </Text>
+        <Card style={{ gap: 6 }}>
+          <Text v="display" center>
+            {t('welcomeTitle')}
+          </Text>
+          <Text v="body" color="soft" center>
+            {t('welcomeBody')}
+          </Text>
+        </Card>
+        <SkyClock sky={sky} />
       </Pressable>
     </Screen>
   );

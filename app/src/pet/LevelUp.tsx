@@ -43,7 +43,9 @@ export function LevelUp() {
           <Text v="body" color="soft" center>
             {grew ? t(stageNow[stage]) : t('proud', { level: level ?? 0 })}
           </Text>
-          <Pill icon="star" label={t('+{n} moon stars', { n: levelStars(level ?? 0) })} />
+          <View>
+            <Pill icon="star" label={t('+{n} moon stars', { n: levelStars(level ?? 0) })} />
+          </View>
           <View style={{ alignSelf: 'stretch' }}>
             <Button label={t('Yay!')} onPress={clear} />
           </View>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import { router } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
@@ -21,7 +22,10 @@ import { useT } from '@/i18n';
 
 type Step = 'name' | 'check' | 'allow' | 'people';
 
-const BOX = 'Your phone will show a box in the lower half of the screen. The top choice in it allows it. If you use TalkBack, it will read the choices to you.';
+const BOX =
+  Platform.OS === 'ios'
+    ? 'Your phone will show a box in the middle of the screen. Choose Allow in it. If you use VoiceOver, it will read the choices to you.'
+    : 'Your phone will show a box in the lower half of the screen. The top choice in it allows it. If you use TalkBack, it will read the choices to you.';
 
 export default function SightSetup() {
   const t = useT();

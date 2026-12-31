@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useT, type StringKey } from '@/i18n';
 import { askPerm, hasPerm, permIds, type PermId } from '@/lib/perms';
@@ -7,9 +7,9 @@ import { Button, Card, Pill, Row } from '@/ui/kit';
 import { Onboard } from '@/ui/Onboard';
 import type { IconName } from '@/ui/Icon';
 
-const all: { id: PermId; icon: IconName; title: StringKey; sub: StringKey }[] = [
+const all: { id: PermId; icon: IconName; title: StringKey; sub: string }[] = [
   { id: 'notify', icon: 'bell', title: 'permNotify', sub: 'permNotifySub' },
-  { id: 'mic', icon: 'mic', title: 'permMic', sub: 'permMicSub' },
+  { id: 'mic', icon: 'mic', title: 'permMic', sub: Platform.OS === 'ios' ? 'Tap to talk' : 'permMicSub' },
   { id: 'overlay', icon: 'apps', title: 'permOverlay', sub: 'permOverlaySub' },
 ];
 const items = all.filter((i) => permIds.includes(i.id));

@@ -12,13 +12,16 @@ import { usePet } from '@/state/pet';
 import { useSettings } from '@/state/settings';
 import { say } from '@/lib/voice';
 import { Bubble, Button, Dots, Note, Screen } from '@/ui/kit';
+import { SkyClock } from '@/ui/ClockStrip';
 import { Text } from '@/ui/Text';
+import { useTheme } from '@/theme/ThemeProvider';
 import { ONBOARD_STEPS } from '@/ui/Onboard';
 
 const TAPS = 3;
 
 export default function Hatch() {
   const t = useT();
+  const { c } = useTheme();
   const { userName, kinName, set } = useSettings();
   const hatch = usePet((s) => s.hatch);
   const stars = useGarden((s) => s.stars);
@@ -60,7 +63,8 @@ export default function Hatch() {
       }
     >
       <View style={{ alignItems: 'center', gap: 20, paddingTop: 56 }}>
-        <Text v="display" center>
+        <SkyClock sky={done ? 'dawn' : 'night'} />
+        <Text v="display" center style={!done && { color: '#FFF8EC' }}>
           {done ? line : t('hatchTitle')}
         </Text>
         {done ? <Bubble text={t('hatchedSub')} tail="none" /> : null}
@@ -69,9 +73,13 @@ export default function Hatch() {
             <Pet stage={done ? 'hatchling' : 'egg'} size={260} mood={done ? 'happy' : 'idle'} />
           </Animated.View>
         </Pressable>
-        {done ? <Note icon="star" color="gold" text={t('A welcome gift: {n} moon stars to make our garden cosy!', { n: stars })} /> : null}
+        {done ? (
+          <View style={{ alignSelf: 'stretch', borderRadius: 20, backgroundColor: c.surface }}>
+            <Note icon="star" color="gold" text={t('A welcome gift: {n} moon stars to make our garden cosy!', { n: stars })} />
+          </View>
+        ) : null}
         {!done ? (
-          <Text v="label" color="soft">
+          <Text v="label" style={{ color: '#FFF8EC' }}>
             {t('hatchTap')} · {TAPS - taps}
           </Text>
         ) : null}
