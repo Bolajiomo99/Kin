@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, Vibration, View } from 'react-native';
+import { Pressable, Vibration, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSightColors } from '@/ui/sight/garden';
-import { api } from '@/lib/api';
 import { useSettings } from '@/state/settings';
-import { buzz, quiet, sendSos, speak, useSight } from '@/lib/sight';
+import { buzz, leaving, ring, sendSafe, sendSos, sosLine, speak, speakAndWait, useSight } from '@/lib/sight';
 import { Button, Screen } from '@/ui/sight/kit';
 import { Icon } from '@/ui/Icon';
 import { Text } from '@/ui/sight/kit';
+import { urgentVoice } from '@/lib/naija';
 import { useT } from '@/i18n';
 
 // SOS: a short countdown you can stop with one tap anywhere, then Kin tells your people
@@ -24,11 +24,23 @@ export default function Sos() {
   const [left, setLeft] = useState(wait);
   const [stage, setStage] = useState<Stage>(caregivers.length ? 'counting' : 'nobody');
   const [how, setHow] = useState('');
+  const [sent, setSent] = useState(false);
+  const alive = useRef(true);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
+    urgentVoice(true);
+    return () => urgentVoice(false);
+  }, []);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => void (alive.current = false);
+  }, []);
+
+  useEffect(() => {
     if (stage === 'nobody') {
-      speak("You haven't added anyone for SOS yet. Ask someone you trust to help you add them on the My people page. If you are in danger now, call 112.");
+      speak("You haven't added anyone for SOS yet. If you are in danger now, call 112. The button is in the middle of the screen, and it works with one touch. You can add someone you trust on the My people page.");
       return;
     }
     Vibration.vibrate([0, 400, 300, 400], true);
@@ -37,7 +49,7 @@ export default function Sos() {
     return () => {
       if (timer.current) clearInterval(timer.current);
       Vibration.cancel();
-      quiet();
+      leaving();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -48,25 +60,24 @@ export default function Sos() {
       if (timer.current) clearInterval(timer.current);
       Vibration.cancel();
       setStage('sending');
+      speak('Sending now.');
       sendSos(kind === 'fall' ? 'fall' : 'sos', caregivers)
-        .then((r) => {
-          const line =
-            r.how === 'server'
-              ? `Done. I told ${r.count} of your people where you are. Stay where you are if you can.`
-              : r.how === 'phone'
-                ? 'I opened a message with your location to your people. Press send, or ask someone near you to press it.'
-                : "I couldn't reach anyone. Please call 112.";
+        .catch(() => ({ how: 'none', count: 0 }) as const)
+        .then(async (r) => {
+          const line = sosLine(r);
           setHow(line);
+          setSent(r.how !== 'none' && r.how !== 'draft');
           setStage('sent');
           buzz('warn');
-          speak(line);
-        })
-        .catch(() => {
-          setHow("I couldn't send it. Please call 112.");
-          setStage('sent');
-          speak("I couldn't send it. Please call 112.");
+          // With the messages app open on top, a call would hide the message still waiting to be sent.
+          const call = caregivers[0];
+          if (r.how === 'draft' || !call || useSettings.getState().sight.sosCall === false) return speak(line);
+          await speakAndWait(`${line} Now I am calling ${call.name}.`);
+          if (!alive.current) return;
+          if (!(await ring(call.phone))) speak(`Press the call button to call ${call.name}.`);
         });
-    } else if (left <= 5) {
+    } else if (left <= 3) {
+      // Counting any earlier would talk over how to stop it.
       speak(String(left));
     }
   }, [left, stage, kind, caregivers]);
@@ -81,9 +92,10 @@ export default function Sos() {
   };
 
   const safe = async () => {
-    await api('/sight/safe', { method: 'POST' }).catch(() => {});
-    speak("I've told your people you're safe now.");
-    router.back();
+    const r = await sendSafe(caregivers);
+    if (r.how === 'draft') return speak('The message saying you are safe is ready. Press send, near the bottom right.');
+    speak(r.how === 'none' ? "I couldn't tell them. Please call them so they don't worry." : "I've told your people you're safe now.");
+    if (r.how !== 'none') router.back();
   };
 
   const first = caregivers[0];
@@ -104,11 +116,11 @@ export default function Sos() {
   }
 
   return (
-    <Screen>
+    <Screen talk={false}>
       <View style={{ alignItems: 'center', gap: 14, paddingTop: 40 }}>
         <Icon name="sos" size={64} color={c.danger} />
         <Text v="titleL" center>
-          {stage === 'sending' ? t('Telling your people…') : stage === 'cancelled' ? t('Stopped') : stage === 'nobody' ? t('No one to tell yet') : t('Help is on the way')}
+          {stage === 'sending' ? t('Telling your people…') : stage === 'cancelled' ? t('Stopped') : stage === 'nobody' ? t('No one to tell yet') : sent ? t('Your people know') : t('Not sent yet')}
         </Text>
         {how ? (
           <Text v="titleM" center>
@@ -117,8 +129,8 @@ export default function Sos() {
         ) : null}
       </View>
       <View style={{ gap: 12, marginTop: 32 }}>
-        {first ? <Button icon="phone" label={t('Call {name}', { name: first.name })} onPress={() => Linking.openURL(`tel:${first.phone}`)} /> : null}
-        <Button v="secondary" icon="phone" label={t('Call 112')} onPress={() => Linking.openURL('tel:112')} />
+        {first ? <Button icon="phone" label={t('Call {name}', { name: first.name })} direct onPress={() => ring(first.phone)} /> : null}
+        <Button v="secondary" icon="phone" label={t('Call 112')} direct onPress={() => ring('112')} />
         {stage === 'sent' ? <Button v="secondary" icon="check" label={t("I'm safe now")} onPress={safe} /> : null}
         {stage === 'nobody' ? <Button v="secondary" icon="user" label={t('Add my people')} onPress={() => router.replace('/sight/people')} /> : null}
         <Button v="ghost" label={t('Back')} onPress={() => router.back()} />

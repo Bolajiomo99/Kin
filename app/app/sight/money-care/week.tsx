@@ -14,7 +14,7 @@ export default function MoneyWeek() {
   useEffect(() => {
     if (s) speak(s.weekSpeech);
   }, [s]);
-  if (!s) return <Screen><Header title={t('My week')} /></Screen>;
+  if (!s) return <Screen><Header title={t('My week')} sub={t('I cannot see your money yet. Open Money care first, and sign in there.')} /></Screen>;
   const w = s.week;
   const change = w.lastWeekWent ? Math.round(((w.went - w.lastWeekWent) / w.lastWeekWent) * 100) : null;
   return (

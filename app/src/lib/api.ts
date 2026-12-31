@@ -28,18 +28,23 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T>(path: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}): Promise<T> {
   let r: Response;
+  const stop = init.timeoutMs ? new AbortController() : null;
+  const timer = stop ? setTimeout(() => stop.abort(), init.timeoutMs) : null;
   try {
     r = await fetch(API_URL + path, {
       method: init.method ?? (init.body ? 'POST' : 'GET'),
       headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: init.body ? JSON.stringify(init.body) : undefined,
+      signal: stop?.signal,
     });
   } catch {
-    throw new ApiError(0, 'offline');
+    if (timer) clearTimeout(timer);
+    throw new ApiError(0, stop?.signal.aborted ? 'slow' : 'offline');
   }
   const data = await r.json().catch(() => ({}));
+  if (timer) clearTimeout(timer);
   if (!r.ok) throw new ApiError(r.status, (data as { error?: string }).error ?? 'error');
   return data as T;
 }

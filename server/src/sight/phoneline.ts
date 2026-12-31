@@ -44,7 +44,7 @@ export async function ussd(phone: string, text: string, d: LineDeps): Promise<st
     }
     case '4':
       if (!d.volunteerPhone) return 'END Volunteers are not on the phone line yet. Kin will tell you when they are.';
-      return `END Call our volunteers on ${d.volunteerPhone}. Kin will text you the number too.`;
+      return `END Call our volunteers on ${d.volunteerPhone}.`;
     default:
       return MENU;
   }

@@ -49,10 +49,14 @@ export async function buildApp({ config, store, fetch: fetchImpl = fetch, voiceE
   const publicUser = (u: User) => ({ id: u.id, email: u.email, name: u.name });
   const session = (u: User) => signToken({ sub: u.id, kind: 'session' }, config.jwtSecret, SESSION_TTL);
 
-  async function auth(req: FastifyRequest, reply: FastifyReply): Promise<User | null> {
+  async function userOf(req: FastifyRequest): Promise<User | null> {
     const h = req.headers.authorization ?? '';
     const p = h.startsWith('Bearer ') ? verifyToken<{ sub: string; kind: string }>(h.slice(7), config.jwtSecret) : null;
-    const user = p?.kind === 'session' ? await store.userById(p.sub) : null;
+    return p?.kind === 'session' ? store.userById(p.sub) : null;
+  }
+
+  async function auth(req: FastifyRequest, reply: FastifyReply): Promise<User | null> {
+    const user = await userOf(req);
     if (!user) {
       reply.code(401).send({ error: 'unauthorized' });
       return null;
@@ -185,7 +189,7 @@ export async function buildApp({ config, store, fetch: fetchImpl = fetch, voiceE
 
   const care = await careRoutes(app, { config, store, fetch: fetchImpl, auth });
   await jobRoutes(app, { config, store, fetch: fetchImpl, auth });
-  const sight = await sightRoutes(app, { config, store, fetch: fetchImpl, auth, voiceEngine, secondYes: care.secondYes });
+  const sight = await sightRoutes(app, { config, store, fetch: fetchImpl, auth, userOf, voiceEngine, secondYes: care.secondYes });
   await laptopRoutes(app, { store, auth });
   // A linked laptop answers with the same Kin credits as its owner's phone (for screen tasks there).
   const userOrLaptop = async (req: FastifyRequest, reply: FastifyReply): Promise<User | null> => {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { speak } from '@/lib/sight';
+import { explain, speak } from '@/lib/sight';
 import { practice } from '@/lib/jobs';
 import { useListen } from '@/lib/listen';
 import { useJobs } from '@/state/jobs';
@@ -25,8 +25,8 @@ export default function Practice() {
       const line = await practice(job, h);
       setQ(line);
       speak(line);
-    } catch {
-      setQ(t('I could not think of a question now. Try again.'));
+    } catch (e) {
+      setQ(explain(e));
     } finally {
       setBusy(false);
     }

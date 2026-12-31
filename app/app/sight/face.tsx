@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CaptureType, JobType, UseSmileIDBuilder } from '@smileid/usesmileid';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import { faceAnalyzer } from '@/lib/smileFace';
-import { speak } from '@/lib/sight';
+import { speak, whyNot } from '@/lib/sight';
 import { setFaceResult } from '@/lib/faceCheck';
 import { Button, Header, Screen } from '@/ui/sight/kit';
 import { Text } from '@/ui/sight/kit';
@@ -39,7 +39,7 @@ export default function FaceCheck() {
         );
       })
       .catch((e) => {
-        tell(e instanceof ApiError && e.message === 'face_not_ready' ? 'The face check is not switched on yet.' : "I couldn't start the face check. Check the internet and try again.");
+        tell(whyNot(e));
         finish(null);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -70,7 +70,7 @@ export default function FaceCheck() {
 
   if (!start || waiting) {
     return (
-      <Screen>
+      <Screen talk={false}>
         <Header title={t('Face check')} />
         <View style={{ alignItems: 'center', gap: 16, paddingTop: 40 }}>
           <ActivityIndicator size="large" />

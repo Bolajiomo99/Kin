@@ -9,6 +9,7 @@ import { canRecord, enrolClip, ENROL_LINES, finishEnrol, forgetVoice } from '@/l
 import { Button, Card, Header, Label, Row, Screen, Seg } from '@/ui/sight/kit';
 import { RhythmPad } from '@/ui/RhythmPad';
 import { Text } from '@/ui/sight/kit';
+import { tryNaija } from '@/lib/naija';
 import { useT } from '@/i18n';
 
 // Kin Sight settings: talking, fall and shake alerts, the secret tap rhythm, and switching
@@ -30,6 +31,15 @@ export default function SightSettings() {
   const userName = useSettings((x) => x.userName);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [voiceMsg, setVoiceMsg] = useState('');
+
+  const rate = useSettings((x) => x.speechRate);
+  /** Tries the voice first, so nobody is left with a Kin that can't speak. */
+  const pickVoice = async (v: 'app' | 'yo' | 'ig' | 'ha') => {
+    if (v === 'app') return put({ naija: null }), speak(t('Okay, my normal voice.'));
+    const problem = await tryNaija(v);
+    if (problem) return speak(problem);
+    put({ naija: v });
+  };
 
   const learnVoice = async () => {
     setVoiceBusy(true);
@@ -64,7 +74,13 @@ export default function SightSettings() {
       <Label>{t('Talking')}</Label>
       <Row icon="volume" title={t('Kin speaks everything')} value={sight.speakAll} onToggle={(v) => (put({ speakAll: v }), say(v, 'Speaking'))} />
       <Row icon="apps" title={t('Read the fox panel choices out loud')} value={sight.speakPanel} onToggle={(v) => (put({ speakPanel: v }), say(v, 'Reading the panel'))} />
+      <Row icon="finger" title={t('Touch once to hear, twice to open')} sub={t('Turn off if you can see the buttons')} value={sight.touchTwice !== false} onToggle={(v) => (put({ touchTwice: v }), say(v, 'Touch twice'))} />
+      <Text color="textSecondary">{t('How fast Kin talks')}</Text>
+      <Seg options={['slow', 'normal', 'fast'] as const} value={rate} labels={{ slow: t('Slow'), normal: t('Normal'), fast: t('Fast') }} onChange={(v) => (set({ speechRate: v }), speak(t('This is how fast I will talk.')))} />
+      <Text color="textSecondary">{t('Kin’s voice')}</Text>
+      <Seg options={['app', 'yo', 'ig', 'ha'] as const} value={sight.naija ?? 'app'} labels={{ app: t('My language'), yo: 'Yorùbá', ig: 'Igbo', ha: 'Hausa' }} onChange={pickVoice} />
       <Label>{t('Safety')}</Label>
+      <Row icon="phone" iconColor="danger" title={t('Call my first person after an SOS')} value={sight.sosCall !== false} onToggle={(v) => (put({ sosCall: v }), say(v, 'Calling after SOS'))} />
       <Row icon="alert" title={t('Watch for a fall')} sub={t('If you fall and do not answer, Kin tells your people')} value={sight.fallDetect} onToggle={(v) => (put({ fallDetect: v }), say(v, 'Fall alert'))} />
       <Row icon="sos" iconColor="danger" title={t('Shake three times for SOS')} value={sight.shakeSos} onToggle={(v) => (put({ shakeSos: v }), say(v, 'Shake for SOS'))} />
       {KinOverlay?.isFullBuild() ? (
