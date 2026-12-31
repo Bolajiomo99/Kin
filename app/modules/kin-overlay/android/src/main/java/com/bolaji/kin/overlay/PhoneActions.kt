@@ -97,6 +97,7 @@ internal class PhoneActions(private val context: Context) {
       return Result(true, "messages app opened, press send")
     }
     val sm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) context.getSystemService(SmsManager::class.java) else @Suppress("DEPRECATION") SmsManager.getDefault()
+    if (sm == null) return Result(false, "this phone cannot send texts")
     sm.sendMultipartTextMessage(number, null, sm.divideMessage(text), null, null)
     return Result(true, "sent")
   }
