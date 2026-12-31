@@ -1,11 +1,13 @@
 import { randomUUID, createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Config } from './config.ts';
+import { readApplePurchase } from './apple.ts';
 import type { Store, User } from './store.ts';
 import { MILLI, PACKS, chargeFor, packById, packByPlayProduct, paystackSignatureOk, serviceAccountAssertion } from './credits.ts';
 import { isCurrency, priceFor, rateSource, subunits, type Rates } from './money.ts';
 
-// Kin credits: buying packs (Paystack on the website build, Google Play Billing on the Play build)
+// Kin credits: buying packs (Paystack on the website build, Google Play Billing on the Play build,
+// the App Store on iPhone)
 // and a relay to Claude that pays with the owner's key and takes credits for each answer.
 
 type Deps = {
@@ -38,6 +40,7 @@ export function relaxed(body: Record<string, unknown>): Record<string, unknown> 
 
 const MIN_TO_ASK = 5 * MILLI; // don't start an answer with less than 5 credits left
 const MAX_TOKENS = 16000;
+const APPLE_TEST_BUYS = 3;
 
 export async function creditRoutes(app: FastifyInstance, { config, store, fetch: fetchImpl, auth, rates = rateSource(fetchImpl), onSightCharge }: Deps) {
   const c = config.credits;
@@ -65,6 +68,7 @@ export async function creditRoutes(app: FastifyInstance, { config, store, fetch:
       ready: !!c.anthropicKey,
       paystack: !!c.paystackSecret,
       play: !!c.play,
+      apple: !!c.apple,
     };
   });
 
@@ -253,6 +257,29 @@ export async function creditRoutes(app: FastifyInstance, { config, store, fetch:
     const ref = `play:${createHash('sha256').update(token).digest('hex')}`;
     await store.addCredits(u.id, ref, pack.credits * MILLI, 'play');
     if (p.consumptionState === 0) await fetchImpl(`${base}:consume`, { method: 'POST', headers: { Authorization: `Bearer ${access}` } }).catch(() => {});
+    return { balance: await balanceOf(u.id) };
+  });
+
+  // ---- App Store (iPhone).
+
+  app.post<{ Body: { purchase?: string } }>('/credits/apple', async (req, reply) => {
+    const u = await auth(req, reply);
+    if (!u) return;
+    if (!c.apple) return reply.code(503).send({ error: 'apple_not_configured' });
+    const p = readApplePurchase(String(req.body?.purchase ?? ''), c.apple);
+    const pack = p && packByPlayProduct(p.productId);
+    if (!p || !pack) return reply.code(400).send({ error: 'bad_purchase' });
+    if (p.revoked) return reply.code(400).send({ error: 'not_paid' });
+    // Apple's reviewers and TestFlight testers pay with pretend money. They get enough to try it, no more.
+    const test = p.environment !== 'Production';
+    if (test) {
+      const used = (await store.getDoc<string[]>(u.id, 'apple_test')) ?? [];
+      if (!used.includes(p.transactionId)) {
+        if (used.length >= APPLE_TEST_BUYS) return reply.code(403).send({ error: 'test_limit' });
+        await store.putDoc(u.id, 'apple_test', [...used, p.transactionId]);
+      }
+    }
+    await store.addCredits(u.id, `apple:${test ? 'test:' : ''}${p.transactionId}`, pack.credits * p.quantity * MILLI, test ? 'apple_test' : 'apple');
     return { balance: await balanceOf(u.id) };
   });
 }

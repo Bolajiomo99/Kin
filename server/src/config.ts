@@ -1,3 +1,5 @@
+import { APPLE_ROOT, type AppleConfig } from './apple.ts';
+
 // Everything the server needs comes from environment variables (set them in Railway).
 
 export type Config = {
@@ -17,6 +19,8 @@ export type Config = {
     /** Currencies Paystack may charge in for this account. Naira always; add USD etc. once Paystack switches them on. */
     paystackCurrencies: string[];
     play: { packageName: string; serviceAccount: { client_email: string; private_key: string } } | null;
+    /** App Store purchases from the iPhone app. Needs no key: Apple signs each purchase. */
+    apple?: AppleConfig | null;
   };
   sight: SightConfig;
 };
@@ -73,6 +77,7 @@ export function loadConfig(env = process.env): Config {
       paystackSecret: env.PAYSTACK_SECRET_KEY?.trim() || null,
       paystackCurrencies: currencyList(env.PAYSTACK_CURRENCIES),
       play: playAccount(env),
+      apple: env.APPLE_BUNDLE_ID === 'off' ? null : { bundleId: env.APPLE_BUNDLE_ID || 'com.bolaji.kin', root: APPLE_ROOT },
     },
     sight: sightConfig(env),
   };
