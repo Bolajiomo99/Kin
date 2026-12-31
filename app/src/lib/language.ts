@@ -28,6 +28,7 @@ function sendNativeTexts(lang: Lang) {
       listening: translate(lang, 'Listening for "Hey Kin"'),
       heard: translate(lang, "I'm listening…"),
       channel: translate(lang, 'Kin is here'),
+      reopen: translate(lang, 'Open Kin once, so I can hear "Hey Kin" again.'),
       wakeChannel: 'Hey Kin',
     });
   } catch {

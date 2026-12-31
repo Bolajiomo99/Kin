@@ -17,6 +17,7 @@ internal object KinNotifications {
   const val LISTENING = "listening"
   const val HEARD = "heard"
   const val CHANNEL_NAME = "channel"
+  const val REOPEN = "reopen"
   const val WAKE_CHANNEL_NAME = "wakeChannel"
 
   private val english = mapOf(
@@ -24,6 +25,7 @@ internal object KinNotifications {
     LISTENING to "Listening for \"Hey Kin\"",
     HEARD to "I'm listening…",
     CHANNEL_NAME to "Kin is here",
+    REOPEN to "Open Kin once, so I can hear \"Hey Kin\" again.",
     WAKE_CHANNEL_NAME to "Hey Kin",
   )
 
@@ -40,6 +42,35 @@ internal object KinNotifications {
     if (OverlayService.running) nm.notify(OverlayService.NOTIFICATION_ID, presence(context, text(context, FLOATING)))
     if (WakeWordService.status in setOf("loading", "downloading", "listening", "paused")) nm.notify(WakeWordService.NOTIFICATION_ID, presence(context, text(context, LISTENING)))
   }
+
+  private const val REOPEN_CHANNEL = "kin_reopen"
+  private const val REOPEN_ID = 44
+
+  /** After a restart Android keeps the microphone from Kin until it is opened. A screen reader reads this out. */
+  fun askToReopen(context: Context) {
+    val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      nm.createNotificationChannel(NotificationChannel(REOPEN_CHANNEL, text(context, WAKE_CHANNEL_NAME), NotificationManager.IMPORTANCE_HIGH))
+    }
+    val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+    val pi = PendingIntent.getActivity(context, 8, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    val words = text(context, REOPEN)
+    val n = NotificationCompat.Builder(context, REOPEN_CHANNEL)
+      .setContentTitle("Kin")
+      .setContentText(words)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(words))
+      .setSmallIcon(context.applicationInfo.icon)
+      .setPriority(NotificationCompat.PRIORITY_HIGH)
+      .setAutoCancel(true)
+      .setContentIntent(pi)
+      .build()
+    try {
+      nm.notify(REOPEN_ID, n)
+    } catch (_: SecurityException) {}
+  }
+
+  fun clearReopen(context: Context) =
+    (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(REOPEN_ID)
 
   fun presence(context: Context, text: String): Notification {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

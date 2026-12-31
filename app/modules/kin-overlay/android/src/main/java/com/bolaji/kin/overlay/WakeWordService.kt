@@ -35,7 +35,26 @@ class WakeWordService : Service(), RecognitionListener {
     const val EXTRA_LOW_BATTERY = "pauseLowBattery"
     const val EXTRA_SCREEN_OFF = "screenOff"
     const val EXTRA_ONLY_MY_VOICE = "onlyMyVoice"
-    const val ACTION_PAUSE = "com.bolaji.kin.WAKE_PAUSE"
+    const val EXTRA_REOPEN = "reopen"
+    private const val PREFS = "kin_wake"
+    @Volatile private var live: WakeWordService? = null
+
+    /** What the person chose, kept for when Android restarts the service or the phone. */
+    fun prefs(context: Context): android.content.SharedPreferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    fun wanted(context: Context) = prefs(context).getBoolean("on", false)
+
+    fun turnOff(context: Context) {
+      prefs(context).edit().putBoolean("on", false).apply()
+      KinNotifications.clearReopen(context)
+      context.stopService(Intent(context, WakeWordService::class.java))
+    }
+
+    /** Lets go of the microphone for a while. Said straight to the running listener, so it works from the background too. */
+    fun pauseFor(ms: Long) {
+      val s = live ?: return
+      s.main.post { if (running) s.pause(ms) }
+    }
+
     private const val MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
     private const val MODEL_DIR = "vosk-model-small-en-us-0.15"
   }
@@ -51,27 +70,42 @@ class WakeWordService : Service(), RecognitionListener {
   /** Only wake for voices taught in "Your voice and Hey Kin" (checked on the phone). */
   private var onlyMyVoice = false
   private var speakerReady = false
+  /** Keeps the phone awake enough to hear, and to start listening again after a pause, with the screen off. */
+  private var awake: PowerManager.WakeLock? = null
   private var screenReceiver: android.content.BroadcastReceiver? = null
 
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    val n = KinNotifications.presence(this, KinNotifications.text(this, KinNotifications.LISTENING))
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-      startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-    } else {
-      startForeground(NOTIFICATION_ID, n)
+    remember(intent)
+    if (intent == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      // Android stopped the listener and started it again by itself. Since Android 11 such a service
+      // only hears silence, so say how to bring it back instead of pretending to listen.
+      status = "error"
+      KinNotifications.askToReopen(this)
+      stopSelf()
+      return START_NOT_STICKY
     }
-    if (intent?.action == ACTION_PAUSE) {
-      pause(intent.getLongExtra("ms", 20_000))
-      return START_STICKY
+    try {
+      val n = KinNotifications.presence(this, KinNotifications.text(this, KinNotifications.LISTENING))
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+      } else {
+        startForeground(NOTIFICATION_ID, n)
+      }
+    } catch (e: Exception) {
+      // Android 14 and newer refuse the microphone to a service that starts while Kin is closed.
+      // Only opening Kin can bring it back, so ask for that.
+      if (running) return START_STICKY
+      status = "error"
+      KinNotifications.askToReopen(this)
+      stopSelf()
+      return START_NOT_STICKY
     }
-    sensitivity = intent?.getStringExtra(EXTRA_SENSITIVITY) ?: sensitivity
-    chime = intent?.getBooleanExtra(EXTRA_CHIME, true) ?: chime
-    pauseLowBattery = intent?.getBooleanExtra(EXTRA_LOW_BATTERY, false) ?: pauseLowBattery
-    screenOff = intent?.getBooleanExtra(EXTRA_SCREEN_OFF, true) ?: screenOff
-    onlyMyVoice = intent?.getBooleanExtra(EXTRA_ONLY_MY_VOICE, false) ?: onlyMyVoice
+    KinNotifications.clearReopen(this)
     running = true
+    live = this
+    keepAwake(screenOff)
     watchScreen()
     if (model == null) loadModel()
     else if (onlyMyVoice && !speakerReady && SpeakerId.load(this).second.isNotEmpty()) {
@@ -86,6 +120,42 @@ class WakeWordService : Service(), RecognitionListener {
       }.start()
     } else listen()
     return START_STICKY
+  }
+
+  /** Takes the choices from the app, or the saved ones when Android restarted us without them. */
+  private fun remember(intent: Intent?) {
+    val p = prefs(this)
+    if (intent?.hasExtra(EXTRA_SENSITIVITY) == true) {
+      p.edit()
+        .putBoolean("on", true)
+        .putString(EXTRA_SENSITIVITY, intent.getStringExtra(EXTRA_SENSITIVITY))
+        .putBoolean(EXTRA_CHIME, intent.getBooleanExtra(EXTRA_CHIME, true))
+        .putBoolean(EXTRA_LOW_BATTERY, intent.getBooleanExtra(EXTRA_LOW_BATTERY, false))
+        .putBoolean(EXTRA_SCREEN_OFF, intent.getBooleanExtra(EXTRA_SCREEN_OFF, true))
+        .putBoolean(EXTRA_ONLY_MY_VOICE, intent.getBooleanExtra(EXTRA_ONLY_MY_VOICE, false))
+        .putBoolean(EXTRA_REOPEN, intent.getBooleanExtra(EXTRA_REOPEN, false))
+        .apply()
+    }
+    sensitivity = p.getString(EXTRA_SENSITIVITY, null) ?: "normal"
+    chime = p.getBoolean(EXTRA_CHIME, true)
+    pauseLowBattery = p.getBoolean(EXTRA_LOW_BATTERY, false)
+    screenOff = p.getBoolean(EXTRA_SCREEN_OFF, true)
+    onlyMyVoice = p.getBoolean(EXTRA_ONLY_MY_VOICE, false)
+  }
+
+  private fun keepAwake(on: Boolean) {
+    try {
+      if (!on) {
+        awake?.let { if (it.isHeld) it.release() }
+        awake = null
+      } else if (awake == null) {
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        awake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "kin:listen").apply {
+          setReferenceCounted(false)
+          acquire()
+        }
+      }
+    } catch (_: Exception) {}
   }
 
   private fun loadModel() {
@@ -215,11 +285,13 @@ class WakeWordService : Service(), RecognitionListener {
       val vec = SpeakerId.vectorOf(json)
       lastWake = System.currentTimeMillis()
       val match = vec?.let { SpeakerId.who(this, it) }
-      if (match == null) {
-        KinBus.emit("wakeStranger", if (vec == null) "short" else "unknown")
+      if (match == null && vec != null) {
+        KinBus.emit("wakeStranger", "unknown")
         return
       }
-      wake(match.name)
+      // "Hey Kin" alone is often too short to tell a voice by. Answer, but as someone unknown:
+      // money and private things still wait for the phone's own unlock.
+      wake(match?.name)
       return
     }
     lastWake = System.currentTimeMillis()
@@ -263,7 +335,9 @@ class WakeWordService : Service(), RecognitionListener {
 
   override fun onDestroy() {
     running = false
-    status = "off"
+    if (live === this) live = null
+    if (status != "error") status = "off"
+    keepAwake(false)
     screenReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
     screenReceiver = null
     main.removeCallbacksAndMessages(null)

@@ -14,6 +14,7 @@ export function useOverlaySync() {
   useBankAlerts();
   const overlay = useSettings((s) => s.overlay);
   const wake = useSettings((s) => s.wake);
+  const sight = useSettings((s) => s.mode === 'sight');
   const voiceCount = useVoices((s) => s.voices.length);
 
   // Floating fox: shown while you're in other apps, hidden while Kin's own app is open.
@@ -40,14 +41,14 @@ export function useOverlaySync() {
         // "Only my voice" needs a taught voice; without one, Kin answers anyone as before.
         useVoices.getState().sync();
         const onlyMyVoice = wake.onlyMyVoice && useVoices.getState().voices.length > 0;
-        KinOverlay!.startWakeWord({ sensitivity: wake.sensitivity, chime: wake.chime, pauseLowBattery: wake.pauseLowBattery, screenOff: wake.screenOff, onlyMyVoice });
+        KinOverlay!.startWakeWord({ sensitivity: wake.sensitivity, chime: wake.chime, pauseLowBattery: wake.pauseLowBattery, screenOff: wake.screenOff, onlyMyVoice, reopen: sight });
       }
       else KinOverlay!.stopWakeWord();
     })();
     return () => {
       cancelled = true;
     };
-  }, [wake.enabled, wake.sensitivity, wake.chime, wake.pauseLowBattery, wake.screenOff, wake.onlyMyVoice, voiceCount]);
+  }, [wake.enabled, wake.sensitivity, wake.chime, wake.pauseLowBattery, wake.screenOff, wake.onlyMyVoice, voiceCount, sight]);
 }
 
 /**

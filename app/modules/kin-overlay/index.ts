@@ -8,7 +8,7 @@ export type PhoneAction = 'open_app' | 'find_contact' | 'call' | 'dial' | 'sms' 
 
 type KinOverlayModule = {
   isFullBuild(): boolean;
-  setTexts(texts: { floating: string; listening: string; heard: string; channel: string; wakeChannel: string }): void;
+  setTexts(texts: { floating: string; listening: string; heard: string; channel: string; wakeChannel: string; reopen?: string }): void;
   canDrawOverlays(): boolean;
   openOverlaySettings(): void;
   showBubble(opts: { stage: string; size: string; edge: string; wander: boolean; text?: string }): boolean;
@@ -19,7 +19,8 @@ type KinOverlayModule = {
   setVolumeSos(on: boolean): void;
   hideBubble(): void;
   isShowing(): boolean;
-  startWakeWord(opts: { sensitivity: string; chime: boolean; pauseLowBattery: boolean; screenOff: boolean; onlyMyVoice?: boolean }): void;
+  /** `reopen`: open Kin by itself after the phone restarts, so "Hey Kin" works again (newer builds). */
+  startWakeWord(opts: { sensitivity: string; chime: boolean; pauseLowBattery: boolean; screenOff: boolean; onlyMyVoice?: boolean; reopen?: boolean }): void;
   pauseWakeWord(ms: number): void;
   stopWakeWord(): void;
   wakeStatus(): 'off' | 'loading' | 'downloading' | 'listening' | 'paused' | 'error';
