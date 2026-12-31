@@ -7,6 +7,7 @@ import { Pet, type PetMood } from '@/pet/Pet';
 import { LevelUp } from '@/pet/LevelUp';
 import { NeedBubble } from '@/pet/Needs';
 import { DecorArt, FoodArt, GardenScene, GiftArt } from '@/pet/art';
+import { SkyClock } from '@/ui/ClockStrip';
 import { moodLine } from '@/pet/lines';
 import { moodOf, levelOf, type Food } from '@/pet/engine';
 import { DECOR, STICKERS, canClaimGift, daysTogether, questsFor, skyAt, dayKey, type Gift } from '@/pet/garden';
@@ -128,6 +129,7 @@ export default function Den() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <GardenScene sky={sky} dim={pet.asleep} />
+      <SkyClock sky={sky} />
 
       {g.placed.map((p) => {
         const d = DECOR.find((x) => x.id === p.id);

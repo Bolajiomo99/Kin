@@ -50,7 +50,11 @@ export function speak(text: string, onDone?: () => void) {
   say(text, { onDone });
 }
 /** Speaks and waits until Kin has finished talking. */
-export const speakAndWait = (text: string) => new Promise<void>((done) => speak(text, done));
+export const speakAndWait = (text: string) => new Promise<void>((done) => {
+    // Some phones never say that they finished. The next step must still come.
+    const late = setTimeout(done, 5000 + text.length * 180);
+    speak(text, () => (clearTimeout(late), done()));
+  });
 
 /** "Say again": repeats what Kin last said, or else reads the screen's title. */
 export function sayAgain(fallback?: string) {

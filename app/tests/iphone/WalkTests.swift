@@ -98,6 +98,44 @@ final class WalkTests: XCTestCase {
     tap("Let's go")
     sleep(3)
     allowAll(1)
+    closePopUps()
+  }
+
+  /// Kin Sight's own set-up: hold a button to open it straight away, type the name, say yes to the boxes.
+  func setUpSight() {
+    kin.launch()
+    sleep(4)
+    hold("I can’t see well", wait: 40)
+    sleep(2)
+    shot("sight-01-set-up")
+    words("sight-01-set-up")
+    let name = kin.textFields.firstMatch
+    XCTAssertTrue(name.waitForExistence(timeout: 10), "Kin Sight does not ask for a name")
+    name.tap()
+    name.typeText("Ada\n")
+    hold("This is my name")
+    sleep(4) // the keyboard has to be gone, or the touch lands where the button used to be
+    tap("I am ready")
+    sleep(1)
+    shot("sight-02-asking")
+    allowAll(25)
+    shot("sight-02-allowed")
+    words("sight-02-allowed")
+    hold("Skip for now", wait: 40)
+    sleep(3)
+    allowAll(1)
+  }
+
+  func hold(_ label: String, wait: TimeInterval = 10) {
+    let e = kin.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
+    XCTAssertTrue(e.waitForExistence(timeout: wait), "\(label) is not on the page")
+    if e.exists { e.press(forDuration: 0.9) }
+  }
+
+  /// "Kin grew!" and friends sit over everything until they are answered.
+  func closePopUps() {
+    let yay = kin.buttons["Yay!"].firstMatch
+    if yay.waitForExistence(timeout: 1) { yay.tap(); sleep(1) }
   }
 
   /// Kin Sight's own set-up: hold a button to open it straight away, type the name, say yes to the boxes.
@@ -132,6 +170,7 @@ final class WalkTests: XCTestCase {
   func visit(_ path: String, as name: String, check: Bool) {
     kin.open(URL(string: "kin://\(path)")!)
     allowAll(2)
+    closePopUps()
     shot(name)
     words(name)
     if check { audit(name) }
@@ -143,7 +182,7 @@ final class WalkTests: XCTestCase {
     setUpKin()
     shot("kin-06-den")
     words("kin-06-den")
-    let pages = ["play", "tasks", "me", "garden/shop", "games", "games/catch", "assistant/social", "assistant/email", "assistant/calendar", "assistant/routines", "helper", "money", "jobs", "laptop", "settings", "settings/overlay", "settings/credits", "settings/privacy", "settings/voice", "settings/about", "voice/setup", "chat"]
+    let pages = ["play", "tasks", "me", "garden/shop", "garden/decorate", "games/catch", "games/match", "assistant/social", "assistant/email", "assistant/calendar", "assistant/routines", "helper", "jobs", "laptop", "settings", "settings/overlay", "settings/credits", "settings/privacy", "settings/voice", "settings/about", "voice/setup", "chat"]
     for (i, p) in pages.enumerated() { visit(p, as: String(format: "kin-%02d-", i + 10) + p.replacingOccurrences(of: "/", with: "-"), check: false) }
 
     // A free answer from the chat, then listening.
@@ -180,8 +219,7 @@ final class WalkTests: XCTestCase {
 
   /// The real path a person takes with Siri: Apple's Shortcuts app lists Kin's actions and runs one.
   func testShortcuts() {
-    kin.launch()
-    sleep(10)
+    setUpKin()
     XCUIDevice.shared.press(.home)
     let app = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
     // A fresh simulator can take a minute to open Apple's own apps the first time.
@@ -192,19 +230,15 @@ final class WalkTests: XCTestCase {
     for label in ["Continue", "Get Started", "OK"] where app.buttons[label].exists { app.buttons[label].tap() }
     shot("siri-01-shortcuts")
     words("siri-01-shortcuts", in: app)
-    let search = app.searchFields.firstMatch
-    if search.waitForExistence(timeout: 5) {
-      search.tap()
-      search.typeText("Kin")
-      sleep(3)
+    for action in ["Talk to Kin", "Kin helper", "Read with Kin", "Check money with Kin"] {
+      XCTAssertTrue(app.staticTexts[action].waitForExistence(timeout: 20), "Shortcuts does not list \(action)")
     }
-    shot("siri-02-search")
-    words("siri-02-search", in: app)
-    let talk = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Read this'")).firstMatch
-    XCTAssertTrue(talk.waitForExistence(timeout: 5), "Shortcuts does not list Kin's actions")
-    if talk.exists { talk.tap() }
+    // The round picture button above the words is what runs it.
+    let read = app.buttons["text.viewfinder"].firstMatch
+    if read.exists { read.tap() }
     allowAll(6)
     shot("siri-03-opened")
+    words("siri-03-opened")
     XCTAssertEqual(kin.state, .runningForeground, "The shortcut did not open Kin")
   }
 }
