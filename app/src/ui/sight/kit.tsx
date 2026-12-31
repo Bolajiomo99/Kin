@@ -10,7 +10,7 @@ import { screenReaderOn } from '@/lib/screenReader';
 import { useSightTalk } from '@/lib/sightTalk';
 import { useSettings } from '@/state/settings';
 import { useT } from '@/i18n';
-import { gardenFonts as F, toGarden, useGarden, type GardenColors, type Tint } from './garden';
+import { gardenFonts as F, toGarden, wordColor, useGarden, type GardenColors, type Tint } from './garden';
 import { GIcon, type GIconName } from './icons';
 
 // The Sight Garden parts. Every screen: a calm night garden, "← Back" and "Say again" in the
@@ -36,7 +36,7 @@ export type GType = keyof typeof type;
 
 export function Text({ v = 'body', color, center, style, ...rest }: TextProps & { v?: GType; color?: string; center?: boolean }) {
   const g = useGarden();
-  return <RNText maxFontSizeMultiplier={1.6} {...rest} style={[type[v], { color: toGarden(color, g) }, center && { textAlign: 'center' }, style]} />;
+  return <RNText maxFontSizeMultiplier={1.6} {...rest} style={[type[v], { color: wordColor(color, g) }, center && { textAlign: 'center' }, style]} />;
 }
 
 // ---------- Touch to hear, touch again to open
