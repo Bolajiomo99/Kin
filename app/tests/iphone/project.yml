@@ -1,0 +1,28 @@
+# A tiny Xcode project that opens the built Kin app and walks through it (see WalkTests.swift).
+name: Walk
+options:
+  createIntermediateGroups: true
+targets:
+  WalkHost:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [Host]
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      PRODUCT_BUNDLE_IDENTIFIER: me.kinmi.walk.host
+  WalkTests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [WalkTests.swift]
+    dependencies: [{ target: WalkHost }]
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      PRODUCT_BUNDLE_IDENTIFIER: me.kinmi.walk.tests
+schemes:
+  Walk:
+    build:
+      targets: { WalkHost: all, WalkTests: [test] }
+    test:
+      targets: [WalkTests]

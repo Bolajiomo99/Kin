@@ -1,0 +1,174 @@
+import XCTest
+
+// Opens the real Kin app on a simulator, sets it up the way a new person would, then visits the
+// pages one by one. Each page leaves a picture, the list of what VoiceOver finds on it, and
+// Apple's own accessibility findings in /tmp/kin-walk. A page that crashes Kin fails the run.
+
+final class WalkTests: XCTestCase {
+  let kin = XCUIApplication(bundleIdentifier: "com.bolaji.kin")
+  let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+  let out = URL(fileURLWithPath: "/tmp/kin-walk")
+
+  override func setUpWithError() throws {
+    continueAfterFailure = true
+    try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+  }
+
+  func shot(_ name: String) {
+    try? XCUIScreen.main.screenshot().pngRepresentation.write(to: out.appendingPathComponent("\(name).png"))
+  }
+
+  /// What VoiceOver can land on, one line each: kind, what it says, state, size.
+  func words(_ name: String) {
+    guard let top = try? kin.snapshot() else { return }
+    var lines: [String] = []
+    func walk(_ e: XCUIElementSnapshot) {
+      let kinds: [XCUIElement.ElementType: String] = [.button: "button", .staticText: "text", .switch: "switch", .image: "image", .textField: "field", .textView: "field", .link: "link", .radioButton: "radio", .tab: "tab", .other: "other", .progressIndicator: "progress"]
+      let kind = kinds[e.elementType] ?? "kind \(e.elementType.rawValue)"
+      if !e.label.isEmpty || e.elementType == .button || e.elementType == .textField {
+        lines.append("\(kind) | \(e.label.isEmpty ? "(NO WORDS)" : e.label) | \(e.value.map { "\($0)" } ?? "") | \(e.isSelected ? "selected" : "") \(e.isEnabled ? "" : "off") | \(Int(e.frame.width))x\(Int(e.frame.height))")
+      }
+      e.children.forEach(walk)
+    }
+    walk(top)
+    try? lines.joined(separator: "\n").write(to: out.appendingPathComponent("\(name).txt"), atomically: true, encoding: .utf8)
+  }
+
+  func audit(_ name: String) {
+    var found: [String] = []
+    try? kin.performAccessibilityAudit(for: [.contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .dynamicType, .textClipped, .trait]) { issue in
+      found.append("\(issue.compactDescription) | \(issue.element?.label ?? "?")")
+      return true
+    }
+    try? found.joined(separator: "\n").write(to: out.appendingPathComponent("\(name).audit.txt"), atomically: true, encoding: .utf8)
+  }
+
+  func tap(_ label: String, wait: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
+    let e = kin.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
+    XCTAssertTrue(e.waitForExistence(timeout: wait), "\(label) is not on the page", file: file, line: line)
+    if e.exists { e.tap() }
+  }
+
+  /// Says yes to Apple's own permission boxes.
+  func allowAll(_ seconds: TimeInterval = 2) {
+    let end = Date().addingTimeInterval(seconds)
+    while Date() < end {
+      for label in ["Allow While Using App", "Allow", "OK", "Continue", "Open"] {
+        let b = springboard.alerts.buttons[label]
+        if b.exists { b.tap() }
+      }
+      usleep(300_000)
+    }
+  }
+
+  func setUpKin(sight: Bool) {
+    kin.launch()
+    sleep(4)
+    shot("\(sight ? "sight" : "kin")-00-hello")
+    tap("Let's begin", wait: 40)
+    sleep(1)
+    if sight { tap("Kin Sight") }
+    shot("\(sight ? "sight" : "kin")-01-mode")
+    words("\(sight ? "sight" : "kin")-01-mode")
+    tap("Next")
+    let name = kin.textFields.firstMatch
+    if name.waitForExistence(timeout: 8) {
+      name.tap()
+      name.typeText("Ada")
+    }
+    shot("\(sight ? "sight" : "kin")-02-name")
+    tap("Next")
+    sleep(1)
+    tap("Next")
+    shot("\(sight ? "sight" : "kin")-03-key")
+    tap("Do this later")
+    sleep(1)
+    shot("\(sight ? "sight" : "kin")-04-permissions")
+    words("\(sight ? "sight" : "kin")-04-permissions")
+    for _ in 0..<2 {
+      let allow = kin.buttons["Allow"].firstMatch
+      if allow.exists {
+        allow.tap()
+        allowAll()
+      }
+    }
+    tap("Next")
+    for _ in 0..<3 { tap("Tap the egg") }
+    sleep(1)
+    shot("\(sight ? "sight" : "kin")-05-hatched")
+    tap("Let's go")
+    sleep(3)
+    allowAll(1)
+  }
+
+  func visit(_ path: String, as name: String, check: Bool) {
+    kin.open(URL(string: "kin://\(path)")!)
+    allowAll(2)
+    shot(name)
+    words(name)
+    if check { audit(name) }
+    XCTAssertEqual(kin.state, .runningForeground, "Kin closed on \(path)")
+    XCTAssertFalse(kin.staticTexts["Something went wrong on this screen"].exists, "\(path) broke")
+  }
+
+  func testKin() {
+    setUpKin(sight: false)
+    shot("kin-06-den")
+    words("kin-06-den")
+    let pages = ["play", "tasks", "me", "garden/shop", "games", "games/catch", "assistant/social", "assistant/email", "assistant/calendar", "assistant/routines", "helper", "money", "jobs", "laptop", "settings", "settings/overlay", "settings/credits", "settings/privacy", "settings/voice", "settings/about", "voice/setup", "chat"]
+    for (i, p) in pages.enumerated() { visit(p, as: String(format: "kin-%02d-", i + 10) + p.replacingOccurrences(of: "/", with: "-"), check: false) }
+
+    // A free answer from the chat, then listening.
+    tap("What can you do?")
+    sleep(6)
+    shot("kin-40-chat-answer")
+    kin.open(URL(string: "kin://chat?voice=1")!)
+    allowAll(5)
+    shot("kin-41-listening")
+
+    // The fox in the Dynamic Island and on the Lock Screen.
+    kin.open(URL(string: "kin://settings/overlay")!)
+    sleep(2)
+    let island = kin.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Sit in the Dynamic Island")).element(boundBy: 0)
+    for _ in 0..<6 where !island.isHittable { kin.swipeUp(velocity: .slow) }
+    if island.exists { island.tap() }
+    sleep(2)
+    shot("kin-42-island-on")
+    XCUIDevice.shared.press(.home)
+    sleep(3)
+    shot("kin-43-island")
+  }
+
+  func testKinSight() {
+    setUpKin(sight: true)
+    shot("sight-06-home")
+    words("sight-06-home")
+    audit("sight-06-home")
+    let pages = ["sight/look?mode=read", "sight/look?mode=money", "sight/money", "sight/more", "sight/people", "sight/scam", "sight/settings", "sight/shop", "sight/today", "sight/walk", "sight/weather", "sight/diary", "sight/games", "sight/jobs", "sight/money-care", "voice/setup", "sight/sos"]
+    for (i, p) in pages.enumerated() {
+      visit(p, as: String(format: "sight-%02d-", i + 10) + p.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: "?mode=", with: "-"), check: true)
+    }
+  }
+
+  /// The real path a person takes with Siri: Apple's Shortcuts app lists Kin's actions and runs one.
+  func testShortcuts() {
+    let app = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
+    app.launch()
+    sleep(5)
+    for label in ["Continue", "Get Started", "OK"] where app.buttons[label].exists { app.buttons[label].tap() }
+    shot("siri-01-shortcuts")
+    let search = app.searchFields.firstMatch
+    if search.waitForExistence(timeout: 5) {
+      search.tap()
+      search.typeText("Kin")
+      sleep(3)
+    }
+    shot("siri-02-search")
+    let talk = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Read this'")).firstMatch
+    XCTAssertTrue(talk.waitForExistence(timeout: 5), "Shortcuts does not list Kin's actions")
+    if talk.exists { talk.tap() }
+    allowAll(6)
+    shot("siri-03-opened")
+    XCTAssertEqual(kin.state, .runningForeground, "The shortcut did not open Kin")
+  }
+}

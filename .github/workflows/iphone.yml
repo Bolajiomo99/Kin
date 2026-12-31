@@ -58,10 +58,61 @@ jobs:
             COMPILER_INDEX_STORE_ENABLE=NO build > build.log 2>&1 \
             || { grep -nE "error:|fatal|FAILED|Undefined symbol" build.log | sort -u | head -60; tail -40 build.log; exit 1; }
 
+      - name: Check Siri actions and the widget are inside
+        working-directory: app/ios/build/Build/Products/Release-iphonesimulator
+        run: |
+          ls Kin.app/PlugIns
+          python3 -c "import json; print(sorted(json.load(open('Kin.app/Metadata.appintents/extract.actionsdata'))['actions']))" | tee /dev/stderr | grep -q TalkToKin
+
       - name: Save the app
         run: ditto -c -k --keepParent ios/build/Build/Products/Release-iphonesimulator/Kin.app Kin.app.zip
       - uses: actions/upload-artifact@v4
         with:
           name: kin-simulator
           path: app/Kin.app.zip
+          retention-days: 7
+
+  walk:
+    needs: simulator
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [testKin, testKinSight, testShortcuts]
+    defaults:
+      run:
+        working-directory: app/tests/iphone
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kin-simulator
+          path: app/tests/iphone
+      - name: Start an iPhone
+        run: |
+          ditto -x -k Kin.app.zip .
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key) | reverse[] | .value[] | select(.name | test("^iPhone [0-9]+ Pro$"))][0].udid')
+          echo "IPHONE=$id" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" Kin.app
+      - name: Walk through Kin
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+          mkdir -p /tmp/kin-walk
+          set -o pipefail
+          xcodebuild test -project Walk.xcodeproj -scheme Walk -destination "id=$IPHONE" \
+            -only-testing:WalkTests/WalkTests/${{ matrix.test }} -derivedDataPath build 2>&1 \
+            | tee /tmp/kin-walk/xcodebuild.log | grep -E "error:|Test Case|passed|failed|crash" | head -80
+      - name: Keep Kin's log and any crash
+        if: always()
+        run: |
+          xcrun simctl spawn "$IPHONE" log show --last 20m --style compact --predicate 'process == "Kin" AND (messageType == error OR messageType == fault OR subsystem == "com.facebook.react.log")' | tail -400 > /tmp/kin-walk/kin.log || true
+          cp ~/Library/Logs/DiagnosticReports/Kin*.ips /tmp/kin-walk/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: walk-${{ matrix.test }}
+          path: /tmp/kin-walk
           retention-days: 7
