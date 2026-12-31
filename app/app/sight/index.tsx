@@ -1,12 +1,16 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSettings } from '@/state/settings';
+import { isTalking } from '@/lib/voice';
+import { morningNews } from '@/lib/morning';
 import { greeting, leaving, speak, useSight } from '@/lib/sight';
 import { Gift, Moon, Pill, Row, Screen, SosButton, Text, Tile, Tiles } from '@/ui/sight/kit';
+import { phoneLocked } from '@/lib/lock';
 import { hello } from '@/lib/everydayPure';
 import { useEveryday } from '@/state/everyday';
 import { useT } from '@/i18n';
+import { KinOverlay } from '../../modules/kin-overlay';
 
 // Kin Sight home: big tiles that speak, and one huge hold-to-talk button under the thumb
 // (every Kin Sight screen has that button; what it understands is in src/lib/sightTalk.ts).
@@ -17,6 +21,7 @@ export default function SightHome() {
   const t = useT();
   const name = useSettings((s) => s.userName);
   const days = useEveryday((s) => s.days.length);
+  const wakeOff = useSettings((s) => !s.wake.enabled) && !!KinOverlay;
   const nobody = useSight((s) => !s.caregivers.length);
   const [win, setWin] = useState<{ text: string; stars: number } | null>(null);
 
@@ -28,11 +33,41 @@ export default function SightHome() {
       if (!greeted) {
         greeted = true;
         const people = useSight.getState().caregivers.length ? '' : ` ${t('You have no one for S O S yet. Say: my people, to add someone you trust.')}`;
-        speak(`${greeting(name)}${people}${w ? ` ${w.text}` : ''}`);
+        const wake = KinOverlay && !useSettings.getState().wake.enabled ? ` ${t('Say: turn on Hey Kin, and you can call me even when the phone is locked.')}` : '';
+        speak(`${greeting(name)}${people}${wake}${w ? ` ${w.text}` : ''}`);
       } else if (w) speak(w.text);
       return leaving;
     }, [name, t]),
   );
+
+  // Once a day: new jobs that fit, and employers who wrote back. Said once Kin has finished the hello.
+  const here = useRef(false);
+  const [news, setNews] = useState('');
+  useFocusEffect(
+    useCallback(() => {
+      here.current = true;
+      return () => void (here.current = false);
+    }, []),
+  );
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let gone = false;
+    morningNews()
+      .then((line) => {
+        if (gone || !line) return;
+        setNews(line);
+        const whenQuiet = () => {
+          if (isTalking()) timer = setTimeout(whenQuiet, 1000);
+          else if (here.current && !phoneLocked()) speak(line);
+        };
+        whenQuiet();
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
+  }, []);
 
   const go = (pathname: string, params?: Record<string, string>) => router.push({ pathname: pathname as never, params });
 
@@ -46,6 +81,7 @@ export default function SightHome() {
         {t(hello(name))}
       </Text>
       {win ? <Gift title={win.text} sub={t('+{n} moon stars', { n: String(win.stars) })} icon="star" /> : null}
+      {news ? <Row icon="job" iconColor="gold" title={t('News about work')} sub={news} right="chev" onPress={() => go('/sight/jobs')} /> : null}
       <Tiles>
         <Tile id="read" icon="book" tint="sky" label={t('Read')} sub={t('Point the camera at text')} onPress={() => go('/sight/look', { mode: 'read' })} />
         <Tile id="money" icon="wallet" tint="mint" label={t('Money')} sub={t('Send, watch and save')} onPress={() => go('/sight/money-care')} />
@@ -57,6 +93,7 @@ export default function SightHome() {
       </Tiles>
       <SosButton label={t('SOS · Get help')} onPress={() => go('/sight/sos', { kind: 'sos' })} />
       {nobody ? <Row icon="people" iconColor="coral" title={t('Add someone for SOS')} sub={t('Kin has no one to tell yet if you need help')} right="chev" onPress={() => go('/sight/people')} /> : null}
+      {wakeOff ? <Row icon="mic" iconColor="gold" title={t('Turn on “Hey Kin”')} sub={t('Call me even when the phone is locked')} right="chev" onPress={() => go('/voice/wake', { said: 'turn on hey kin' })} /> : null}
       <Gift title={t('Today with Kin')} sub={t("A story, a riddle or a game · Say 'surprise me'")} onPress={() => go('/sight/today')} />
       <Row icon="phone" iconColor="mint" title={t('Talk to a volunteer')} sub={t('A real person who can see')} right="chev" onPress={() => go('/sight/volunteer')} />
     </Screen>

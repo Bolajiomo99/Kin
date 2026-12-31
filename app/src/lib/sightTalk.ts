@@ -10,6 +10,8 @@ import { hasSession } from './api';
 import { useLaptop, type Job } from './laptop';
 import { laptopWish } from './laptopWish';
 import { useListen } from './listen';
+import { phoneLocked, unlockPhone } from './lock';
+import { openWhenLocked } from './lockPure';
 import { explain, findPerson, quickWish, quiet, ring, routeWish, sayAgain, saysNo, saysYes, speak, useSight } from './sight';
 import { spokenReminder } from './sightDayPure';
 
@@ -27,7 +29,16 @@ export async function answerWish(said: string, path: string, show: (line: string
     show(line);
     speak(line);
   };
-  const open = (pathname: string, params?: Record<string, string>) => {
+  /** On a locked phone, private things wait for the phone's own unlock. */
+  const mayI = async () => {
+    if (!phoneLocked()) return true;
+    tell(tNow('That is private, so unlock the phone first. Use your finger, your face or your PIN.'));
+    if (await unlockPhone()) return true;
+    tell(tNow('The phone is still locked, so I left that alone. I can still get help: say S O S.'));
+    return false;
+  };
+  const open = async (pathname: string, params?: Record<string, string>) => {
+    if (!openWhenLocked(pathname) && !(await mayI())) return;
     show('');
     const to = { pathname: pathname as never, params };
     // Asking for the screen you're on (another camera mode, another place) swaps it instead of stacking a second one.
@@ -61,10 +72,12 @@ export async function answerWish(said: string, path: string, show: (line: string
   const quick = quickWish(said);
   if (quick === 'back') {
     quiet();
+    if (!(await mayI())) return;
     return router.canGoBack() ? router.back() : router.replace('/sight');
   }
-  if (quick === 'home') return router.dismissTo('/sight');
-  if (quick === 'again') return sayAgain();
+  if (quick === 'home') return (await mayI()) ? router.dismissTo('/sight') : undefined;
+  // What Kin said last may have been private.
+  if (quick === 'again') return (await mayI()) ? sayAgain() : undefined;
   if (quick === 'stop') {
     useChat.getState().stop();
     return quiet();
@@ -87,6 +100,8 @@ export async function answerWish(said: string, path: string, show: (line: string
     const want = quick.call.toLowerCase();
     const digits = want.replace(/[\s-]/g, '');
     const mine = useSight.getState().caregivers.find((c) => c.name.toLowerCase().includes(want) || want.includes(c.name.toLowerCase()));
+    // The person's own SOS people can always be called; the rest of the contacts are private.
+    if (!mine && !/^\+?\d{3,15}$/.test(digits) && !(await mayI())) return;
     const who = mine ? { name: mine.name, phone: mine.phone } : /^\+?\d{3,15}$/.test(digits) ? { name: digits.split('').join(' '), phone: digits } : await findPerson(quick.call);
     if (!who) return tell(tNow('I could not find {name} in your contacts. Check the name, or add them to My people.', { name: quick.call }));
     pending = {
@@ -100,8 +115,9 @@ export async function answerWish(said: string, path: string, show: (line: string
   if (/\b(open|buy|get|add|my) (kin )?credits?\b/i.test(said)) return open('/settings/credits');
 
   if (place && 'laptop' in place) {
+    if (!(await mayI())) return;
     if (!useLaptop.getState().laptops.length) {
-      open('/laptop');
+      await open('/laptop');
       return speak(tNow("You haven't linked a laptop yet. I opened the laptop page so someone can help you link it."));
     }
     const out = await laptopWish(place.laptop, { confirmed: false });
@@ -112,8 +128,12 @@ export async function answerWish(said: string, path: string, show: (line: string
   }
   if (place) return open(place.pathname, place.params);
 
+  // Hearing email and the day's plan needs no credits, so it works without the brain too.
+  const canThink = await brainRoute();
+  if (!canThink && /\b(e-?mails?|inbox|calendar|my day|meetings?)\b/i.test(said) && !/\b(send|write|reply|email)\s+(to\s+)?(?!is|do|did|have)[a-z]+\s+(that|to|and|saying)\b/i.test(said)) return open('/sight/office', { said });
+
   // Everything else goes to Kin's brain with its tools (email, messages, calendar, the phone).
-  if (await brainRoute()) {
+  if (canThink) {
     if (useChat.getState().busy) return tell(tNow('I am still working on the last thing you asked. Say stop to cancel it.'));
     const before = useChat.getState().items.length;
     const reply = await useChat.getState().send(said, 'voice');

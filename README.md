@@ -355,7 +355,7 @@ New project from this repo, root folder `server`, add a Postgres database, then 
 | `AT_USERNAME` / `AT_API_KEY` | *(optional)* Africa's Talking, for SOS texts. `AT_USSD_CODE` and `AT_VOICE_NUMBER` add the any-phone line |
 | `GOOGLE_MAPS_KEY` | *(optional)* better walking directions. Without it Kin uses OpenStreetMap |
 | `SPITCH_API_KEY` | *(optional)* Kin's voice in Yorùbá, Igbo and Hausa |
-| `JOOBLE_API_KEY` | *(optional)* job search |
+| `JOOBLE_API_KEY` | *(optional)* jobs in Nigeria (work-from-home jobs need no key) |
 | `MONO_SECRET_KEY` / `MONO_PUBLIC_KEY` | *(optional)* read-only bank linking |
 | `SMILE_PARTNER_ID` / `SMILE_API_KEY` / `SMILE_ENV` | *(optional)* face check. `SMILE_ENV=production` for real people |
 | `PICOVOICE_ACCESS_KEY` | *(optional)* voice check |

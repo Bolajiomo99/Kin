@@ -4,7 +4,8 @@ import type { Config } from '../config.ts';
 import type { Store, User } from '../store.ts';
 import { applyRoute, emptyProfile, jobSpeech, newApplication, scamCheck, scoreJob, step, type AppEvent, type Application, type Job, type JobProfile } from './pure.ts';
 
-// The job helper's server side: finding jobs (Jooble, with Kin's own key), remembering what the
+// The job helper's server side: finding jobs (Remotive for work from home, plus Jooble
+// for Nigerian jobs once Kin has its key), remembering what the
 // person has seen, and keeping each application's steps. Writing the CV and letter happens on the
 // phone with Kin's brain; sending happens from the person's own Gmail, only after their yes.
 
@@ -42,9 +43,53 @@ export async function jooble(key: string, f: typeof fetch, keywords: string, loc
   });
 }
 
+const REMOTIVE = 'https://remotive.com/api/remote-jobs';
+/** Places a remote job may say it takes people from that include Nigeria. */
+const opensToNigeria = (place: string) => !place || /world ?wide|anywhere|global|africa|nigeria|emea/i.test(place);
+
+/** Work-from-home jobs. Needs no key; Remotive asks to be named and linked, and called at most four times a day. */
+export function remotive(f: typeof fetch, now: () => number = Date.now): () => Promise<Job[]> {
+  let kept: { at: number; jobs: Job[] } | null = null;
+  let asking: Promise<Job[]> | null = null;
+  let failedAt = -Infinity;
+  const ask = async () => {
+    const r = await f(REMOTIVE, { signal: AbortSignal.timeout(15_000) });
+    if (!r.ok) throw new Error(`remotive_${r.status}`);
+    const j = (await r.json()) as { jobs?: Record<string, unknown>[] };
+    const jobs = (j.jobs ?? [])
+      .filter((x) => opensToNigeria(String(x.candidate_required_location ?? '')))
+      .map((x): Job => ({
+        id: `rm:${clip(x.id, 40)}`,
+        title: clip(x.title, 120),
+        company: clip(x.company_name, 80),
+        location: `Remote, ${clip(x.candidate_required_location, 60) || 'Worldwide'}`,
+        salary: clip(x.salary, 60),
+        snippet: clip(x.description, 900),
+        link: clip(x.url, 500),
+        source: 'Remotive',
+        updated: x.publication_date && !Number.isNaN(Date.parse(String(x.publication_date))) ? new Date(String(x.publication_date)).toISOString() : null,
+        type: clip(x.job_type, 40).replace(/_/g, ' '),
+      }))
+      .filter((x) => x.link.startsWith('https://remotive.com/'));
+    kept = { at: now(), jobs };
+    return jobs;
+  };
+  return async () => {
+    if (kept && now() - kept.at < 6 * 3_600_000) return kept.jobs;
+    if (now() - failedAt < 10 * 60_000) return kept?.jobs ?? Promise.reject(new Error('remotive_down'));
+    asking ??= ask().finally(() => (asking = null));
+    return asking.catch((e) => {
+      failedAt = now();
+      if (kept) return kept.jobs;
+      throw e;
+    });
+  };
+}
+
 export async function jobRoutes(app: FastifyInstance, deps: Deps) {
   const { config, store, fetch: f, auth } = deps;
   const key = config.sight.joobleKey;
+  const remote = remotive(f);
   const load = async (id: string): Promise<JobsDoc> => ({ ...emptyJobs(), ...((await store.getDoc<JobsDoc>(id, 'jobs')) ?? {}) });
   const save = (id: string, d: JobsDoc) => store.putDoc(id, 'jobs', d);
 
@@ -52,7 +97,7 @@ export async function jobRoutes(app: FastifyInstance, deps: Deps) {
     const u = await auth(req, reply);
     if (!u) return;
     const d = await load(u.id);
-    return { search: !!key, hasProfile: d.profile.roles.length > 0, hasCv: !!d.profile.cv, lastSearch: d.lastSearch };
+    return { search: true, local: !!key, hasProfile: d.profile.roles.length > 0, hasCv: !!d.profile.cv, lastSearch: d.lastSearch };
   });
 
   app.get('/jobs/profile', async (req, reply) => {
@@ -90,18 +135,23 @@ export async function jobRoutes(app: FastifyInstance, deps: Deps) {
   app.post<{ Body: { q?: string; location?: string } }>('/jobs/search', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
     const u = await auth(req, reply);
     if (!u) return;
-    if (!key) return reply.code(503).send({ error: 'jobs_not_ready', missing: ['JOOBLE_API_KEY'] });
     const d = await load(u.id);
     const q = clip(req.body?.q, 80) || d.profile.roles.join(', ');
     if (!q) return reply.code(400).send({ error: 'needs_profile' });
     const loc = clip(req.body?.location, 60) || d.profile.location || 'Nigeria';
     let found: Job[] = [];
     try {
-      const searches = [jooble(key, f, q, loc)];
-      if (d.profile.remoteOk) searches.push(jooble(key, f, `${q} remote`, 'Nigeria').catch(() => []));
-      found = (await Promise.all(searches)).flat();
+      const searches: Promise<Job[]>[] = [];
+      if (key) searches.push(jooble(key, f, q, loc));
+      if (key && d.profile.remoteOk) searches.push(jooble(key, f, `${q} remote`, 'Nigeria'));
+      // Without the Nigerian job site, work from home is all Kin can offer, so it always looks there.
+      if (d.profile.remoteOk || !key) searches.push(remote().then((all) => all.filter((x) => scoreJob(x, { ...d.profile, roles: req.body?.q ? [q] : d.profile.roles }).score >= 35)));
+      const got = await Promise.allSettled(searches);
+      const worked = got.filter((x) => x.status === 'fulfilled');
+      if (!worked.length) throw (got[0] as PromiseRejectedResult).reason;
+      found = worked.flatMap((x) => x.value);
     } catch (e) {
-      req.log.warn({ err: (e as Error).message }, 'jooble failed');
+      req.log.warn({ err: (e as Error).message }, 'job search failed');
       return reply.code(502).send({ error: 'search_failed' });
     }
     const now = new Date().toISOString();

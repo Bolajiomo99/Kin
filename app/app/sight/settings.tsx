@@ -73,6 +73,7 @@ export default function SightSettings() {
       <Header title={t('Kin Sight settings')} />
       <Label>{t('Talking')}</Label>
       <Row icon="volume" title={t('Kin speaks everything')} value={sight.speakAll} onToggle={(v) => (put({ speakAll: v }), say(v, 'Speaking'))} />
+      {KinOverlay ? <Row icon="mic" title={t('“Hey Kin”')} sub={t('Call me even when the phone is locked')} right="chev" onPress={() => router.push('/voice/wake')} /> : null}
       <Row icon="apps" title={t('Read the fox panel choices out loud')} value={sight.speakPanel} onToggle={(v) => (put({ speakPanel: v }), say(v, 'Reading the panel'))} />
       <Row icon="finger" title={t('Touch once to hear, twice to open')} sub={t('Turn off if you can see the buttons')} value={sight.touchTwice !== false} onToggle={(v) => (put({ touchTwice: v }), say(v, 'Touch twice'))} />
       <Text color="textSecondary">{t('How fast Kin talks')}</Text>

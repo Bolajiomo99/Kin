@@ -133,6 +133,6 @@ test('Nigerian voices translate, then speak, and say when they are not switched 
 
 test('the start-up line names services and never shows a key', () => {
   const line = sightServices(sightConfig({ GOOGLE_MAPS_KEY: 'topsecret', JOOBLE_API_KEY: 'hidden' }));
-  assert.match(line, /on: Google Maps, job search\./);
+  assert.match(line, /on: Google Maps, jobs in Nigeria\./);
   assert.ok(!/topsecret|hidden/.test(line));
 });
