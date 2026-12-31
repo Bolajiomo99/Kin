@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -39,11 +39,13 @@ function Shell() {
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(c.bgBase).catch(() => {});
   }, [c.bgBase]);
+  // On iPhone the page decides the clock's colour, not StatusBar.
+  const clock = scheme === 'dark' || night ? 'light' : 'dark';
   return (
     <>
-      <StatusBar style={scheme === 'dark' || night ? 'light' : 'dark'} />
+      <StatusBar style={clock} />
       <View style={{ flex: 1 }} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bgBase }, animation: 'fade' }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bgBase }, animation: 'fade', ...(Platform.OS === 'ios' && { statusBarStyle: clock }) }}>
           <Stack.Screen name="hey" dangerouslySingular />
         </Stack>
         <UpdatePopup />
