@@ -23,8 +23,12 @@ export default function Jobs() {
 
   useFocusEffect(
     useCallback(() => {
-      load();
-      if (useJobs.getState().ready === false) speak(t('Job search is not switched on yet. You can still write your C V and practise an interview.'));
+      load().then(() => {
+        const j = useJobs.getState();
+        if (j.error) tell(whyNot(j.error));
+        else if (j.ready === false && j.profile?.roles.length) speak(t('Job search is not switched on yet. You can still write your C V and practise an interview.'));
+      });
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [load, t]),
   );
 
@@ -58,7 +62,7 @@ export default function Jobs() {
     return (
       <Screen footer={<Button icon="mic" label={t('Let’s start')} onPress={() => router.push('/sight/jobs/interview')} />}>
         <Header eyebrow={t('Find me work')} title={t('Kin will help you find a job')} />
-        <KinBig mood="happy" size={140} />
+        {note ? <KinSays text={note} /> : <KinBig mood="happy" size={140} />}
         <Steps
           items={[
             [t('Tell Kin about you'), t('8 short questions, by voice'), 'gold'],

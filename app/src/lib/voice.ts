@@ -15,6 +15,7 @@ type SayOpts = { voice?: Voice; onDone?: () => void };
 
 /** When Kin last began to talk, so a closing screen doesn't cut off the next one's first words. */
 let startedAt = 0;
+export const lastSpokeAt = () => startedAt;
 /** Another way to speak (a Nigerian voice from Kin's server). Returns false to use the phone's own voice. */
 let otherVoice: ((text: string, onDone?: () => void) => boolean) | null = null;
 let stopOther: (() => void) | null = null;

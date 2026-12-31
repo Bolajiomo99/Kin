@@ -26,7 +26,7 @@ export default function MoneyCare() {
       (async () => {
         await pumpBankAlerts().catch(() => []);
         const r = await load();
-        if (!r) return;
+        if (!r) return speak(useMoney.getState().error === 'offline' ? t('I am offline. Connect to the internet and try again.') : t('Sign in to Kin first, then I can watch your money with you.') + ' ' + t('Say “sign in” and I will open it.'));
         useEveryday.getState().note('We looked at your money together.');
         const first = r.flags[0];
         if (first) {

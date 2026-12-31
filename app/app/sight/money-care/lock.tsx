@@ -17,7 +17,7 @@ export default function SafetyLock() {
   const t = useT();
   const s = useMoney((x) => x.summary);
   const load = useMoney((x) => x.load);
-  const people = useSight((x) => x.profile?.caregivers ?? []);
+  const people = useSight((x) => x.caregivers);
   const lock = s?.lock;
   const [on, setOn] = useState(lock?.on ?? false);
   const [above, setAbove] = useState(lock?.above ?? 30_000);

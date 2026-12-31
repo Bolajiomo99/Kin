@@ -164,7 +164,7 @@ const NOT_ON: Record<string, string> = {
 export function whyNot(e: unknown): string {
   const w = (e ?? {}) as Why;
   const c = w.code ?? w.message ?? '';
-  if (c === 'no_key' || c === 'no_credits') return 'I need Kin credits for that, and you have none left. Say "open credits", or ask someone you trust to add some in Settings.';
+  if (c === 'no_key' || c === 'no_credits') return 'I need Kin credits for that. If you have not signed in, say "sign in". Then say "open credits", or ask someone you trust to add some.';
   if (c === 'bad_key') return 'The key in Settings was refused. Ask someone you trust to check it.';
   if (c === 'budget') return 'You have reached the spending limit you set for this month. You can raise it in Settings.';
   if (c === 'refused') return 'I am not able to help with that one.';

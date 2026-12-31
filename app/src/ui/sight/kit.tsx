@@ -1,10 +1,11 @@
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, Text as RNText, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { buzz, quiet, sayAgain, speak } from '@/lib/sight';
+import { lastSpokeAt } from '@/lib/voice';
 import { screenReaderOn } from '@/lib/screenReader';
 import { useSightTalk } from '@/lib/sightTalk';
 import { useSettings } from '@/state/settings';
@@ -245,6 +246,15 @@ export function Pill({ label, color = 'mint', solid = true, onPress, accessibili
 
 export function Header({ title, back = true, right, sub, eyebrow, eyebrowColor = 'mint' }: { title?: string; back?: boolean; right?: ReactNode; sub?: string; eyebrow?: string; eyebrowColor?: Tint }) {
   const t = useT();
+  // No screen opens in silence: if it had nothing of its own to say, Kin says where you are.
+  const heading = [title, sub].filter(Boolean).join('. ');
+  useEffect(() => {
+    if (!title || useSettings.getState().mode !== 'sight') return;
+    const opened = Date.now();
+    const id = setTimeout(() => lastSpokeAt() < opened - 300 && speak(heading), 1100);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title]);
   return (
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
