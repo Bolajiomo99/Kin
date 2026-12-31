@@ -86,7 +86,7 @@ final class WalkTests: XCTestCase {
     shot("\(sight ? "sight" : "kin")-04-permissions")
     words("\(sight ? "sight" : "kin")-04-permissions")
     for _ in 0..<2 {
-      let allow = kin.buttons["Allow"].firstMatch
+      let allow = kin.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Allow:")).firstMatch
       if allow.exists {
         allow.tap()
         allowAll()

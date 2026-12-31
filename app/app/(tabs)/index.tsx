@@ -170,6 +170,7 @@ export default function Den() {
         <Bubble text={said} maxWidth={W - 60} />
       </View>
       <Pressable
+        accessibilityRole="button"
         accessibilityLabel={t('Pat {kin}', { kin: kinName })}
         accessibilityHint={t('Hold to talk')}
         style={{ position: 'absolute', top: petTop, left: (W - petSize) / 2 }}
@@ -201,6 +202,7 @@ export default function Den() {
       {/* New sticker */}
       {sticker ? (
         <Pressable
+          accessibilityRole="button"
           onPress={() => {
             useGarden.getState().seeStickers();
             router.push('/garden/stickers');

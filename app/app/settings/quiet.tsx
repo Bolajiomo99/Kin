@@ -8,13 +8,14 @@ import { formatLocale, useT } from '@/i18n';
 const hours = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`);
 // One letter (or character) per weekday, Sunday first, in the app's language.
 const dayLetters = (loc: string) => Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(loc, { weekday: 'narrow' }));
+const dayName = (loc: string, i: number) => new Date(2023, 0, 1 + i).toLocaleDateString(loc, { weekday: 'long' });
 
 function Hours({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const { c } = useTheme();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
       {hours.map((h) => (
-        <Pressable key={h} onPress={() => onChange(h)} style={{ paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10, backgroundColor: value === h ? c.gold : c.bgRaised }}>
+        <Pressable key={h} accessibilityRole="button" accessibilityState={{ selected: value === h }} onPress={() => onChange(h)} style={{ paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10, backgroundColor: value === h ? c.gold : c.bgRaised }}>
           <Text v="bodyS" color={value === h ? 'textOnAccent' : 'textPrimary'}>
             {h}
           </Text>
@@ -46,7 +47,7 @@ export default function Quiet() {
           <Label>{t('DAYS')}</Label>
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {dayLetters(loc).map((d, i) => (
-              <Pressable key={i} onPress={() => q({ days: quiet.days.map((x, j) => (j === i ? !x : x)) })} style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: quiet.days[i] ? c.gold : c.bgRaised }}>
+              <Pressable key={i} accessibilityRole="checkbox" accessibilityLabel={dayName(loc, i)} accessibilityState={{ checked: quiet.days[i] }} onPress={() => q({ days: quiet.days.map((x, j) => (j === i ? !x : x)) })} style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: quiet.days[i] ? c.gold : c.bgRaised }}>
                 <Text v="button" color={quiet.days[i] ? 'textOnAccent' : 'textSecondary'}>
                   {d}
                 </Text>

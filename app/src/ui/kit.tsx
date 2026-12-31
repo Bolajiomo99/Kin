@@ -43,13 +43,14 @@ const STARS: [number, number, number][] = [
 ];
 
 type BtnVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'soft';
-export function Button({ label, onPress, v = 'primary', icon, disabled, small }: { label: string; onPress?: () => void; v?: BtnVariant; icon?: IconName; disabled?: boolean; small?: boolean }) {
+export function Button({ label, onPress, v = 'primary', icon, disabled, small, say }: { label: string; onPress?: () => void; v?: BtnVariant; icon?: IconName; disabled?: boolean; small?: boolean; /** What a screen reader says, when the label alone isn't clear. */ say?: string }) {
   const { c } = useTheme();
   const bg = { primary: c.gold, secondary: c.raised, soft: c.raised, ghost: 'transparent', danger: alpha(c.danger, 0.16) }[v];
   const fg: ColorName = v === 'primary' ? 'onGold' : v === 'danger' ? 'danger' : 'text';
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={say}
       disabled={disabled}
       onPress={() => {
         Haptics.selectionAsync().catch(() => {});
@@ -118,6 +119,17 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange?: 
 }
 
 export function Row({ icon, iconColor = 'gold', title, sub, right, onPress, value, onToggle }: { icon?: IconName; iconColor?: ColorName; title: string; sub?: string; right?: ReactNode | 'chev'; onPress?: () => void; value?: boolean; onToggle?: (v: boolean) => void }) {
+  const press = ({ pressed }: { pressed: boolean }) => pressed && { opacity: 0.7 };
+  // A switch inside a button can't be reached with VoiceOver, so they sit side by side.
+  if (onPress && onToggle)
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Row icon={icon} iconColor={iconColor} title={title} sub={sub} onPress={onPress} />
+        </View>
+        <Toggle value={!!value} onChange={onToggle} label={title} />
+      </View>
+    );
   const inner = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
       {icon ? <IconBox name={icon} color={iconColor} /> : null}
@@ -133,7 +145,7 @@ export function Row({ icon, iconColor = 'gold', title, sub, right, onPress, valu
     </View>
   );
   return onPress ? (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => pressed && { opacity: 0.7 }}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={press}>
       {inner}
     </Pressable>
   ) : (
@@ -258,7 +270,7 @@ export function Input({ label, icon, ...props }: TextInputProps & { label?: stri
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, borderRadius: 20, backgroundColor: c.raised, borderWidth: 1.5, borderColor: c.line }}>
         {icon ? <Icon name={icon} size={18} color="soft" /> : null}
-        <TextInput placeholderTextColor={c.soft} {...props} style={[{ flex: 1, paddingVertical: 14, color: c.text, fontFamily: 'Manrope_500Medium', fontSize: 15 }, props.style]} />
+        <TextInput placeholderTextColor={c.soft} accessibilityLabel={label} {...props} style={[{ flex: 1, paddingVertical: 14, color: c.text, fontFamily: 'Manrope_500Medium', fontSize: 15 }, props.style]} />
       </View>
     </View>
   );

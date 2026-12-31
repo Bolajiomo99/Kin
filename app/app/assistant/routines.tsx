@@ -28,7 +28,7 @@ export default function Routines() {
               {open === id ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: 6 }}>
                   {times.map((t) => (
-                    <Pressable key={t} onPress={() => set(id, { time: t, on: true })} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: r.time === t ? c.gold : c.bgRaised }}>
+                    <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: r.time === t }} onPress={() => set(id, { time: t, on: true })} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: r.time === t ? c.gold : c.bgRaised }}>
                       <Text v="bodyS" color={r.time === t ? 'textOnAccent' : 'textPrimary'}>
                         {t}
                       </Text>

@@ -50,6 +50,7 @@ export default function Permissions() {
                 <Button
                   v="secondary"
                   label={t('allow')}
+                  say={`${t('allow')}: ${t(i.title)}`}
                   onPress={async () => {
                     const ok = await askPerm(i.id);
                     setGranted((g) => ({ ...g, [i.id]: ok }));

@@ -79,6 +79,8 @@ export default function Catch() {
           moons.map((m) => (
             <Pressable
               key={m.id}
+              accessibilityRole="button"
+              accessibilityLabel="🌙"
               onPressIn={() => {
                 Haptics.selectionAsync().catch(() => {});
                 setScore((s) => s + 1);

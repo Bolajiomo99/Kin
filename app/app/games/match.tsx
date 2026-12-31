@@ -64,7 +64,7 @@ export default function Match() {
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
           {cards.map((card, i) => (
-            <Pressable key={card.id} onPress={() => flip(i)} style={{ width: '30%', aspectRatio: 0.8, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: card.open || card.done ? c.surface : c.gold, opacity: card.done ? 0.5 : 1, borderBottomWidth: card.open || card.done ? 0 : 4, borderBottomColor: c.goldDeep }}>
+            <Pressable key={card.id} accessibilityRole="button" accessibilityLabel={`${i + 1}${card.open || card.done ? `, ${card.face}` : ''}`} accessibilityState={{ disabled: card.done }} onPress={() => flip(i)} style={{ width: '30%', aspectRatio: 0.8, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: card.open || card.done ? c.surface : c.gold, opacity: card.done ? 0.5 : 1, borderBottomWidth: card.open || card.done ? 0 : 4, borderBottomColor: c.goldDeep }}>
               <Text style={{ fontSize: 34 }}>{card.open || card.done ? card.face : ''}</Text>
             </Pressable>
           ))}

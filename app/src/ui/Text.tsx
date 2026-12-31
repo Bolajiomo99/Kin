@@ -15,7 +15,7 @@ export function Text({ v = 'body', color = 'textPrimary', center, style, childre
   const { c } = useTheme();
   const body = v === 'label' && typeof children === 'string' ? sentence(children) : children;
   return (
-    <RNText {...rest} style={[typeScale[v], { color: c[color] }, center && { textAlign: 'center' }, style]}>
+    <RNText accessibilityRole={v === 'titleL' || v === 'titleM' ? 'header' : undefined} {...rest} style={[typeScale[v], { color: c[color] }, center && { textAlign: 'center' }, style]}>
       {body}
     </RNText>
   );
