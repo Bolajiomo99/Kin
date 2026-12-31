@@ -493,8 +493,8 @@ function SegItem({ label, on, onPress }: { label: string; on: boolean; onPress: 
   const t = useT();
   const touch = useTouch(on ? `${label}, ${t('chosen')}` : label, onPress, { hint: t('Touch again to choose.') });
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} {...touch} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 52, borderRadius: 24, backgroundColor: on ? g.gold : 'transparent' }}>
-      <Text v="label" color={on ? g.ink : g.muted}>
+    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} {...touch} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 'auto', paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', minHeight: 52, borderRadius: 24, backgroundColor: on ? g.gold : 'transparent' }}>
+      <Text v="label" color={on ? g.ink : g.muted} style={{ textAlign: 'center' }}>
         {label}
       </Text>
     </Pressable>
