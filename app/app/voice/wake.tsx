@@ -12,7 +12,7 @@ import { useT } from '@/i18n';
 
 // "Hey Kin" with the phone locked: turn it on, then fix whatever the phone still blocks, one step at a time.
 
-const NAMES = { off: 'Hey Kin', locked: 'Works when locked', engine: 'Listening', open: 'Open over other apps', screen: 'Light up the locked screen', battery: 'Battery saving' } as const;
+const NAMES = { off: 'Hey Kin', locked: 'Works when locked', engine: 'Listening', voice: 'Voice check', open: 'Open over other apps', screen: 'Light up the locked screen', battery: 'Battery saving' } as const;
 
 export default function Wake() {
   const t = useT();
