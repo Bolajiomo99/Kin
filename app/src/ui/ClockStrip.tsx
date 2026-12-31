@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
+import { create } from 'zustand';
 import { useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Sky } from '@/pet/garden';
@@ -22,7 +22,16 @@ export function useClockStrip(color: string) {
 
 export const isDark = (sky: Sky) => sky === 'night' || sky === 'dusk';
 
+/** True while the page on show has a dark sky behind the clock. The app shell colours the clock from it. */
+export const useNight = create<{ night: boolean }>(() => ({ night: false }));
+
 /** A light clock over the evening garden, whatever the theme. */
 export function SkyClock({ sky }: { sky: Sky }) {
-  return useIsFocused() && isDark(sky) ? <StatusBar style="light" /> : null;
+  const on = useIsFocused() && isDark(sky);
+  useEffect(() => {
+    if (!on) return;
+    useNight.setState({ night: true });
+    return () => useNight.setState({ night: false });
+  }, [on]);
+  return null;
 }
