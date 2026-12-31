@@ -135,16 +135,18 @@ export async function creditRoutes(app: FastifyInstance, { config, store, fetch:
     const r = await fetchImpl(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${c.paystackSecret}` } });
     const j = (await r.json().catch(() => null)) as { data?: { status?: string; amount?: number; currency?: string; metadata?: { user_id?: string; pack?: string; currency?: string; amount?: number } } } | null;
     const d = j?.data;
+    if (r.status >= 500 || r.status === 429) throw new Error('paystack_unavailable');
     if (!r.ok || !d) return 'bad';
     if (d.status !== 'success') return d.status === 'abandoned' || d.status === 'ongoing' || d.status === 'pending' ? 'pending' : 'bad';
     const pack = packById(String(d.metadata?.pack ?? ''));
     const user = d.metadata?.user_id ? await store.userById(String(d.metadata.user_id)) : null;
     if (!pack || !user) return 'bad';
-    // We set the currency and amount ourselves when the payment started; they must match exactly.
-    // Naira payments must also match the pack's naira price.
+    // We set the currency and amount ourselves when the payment started; they must cover it.
+    // Naira payments must also match the pack's naira price. The total can be higher when the
+    // Paystack account passes its fee on to the buyer, but never lower.
     const currency = String(d.metadata?.currency ?? 'NGN');
     const amount = currency === 'NGN' ? pack.naira * 100 : Number(d.metadata?.amount);
-    if (d.currency !== currency || !Number.isFinite(amount) || amount <= 0 || d.amount !== amount) return 'bad';
+    if (d.currency !== currency || !Number.isFinite(amount) || amount <= 0 || !(Number(d.amount) >= amount)) return 'bad';
     if (currency !== 'NGN' && !c.paystackCurrencies.includes(currency)) return 'bad';
     await store.addCredits(user.id, `paystack:${reference}`, pack.credits * MILLI, 'paystack');
     return 'ok';
@@ -195,7 +197,15 @@ export async function creditRoutes(app: FastifyInstance, { config, store, fetch:
       const ev = JSON.parse(raw.toString('utf8')) as { event?: string; data?: { reference?: string } };
       const ref = ev.data?.reference ?? '';
       if (ev.event === 'charge.success' && ref.startsWith('sight_')) await onSightCharge?.(ref).catch(() => {});
-      else if (ev.event === 'charge.success' && ref) await settlePaystack(ref).catch(() => {});
+      else if (ev.event === 'charge.success' && ref) {
+        try {
+          await settlePaystack(ref);
+        } catch (e) {
+          // Paystack tries again later when we don't answer 200, so a paid pack is never lost.
+          req.log.warn({ err: e }, 'paystack webhook not settled');
+          return reply.code(500).send();
+        }
+      }
       return reply.code(200).send();
     });
   });

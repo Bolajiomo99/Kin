@@ -63,7 +63,7 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
       maps: !!s.mapsKey,
       face: !!s.smile,
       voiceprint: !!s.picovoiceKey,
-      money: !!paystack,
+      money: !!paystack && s.sendMoney,
       volunteer: s.volunteer,
       priceFactor: s.priceFactor,
       limits: { daily: s.dailyLimitNgn, newPayee: s.newPayeeLimitNgn },
@@ -385,6 +385,13 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
     return true;
   };
 
+  // Only new sends are stopped: one already paid for can still finish.
+  const sendsOff = (reply: FastifyReply) => {
+    if (paystack && s.sendMoney) return false;
+    reply.code(503).send({ error: 'money_not_ready' });
+    return true;
+  };
+
   app.get('/sight/banks', async (req, reply) => {
     const u = await auth(req, reply);
     if (!u || needPaystack(reply)) return;
@@ -399,7 +406,7 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
 
   app.post<{ Body: { bankCode?: string; bankName?: string; account?: string; amount?: number } }>('/sight/money/review', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
     const u = await auth(req, reply);
-    if (!u || needPaystack(reply)) return;
+    if (!u || sendsOff(reply)) return;
     const bankCode = String(req.body?.bankCode ?? '');
     const account = String(req.body?.account ?? '').replace(/\D/g, '');
     const amount = Math.round(Number(req.body?.amount));
@@ -457,7 +464,7 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
 
   app.post<{ Body: { token?: string; proof?: { method?: string; faceJob?: string; voiceJob?: string } } }>('/sight/money/send', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
     const u = await auth(req, reply);
-    if (!u || needPaystack(reply)) return;
+    if (!u || sendsOff(reply)) return;
     const c = verifyToken<SendClaim>(String(req.body?.token ?? ''), config.jwtSecret);
     if (!c || c.kind !== 'sight-send' || c.sub !== u.id) return reply.code(400).send({ error: 'expired' });
     const method = String(req.body?.proof?.method ?? '');

@@ -351,6 +351,7 @@ New project from this repo, root folder `server`, add a Postgres database, then 
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google Cloud OAuth client (Web). Redirect is `PUBLIC_URL/oauth/google/callback` |
 | `ANTHROPIC_API_KEY` | powers Kin credits |
 | `PAYSTACK_SECRET_KEY` | for credit purchases. Webhook: `PUBLIC_URL/credits/paystack/webhook` |
+| `SIGHT_MONEY` | *(optional)* `on` lets Kin Sight send real money with a live Paystack key. Off by default with a live key |
 | `PLAY_SERVICE_ACCOUNT` | *(optional)* Google Play service account JSON, for Play purchases |
 
 </details>
