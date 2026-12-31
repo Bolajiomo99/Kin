@@ -32,7 +32,7 @@ export default function ModePick() {
   const pick = (m: Mode) => {
     setMode(m);
     set({ mode: m, sight: { ...useSettings.getState().sight, speakAll: m === 'sight' } });
-    say(m === 'sight' ? 'Kin Sight. Tap the bottom half again to go on.' : 'Kin. Tap Next to go on.');
+    say(m === 'sight' ? 'Kin Sight. Tap the bottom half again and I will set everything up with you.' : 'Kin. Tap Next to go on.');
   };
 
   const card = (m: Mode, icon: 'sparkles' | 'eye', title: string, body: string) => {
@@ -43,6 +43,7 @@ export default function ModePick() {
         accessibilityState={{ selected: on }}
         accessibilityLabel={`${title}. ${body}`}
         onPress={() => (on && m === 'sight' ? next() : pick(m))}
+        onLongPress={() => (pick(m), next())}
         style={{ flex: 1, minHeight: 160, borderRadius: 26, padding: 20, gap: 10, backgroundColor: on ? alpha(c.gold, 0.16) : c.surface, borderWidth: 2.5, borderColor: on ? c.gold : 'transparent', ...shadow(scheme) }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -57,7 +58,7 @@ export default function ModePick() {
     );
   };
 
-  const next = () => router.push('/onboarding/name');
+  const next = () => router.push(useSettings.getState().mode === 'sight' ? '/onboarding/sight' : '/onboarding/name');
 
   return (
     <Onboard step={1} title={t('How will you use Kin?')} footer={<Button label={t('next')} onPress={next} />}>

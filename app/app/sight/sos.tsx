@@ -7,6 +7,7 @@ import { buzz, leaving, ring, sendSafe, sendSos, sosLine, speak, speakAndWait, u
 import { Button, Screen } from '@/ui/sight/kit';
 import { Icon } from '@/ui/Icon';
 import { Text } from '@/ui/sight/kit';
+import { urgentVoice } from '@/lib/naija';
 import { useT } from '@/i18n';
 
 // SOS: a short countdown you can stop with one tap anywhere, then Kin tells your people
@@ -26,6 +27,11 @@ export default function Sos() {
   const [sent, setSent] = useState(false);
   const alive = useRef(true);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    urgentVoice(true);
+    return () => urgentVoice(false);
+  }, []);
 
   useEffect(() => {
     alive.current = true;

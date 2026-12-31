@@ -6,6 +6,7 @@ import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka
 import { Manrope_600SemiBold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
 import { useSightColors } from '@/ui/sight/garden';
 import { useSettings } from '@/state/settings';
+import '@/lib/naija';
 import { fallDetector, shakeDetector, useSight } from '@/lib/sight';
 
 // Kin Sight's frame: its own screens, plus watching for a fall or a hard shake while open.
