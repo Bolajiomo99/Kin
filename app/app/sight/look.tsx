@@ -35,6 +35,10 @@ export default function Look() {
   const c = useSightColors();
   const params = useLocalSearchParams<{ mode?: LookMode }>();
   const [mode, setMode] = useState<LookMode>(MODES.some((m) => m.mode === params.mode) ? (params.mode as LookMode) : 'read');
+  // Siri or a spoken wish can ask for another kind of look while this page is already open.
+  useEffect(() => {
+    if (MODES.some((m) => m.mode === params.mode)) setMode(params.mode as LookMode);
+  }, [params.mode]);
   const [perm, ask] = useCameraPermissions();
   const cam = useRef<CameraView>(null);
   const [busy, setBusy] = useState(false);
