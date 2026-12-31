@@ -37,7 +37,7 @@ export async function runHelper(kind: HelperKind, raw: string, app?: string): Pr
     await l.send('clip', text.slice(0, 20_000));
     return { text: tNow('Sent to your laptop. Paste it there.') };
   }
-  if (NEEDS_BRAIN.includes(kind) && !brainRoute()) return { text: tNow('Kin needs credits or your key for that. Open Kin to set it up.') };
+  if (NEEDS_BRAIN.includes(kind) && !(await brainRoute())) return { text: tNow('Kin needs credits or your key for that. Open Kin to set it up.') };
 
   const out = await quickAsk([{ type: 'text', text: helperAsk(kind, text, { lang, app }) }], { system: HELPER_SYSTEM, effort: 'low', maxTokens: 3000 });
   if (kind === 'remind') {
