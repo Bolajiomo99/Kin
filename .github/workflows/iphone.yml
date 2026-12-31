@@ -55,7 +55,8 @@ jobs:
           xcodebuild -workspace Kin.xcworkspace -scheme Kin -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- \
-            COMPILER_INDEX_STORE_ENABLE=NO build > build.log 2>&1 \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            -IDEBuildingContinueBuildingAfterErrors=YES build > build.log 2>&1 \
             || { grep -nE "error:|fatal|FAILED|Undefined symbol" build.log | sort -u | head -60; tail -40 build.log; exit 1; }
 
       - name: Check Siri actions and the widget are inside
