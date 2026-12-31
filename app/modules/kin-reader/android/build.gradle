@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.bolaji.kin'
+version = '1.0.0'
+
+android {
+  namespace "com.bolaji.kin.reader"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // The reading model ships inside the app, so it works from the first minute with no internet.
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
+}
