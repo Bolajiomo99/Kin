@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
-import { speak, quiet } from '@/lib/sight';
+import { leaving, speak } from '@/lib/sight';
 import { anotherStory, giftOfDay, type Gift } from '@/lib/surprisesPure';
 import { dayKey, hello } from '@/lib/everydayPure';
 import { useStars } from '@/lib/sightStars';
@@ -28,9 +28,7 @@ export default function Today() {
     const g = giftOfDay(day, owned);
     setGift(g);
     speak(`${hello(name)} ${first ? t('Here is today’s gift, and a moon star for opening it.') : t('Here is today’s gift again.')} ${g.title}. ${g.text}`);
-    return () => {
-      quiet();
-    };
+    return leaving;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

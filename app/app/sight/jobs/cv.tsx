@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
-import { buzz, speak, quiet } from '@/lib/sight';
+import { buzz, explain, speak, quiet, whyNot } from '@/lib/sight';
 import { jobsApi, writeCv } from '@/lib/jobs';
 import { useListen } from '@/lib/listen';
 import { useJobs } from '@/state/jobs';
@@ -29,15 +29,20 @@ export default function Cv() {
       setNote(t('Done. Tap “Read it to me” to hear it.'));
       speak(t('Your CV is ready. Do you want me to read it?'));
     } catch (e) {
-      const m = (e as Error).message;
-      setNote(m === 'no_key' ? t('Kin needs credits or your own key to write this.') : t('I could not write it now. Try again.'));
+      setNote(explain(e));
     } finally {
       setBusy(false);
     }
   };
 
   useEffect(() => {
-    if (profile && !profile.cv) write();
+    if (!profile) {
+      const e = useJobs.getState().error;
+      const line = e ? whyNot(e) : t('Tell me about yourself first. Open Find me work, then Let’s start.');
+      setNote(line);
+      speak(line);
+    } else if (!profile.cv) write();
+    else speak(t('Your CV is ready. Touch Read it to me to hear it.'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

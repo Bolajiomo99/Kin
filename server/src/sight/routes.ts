@@ -6,6 +6,8 @@ import { checkPassword, hashPassword, seal, signToken, unseal, verifyToken } fro
 import { callOut, normalPhone, sendSms } from './at.ts';
 import { checkScam } from './scam.ts';
 import { weatherSource } from './weather.ts';
+import { MapError, osmMaps } from './osm.ts';
+import { isNaija, spitch } from './spitch.ts';
 import { ussd, voice, type CallState, type LineDeps } from './phoneline.ts';
 import { eagleEngine, MAX_SAMPLES, MIN_SAMPLES, pcmFrom, VOICE_PASS, type VoiceEngine } from './voiceid.ts';
 import { cardPage, chargeSaved, checkLimits, feesFor, listBanks, newRef, resolveAccount, transfer, verifyCharge, type Paystack } from './money.ts';
@@ -20,6 +22,8 @@ type Deps = {
   store: Store;
   fetch: typeof fetch;
   auth: (req: FastifyRequest, reply: FastifyReply) => Promise<User | null>;
+  /** Who is asking, if they are signed in. Never answers for them. */
+  userOf: (req: FastifyRequest) => Promise<User | null>;
   /** For tests: a stand-in for Picovoice Eagle. */
   voiceEngine?: VoiceEngine;
   /** Money care's safety lock: whether this send has the trusted person's yes, when it needs one. */
@@ -31,9 +35,19 @@ const SEND_TTL = 10 * 60; // a read-back is good for 10 minutes
 const FACE_TTL = 10 * 60_000;
 
 export async function sightRoutes(app: FastifyInstance, deps: Deps) {
-  const { config, store, fetch: f, auth } = deps;
+  const { config, store, fetch: f, auth, userOf } = deps;
   const s = config.sight;
   const weather = weatherSource(f);
+  const osm = osmMaps(f, process.env.NODE_ENV === 'test' ? 0 : undefined);
+  const naija = s.spitchKey ? spitch(s.spitchKey, f) : null;
+  // Safety features work before anyone signs in; the paid map is only for people we know.
+  const open = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
+  const known = async (req: FastifyRequest) => !!s.mapsKey && !!req.headers.authorization && !!(await userOf(req));
+  const pointOf = (lat: unknown, lon: unknown) => {
+    const p = { lat: Number(lat), lon: Number(lon) };
+    return lat !== undefined && lon !== undefined && Number.isFinite(p.lat) && Number.isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180 ? p : null;
+  };
+  const mapFail = (e: unknown, reply: FastifyReply) => (e instanceof MapError ? reply.code(e.status).send({ error: e.message }) : reply.code(502).send({ error: 'maps_unavailable' }));
   const paystack: Paystack | null = config.credits.paystackSecret ? { secret: config.credits.paystackSecret, f } : null;
   const faces = new Map<string, { userId: string; pass: boolean; at: number; enrol?: boolean; expect?: string | null }>();
   const calls: CallState = new Map();
@@ -51,16 +65,15 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
 
   // ---- Status and profile
 
-  app.get('/sight/status', async (req, reply) => {
-    const u = await auth(req, reply);
-    if (!u) return;
+  app.get('/sight/status', async () => {
     return {
       sms: !!s.at,
       ussd: !!s.at && !!s.at.ussdCode,
       ussdCode: s.at?.ussdCode ?? null,
       voiceLine: !!s.at?.voiceNumber,
       voiceNumber: s.at?.voiceNumber ?? null,
-      maps: !!s.mapsKey,
+      maps: true, // OpenStreetMap when there is no Google key
+      naijaVoice: !!naija,
       face: !!s.smile,
       voiceprint: !!s.picovoiceKey,
       money: !!paystack && s.sendMoney,
@@ -155,9 +168,7 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
 
   // ---- Weather, scams, places
 
-  app.get<{ Querystring: { lat?: string; lon?: string } }>('/sight/weather', async (req, reply) => {
-    const u = await auth(req, reply);
-    if (!u) return;
+  app.get<{ Querystring: { lat?: string; lon?: string } }>('/sight/weather', open, async (req, reply) => {
     const lat = Number(req.query.lat ?? LAGOS.lat);
     const lon = Number(req.query.lon ?? LAGOS.lon);
     try {
@@ -177,30 +188,32 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
 
   const strip = (h: string) => h.replace(/<div[^>]*>/g, '. ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
-  app.get<{ Querystring: { lat?: string; lon?: string } }>('/sight/place', async (req, reply) => {
-    const u = await auth(req, reply);
-    if (!u) return;
-    if (!s.mapsKey) return reply.code(503).send({ error: 'maps_not_ready' });
-    const q = new URLSearchParams({ latlng: `${Number(req.query.lat)},${Number(req.query.lon)}`, key: s.mapsKey, result_type: 'street_address|route|premise' });
+  app.get<{ Querystring: { lat?: string; lon?: string } }>('/sight/place', open, async (req, reply) => {
+    const pt = pointOf(req.query.lat, req.query.lon);
+    if (!pt) return reply.code(400).send({ error: 'bad_point' });
+    if (!(await known(req))) return osm.address(pt).then((address) => ({ address }), (e) => mapFail(e, reply));
+    const q = new URLSearchParams({ latlng: `${pt.lat},${pt.lon}`, key: s.mapsKey!, result_type: 'street_address|route|premise' });
     const r = await f(`https://maps.googleapis.com/maps/api/geocode/json?${q}`);
     const j = (await r.json().catch(() => null)) as { results?: { formatted_address?: string }[] } | null;
-    return { address: j?.results?.[0]?.formatted_address ?? null };
+    const address = j?.results?.[0]?.formatted_address;
+    // A key Google refuses, or a street it doesn't know: ask OpenStreetMap.
+    return address ? { address } : osm.address(pt).then((a) => ({ address: a }), (e) => mapFail(e, reply));
   });
 
-  app.get<{ Querystring: { lat?: string; lon?: string; to?: string } }>('/sight/walk', async (req, reply) => {
-    const u = await auth(req, reply);
-    if (!u) return;
-    if (!s.mapsKey) return reply.code(503).send({ error: 'maps_not_ready' });
-    const lat = Number(req.query.lat);
-    const lon = Number(req.query.lon);
+  app.get<{ Querystring: { lat?: string; lon?: string; to?: string; tlat?: string; tlon?: string } }>('/sight/walk', open, async (req, reply) => {
+    const from = pointOf(req.query.lat, req.query.lon);
+    /** A place the person saved themselves needs no searching for. */
+    const saved = pointOf(req.query.tlat, req.query.tlon);
     const to = String(req.query.to ?? '').trim().slice(0, 200);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || !to) return reply.code(400).send({ error: 'bad_request' });
-    const pq = new URLSearchParams({ query: to, location: `${lat},${lon}`, radius: '5000', key: s.mapsKey });
+    if (!from || !to) return reply.code(400).send({ error: 'bad_request' });
+    const { lat, lon } = from;
+    if (saved || !(await known(req))) return osm.walk(from, to, saved).catch((e) => mapFail(e, reply));
+    const pq = new URLSearchParams({ query: to, location: `${lat},${lon}`, radius: '5000', key: s.mapsKey! });
     const pr = await f(`https://maps.googleapis.com/maps/api/place/textsearch/json?${pq}`);
     const pj = (await pr.json().catch(() => null)) as { results?: { name: string; formatted_address?: string; geometry: { location: { lat: number; lng: number } } }[] } | null;
     const place = pj?.results?.[0];
-    if (!place) return reply.code(404).send({ error: 'place_not_found' });
-    const dq = new URLSearchParams({ origin: `${lat},${lon}`, destination: `${place.geometry.location.lat},${place.geometry.location.lng}`, mode: 'walking', key: s.mapsKey });
+    if (!place) return osm.walk(from, to, null).catch((e) => mapFail(e, reply));
+    const dq = new URLSearchParams({ origin: `${lat},${lon}`, destination: `${place.geometry.location.lat},${place.geometry.location.lng}`, mode: 'walking', key: s.mapsKey! });
     const dr = await f(`https://maps.googleapis.com/maps/api/directions/json?${dq}`);
     type Step = { html_instructions: string; distance: { value: number }; maneuver?: string; end_location: { lat: number; lng: number } };
     const dj = (await dr.json().catch(() => null)) as { routes?: { legs: { distance: { value: number }; duration: { value: number }; steps: Step[] }[] }[] } | null;
@@ -212,6 +225,23 @@ export async function sightRoutes(app: FastifyInstance, deps: Deps) {
       minutes: Math.round(leg.duration.value / 60),
       steps: leg.steps.map((st) => ({ text: strip(st.html_instructions), distanceM: st.distance.value, maneuver: st.maneuver ?? null, lat: st.end_location.lat, lon: st.end_location.lng })),
     };
+  });
+
+  // ---- Kin's voice in Yorùbá, Igbo and Hausa
+
+  app.post<{ Body: { text?: string; lang?: string } }>('/sight/say', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const u = await auth(req, reply);
+    if (!u) return;
+    if (!naija) return reply.code(503).send({ error: 'naija_voice_not_ready' });
+    const text = String(req.body?.text ?? '').trim();
+    const lang = req.body?.lang;
+    if (!text || text.length > 1000 || !isNaija(lang)) return reply.code(400).send({ error: 'bad_request' });
+    try {
+      return { audio: await naija(text, lang) };
+    } catch (e) {
+      req.log.warn({ err: (e as Error).message }, 'nigerian voice failed');
+      return reply.code(502).send({ error: 'voice_failed' });
+    }
   });
 
   // ---- Voiceprint (Picovoice Eagle on the server; the key never leaves it)

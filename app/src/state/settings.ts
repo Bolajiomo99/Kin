@@ -28,6 +28,12 @@ export type SightPrefs = {
   hand: 'left' | 'right';
   /** Press volume down five times quickly for SOS (full app with Kin's helper on). */
   volumeSos: boolean;
+  /** First touch says what a button is, second touch uses it. Missing means on. */
+  touchTwice?: boolean;
+  /** Kin speaks in Yorùbá, Igbo or Hausa (through Kin's server). Missing means the app's own language. */
+  naija?: 'yo' | 'ig' | 'ha' | null;
+  /** Ask the first person to pick up the phone after an SOS. Missing means on. */
+  sosCall?: boolean;
 };
 
 export type SettingsState = {
