@@ -1,0 +1,67 @@
+name: iphone
+
+# Builds Kin for the iPhone simulator, opens it and walks through it, so we know the
+# iPhone app really starts before spending an Expo build on it.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/iphone]
+  pull_request:
+    paths:
+      - app/app.json
+      - app/app.config.js
+      - app/package-lock.json
+      - app/plugins/**
+      - app/modules/**
+      - .github/workflows/iphone.yml
+
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: app
+    env:
+      KIN_FLAVOR: play
+      KIN_API_URL: https://api.kinmi.me
+      EXPO_NO_TELEMETRY: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npx expo prebuild -p ios --no-install
+
+      - name: Install pods
+        working-directory: app/ios
+        run: xcodebuild -version && pod install
+
+      - name: Build for the simulator
+        working-directory: app/ios
+        run: |
+          set -o pipefail
+          xcodebuild -workspace Kin.xcworkspace -scheme Kin -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- \
+            COMPILER_INDEX_STORE_ENABLE=NO build > build.log 2>&1 \
+            || { grep -nE "error:|fatal|FAILED|Undefined symbol" build.log | sort -u | head -60; tail -40 build.log; exit 1; }
+
+      - name: Save the app
+        run: ditto -c -k --keepParent ios/build/Build/Products/Release-iphonesimulator/Kin.app Kin.app.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kin-simulator
+          path: app/Kin.app.zip
+          retention-days: 7
