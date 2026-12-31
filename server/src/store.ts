@@ -36,7 +36,8 @@ export type SightSend = {
   amountNgn: number;
   payee: string; // bank code + account number
   payeeName: string;
-  status: 'waiting' | 'charging' | 'sending' | 'sent' | 'failed';
+  // refunding: the money could not reach them, so it is going back to the card. refunded: it is back.
+  status: 'waiting' | 'charging' | 'sending' | 'sent' | 'failed' | 'refunding' | 'refunded';
   detail: string | null;
   createdAt: Date;
 };
@@ -102,6 +103,8 @@ export interface Store {
   createSend(send: SightSend): Promise<boolean>;
   getSend(ref: string): Promise<SightSend | null>;
   updateSend(ref: string, patch: Partial<Pick<SightSend, 'status' | 'detail'>>): Promise<void>;
+  /** Sends that still need work: not finished, or sent but not yet confirmed by the bank. Oldest first. */
+  openSends(since: Date): Promise<SightSend[]>;
   /** Sends that went out or are still going, since a time, for the daily limit. */
   sendsSince(userId: string, since: Date): Promise<SightSend[]>;
   addDevice(d: Device): Promise<void>;
@@ -306,7 +309,9 @@ export async function pgStore(url: string): Promise<Store> {
     },
     updateSend: async (ref, p) => void (await pool.query('update sight_sends set status = coalesce($2, status), detail = coalesce($3, detail) where ref = $1', [ref, p.status ?? null, p.detail ?? null])),
     sendsSince: async (id, since) =>
-      (await pool.query("select * from sight_sends where user_id = $1 and created_at >= $2 and status <> 'failed'", [id, since])).rows.map(toSend),
+      (await pool.query("select * from sight_sends where user_id = $1 and created_at >= $2 and status not in ('failed', 'refunding', 'refunded')", [id, since])).rows.map(toSend),
+    openSends: async (since) =>
+      (await pool.query("select * from sight_sends where created_at >= $1 and (status in ('waiting', 'charging', 'sending', 'refunding') or (status = 'sent' and detail = 'pending')) order by created_at limit 200", [since])).rows.map(toSend),
     addDevice: async (d) =>
       void (await pool.query('insert into devices (id, user_id, name, os, token_hash, macs, broadcast, last_seen, created_at) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
         d.id, d.userId, d.name, d.os, d.tokenHash, JSON.stringify(d.macs), d.broadcast, d.lastSeen, d.createdAt,
@@ -409,7 +414,8 @@ export function memoryStore(): Store {
       const cur = sends.get(ref);
       if (cur) sends.set(ref, { ...cur, ...Object.fromEntries(Object.entries(p).filter(([, v]) => v != null)) });
     },
-    sendsSince: async (id, since) => [...sends.values()].filter((x) => x.userId === id && x.createdAt >= since && x.status !== 'failed'),
+    sendsSince: async (id, since) => [...sends.values()].filter((x) => x.userId === id && x.createdAt >= since && !['failed', 'refunding', 'refunded'].includes(x.status)),
+    openSends: async (since) => [...sends.values()].filter((x) => x.createdAt >= since && (['waiting', 'charging', 'sending', 'refunding'].includes(x.status) || (x.status === 'sent' && x.detail === 'pending'))).map((x) => ({ ...x })),
     addDevice: async (d) => void devices.set(d.id, { ...d }),
     deviceByToken: async (h) => ([...devices.values()].find((d) => d.tokenHash === h) ?? null),
     devicesOf: async (id) => [...devices.values()].filter((d) => d.userId === id).map((d) => ({ ...d })),
