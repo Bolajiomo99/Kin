@@ -1,7 +1,7 @@
 import { Linking, View } from 'react-native';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { useSight, speak, quiet } from '@/lib/sight';
+import { useSight, speak, leaving } from '@/lib/sight';
 import { Header, KinSays, Option, Screen, Text } from '@/ui/sight/kit';
 import type { GIconName, Tint } from '@/ui/sight/kit';
 import { useT } from '@/i18n';
@@ -60,7 +60,7 @@ export default function More() {
 
   useEffect(() => {
     speak(t('More things I can do. Touch a card to hear it, then touch again to open.'));
-    return () => quiet();
+    return leaving;
   }, [t]);
 
   return (

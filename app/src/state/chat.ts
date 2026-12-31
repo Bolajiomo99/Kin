@@ -71,7 +71,7 @@ export const useChat = create<ChatStore>()(
                   const aid = id();
                   waiting.set(aid, resolve);
                   push({ id: aid, kind: 'approval', text: a.summary, ts: Date.now(), reason: a.reason, answer: null });
-                  if (source !== 'chat') say(`Can I ${a.summary.charAt(0).toLowerCase()}${a.summary.slice(1)}?`);
+                  if (source !== 'chat') say(`Can I ${a.summary.charAt(0).toLowerCase()}${a.summary.slice(1)}?${useSettings.getState().mode === 'sight' ? ` ${tNow('Hold and say yes or no.')}` : ''}`);
                 }),
               onEvent: (e) => {
                 if (e.type !== 'tool' || e.decision === 'ask' && e.ok === undefined) return;
