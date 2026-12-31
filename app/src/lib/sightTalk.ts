@@ -128,8 +128,12 @@ export async function answerWish(said: string, path: string, show: (line: string
   }
   if (place) return open(place.pathname, place.params);
 
+  // Hearing email and the day's plan needs no credits, so it works without the brain too.
+  const canThink = await brainRoute();
+  if (!canThink && /\b(e-?mails?|inbox|calendar|my day|meetings?)\b/i.test(said) && !/\b(send|write|reply|email)\s+(to\s+)?(?!is|do|did|have)[a-z]+\s+(that|to|and|saying)\b/i.test(said)) return open('/sight/office', { said });
+
   // Everything else goes to Kin's brain with its tools (email, messages, calendar, the phone).
-  if (await brainRoute()) {
+  if (canThink) {
     if (useChat.getState().busy) return tell(tNow('I am still working on the last thing you asked. Say stop to cancel it.'));
     const before = useChat.getState().items.length;
     const reply = await useChat.getState().send(said, 'voice');

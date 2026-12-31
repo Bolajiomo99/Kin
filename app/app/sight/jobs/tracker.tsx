@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { buzz, speak } from '@/lib/sight';
 import { canEmail, findReplies, jobsApi } from '@/lib/jobs';
 import { stateWords } from '@/lib/jobsPure';
@@ -20,6 +20,7 @@ export default function Tracker() {
     setNote(x);
     speak(x);
   };
+  const { said } = useLocalSearchParams<{ said?: string }>();
   const sent = apps.filter((a) => a.sentAt);
 
   const check = async () => {
@@ -41,6 +42,16 @@ export default function Tracker() {
       setBusy(false);
     }
   };
+
+  // "Check my job replies" does it straight away.
+  const ran = useRef(false);
+  useEffect(() => {
+    if (!said || ran.current) return;
+    ran.current = true;
+    useJobs.getState().load().then(() => checkRef.current());
+  }, [said]);
+  const checkRef = useRef(check);
+  checkRef.current = check;
 
   return (
     <Screen footer={<Button icon="mail" label={busy ? t('Checking…') : t('Check for replies')} disabled={busy} onPress={check} />}>
