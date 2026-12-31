@@ -30,6 +30,8 @@ export type SightConfig = {
   /** Smile ID face check before money. */
   smile: { partnerId: string; apiKey: string; env: 'sandbox' | 'production' } | null;
   picovoiceKey: string | null;
+  /** Spitch: Kin's voice in Yorùbá, Igbo and Hausa. */
+  spitchKey: string | null;
   volunteer: { phone: string | null; link: string | null };
   /** What a Kin Sight answer costs compared with Kin, e.g. 0.25 for a quarter of the price. */
   priceFactor: number;
@@ -87,6 +89,7 @@ export function sightConfig(env: NodeJS.ProcessEnv = {}): SightConfig {
     mapsKey: env.GOOGLE_MAPS_KEY || null,
     smile: env.SMILE_PARTNER_ID && env.SMILE_API_KEY ? { partnerId: env.SMILE_PARTNER_ID, apiKey: env.SMILE_API_KEY, env: smileEnv } : null,
     picovoiceKey: env.PICOVOICE_ACCESS_KEY || null,
+    spitchKey: env.SPITCH_API_KEY || null,
     volunteer: { phone: env.VOLUNTEER_PHONE || null, link: env.VOLUNTEER_LINK || null },
     priceFactor: Math.min(1, positive(env.SIGHT_PRICE_FACTOR, 0.25)),
     dailyLimitNgn: positive(env.SIGHT_DAILY_LIMIT_NGN, 50_000),
@@ -97,6 +100,25 @@ export function sightConfig(env: NodeJS.ProcessEnv = {}): SightConfig {
     mono: env.MONO_SECRET_KEY ? { secret: env.MONO_SECRET_KEY, publicKey: env.MONO_PUBLIC_KEY || null } : null,
     joobleKey: env.JOOBLE_API_KEY || null,
   };
+}
+
+/** Which Kin Sight services have their keys, for the start-up log. Names only, never a key. */
+export function sightServices(s: SightConfig): string {
+  const list: [string, boolean][] = [
+    ['texts', !!s.at],
+    ['USSD', !!s.at?.ussdCode],
+    ['phone line', !!s.at?.voiceNumber],
+    ['Google Maps', !!s.mapsKey],
+    [`face check${s.smile ? ` (${s.smile.env})` : ''}`, !!s.smile],
+    ['voice check', !!s.picovoiceKey],
+    ['Nigerian voices', !!s.spitchKey],
+    ['bank linking', !!s.mono],
+    ['job search', !!s.joobleKey],
+    ['volunteers', !!(s.volunteer.phone || s.volunteer.link)],
+    ['callback key', !!s.callbackKey],
+  ];
+  const names = (on: boolean) => list.filter((x) => x[1] === on).map((x) => x[0]).join(', ') || 'none';
+  return `Kin Sight services on: ${names(true)}. Waiting for a key: ${names(false)}.`;
 }
 
 /** Which kind of Paystack key is set. Safe to log, unlike the key. */
